@@ -1118,6 +1118,18 @@ h2.home-col-head { display: block; }
 .order-chip:hover:not(:disabled) { border-color: var(--brand); }
 .order-chip.used { opacity: 0.3; }
 .order-chip:disabled { cursor: default; }
+.order-slot.placed { cursor: pointer; }
+.order-slot.placed:not(.ok):not(.bad):hover { border-color: var(--brand); }
+.order-slot.ok, .order-slot.bad { cursor: default; }
+.order-clear {
+  font-family: var(--font-sans); font-size: 0.85rem;
+  padding: 0.42rem 0.85rem; margin-right: 0.5rem;
+  border: 1px solid var(--rule); border-radius: var(--radius-s);
+  background: transparent; color: var(--ink-soft, var(--ink)); cursor: pointer;
+}
+.order-clear:hover:not(:disabled) { border-color: var(--brand); }
+.order-clear:disabled { opacity: 0.4; cursor: default; }
+.diag-card .order-clear { display: inline-block; }
 
 /* ── Help, and the question you try afterwards ────────────────────────────── */
 .qhelp { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.7rem; }

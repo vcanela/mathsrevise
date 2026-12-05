@@ -361,11 +361,17 @@ const Exercise = (() => {
     const slotRow = h('div', { class: 'order-slots' });
     const pool    = h('div', { class: 'order-pool' });
 
+    const take = i => { placed.splice(placed.indexOf(i), 1); paint(); };
+
     const paint = () => {
       slotRow.innerHTML = '';
+      // A placed step can be clicked to take it back out, so the order can be
+      // edited freely until Check is pressed.
       placed.forEach((idx, pos) => {
-        slotRow.appendChild(h('div', { class: 'order-slot', 'data-n': pos + 1 },
-          h('span', { html: spec.items[idx] })));
+        slotRow.appendChild(h('div', {
+          class: 'order-slot placed', 'data-n': pos + 1, title: 'Click to take this step back',
+          onclick() { if (!btns[idx].disabled) take(idx); }
+        }, h('span', { html: spec.items[idx] })));
       });
       for (let k = placed.length; k < spec.items.length; k++) {
         slotRow.appendChild(h('div', { class: 'order-slot empty', 'data-n': k + 1 }));
@@ -381,28 +387,32 @@ const Exercise = (() => {
         type: 'button', class: 'order-chip', html: item,
         onclick() {
           if (btns[i].disabled) return;
-          const at = placed.indexOf(i);
-          if (at >= 0) placed.splice(at, 1);
-          else placed.push(i);
-          paint();
-          if (placed.length === spec.items.length) {
-            pool.dispatchEvent(new CustomEvent('ans-submit', { bubbles: true }));
-          }
+          if (placed.includes(i)) take(i);
+          else { placed.push(i); paint(); }
         }
       }));
     });
     btns.forEach(b => pool.appendChild(b));
 
+    // Nothing is marked until Check is pressed: placing the last step no
+    // longer submits, so a student can still rearrange before committing.
+    const check = h('button', { type: 'button', class: 'qsubmit sort-check', html: '&#10003; Check' });
+    check.addEventListener('click', () =>
+      check.dispatchEvent(new CustomEvent('ans-submit', { bubbles: true })));
+    const clear = h('button', { type: 'button', class: 'order-clear', text: 'Start again',
+      onclick() { if (!check.disabled) { placed.length = 0; paint(); } } });
+
     const node = h('div', {},
-      h('p', { class: 'spot-cue', text: spec.cue || 'Click the steps in order. Click again to take one back.' }),
-      slotRow, pool);
+      h('p', { class: 'spot-cue', text: (spec.cue || 'Click the steps in order. Click one again to take it back.') +
+        ' Press Check when you are happy with the order.' }),
+      slotRow, pool, h('div', { class: 'sort-foot' }, clear, check));
     paint();
 
     return {
       node,
       filled: () => placed.length === spec.items.length,
       focus:  () => {},
-      lock:   () => btns.forEach(b => { b.disabled = true; }),
+      lock:   () => { btns.forEach(b => { b.disabled = true; }); check.disabled = true; clear.disabled = true; },
       check() {
         const ok = placed.every((v, i) => v === spec.answer[i]);
         [...slotRow.children].forEach((s, i) => {
