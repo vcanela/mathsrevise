@@ -284,7 +284,7 @@ const Exercise = (() => {
           box.classList.add(ok ? 'ok' : 'bad');
           const term = '<b>' + esc(answers[0]) + '</b>';
           const note = how === 'slip' ? `<span class="spell">The spelling is ${term}.</span>`
-                     : how === 'also' ? `<span class="spell">The scientific term is ${term}.</span>` : '';
+                     : how === 'also' ? `<span class="spell">The proper term is ${term}.</span>` : '';
           return { ok, note, correctHTML: 'Answer: ' + shown };
         }
         // `exact` is for a program's output, where capitals and spacing are

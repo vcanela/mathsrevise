@@ -125,21 +125,34 @@
         items: [
           rng => Sci.order(rng, 'Put these from most certain to least certain.', ['This will reduce litter.', 'This will probably reduce litter.', 'This might reduce litter.', 'This is unlikely to reduce litter.'], 'Will → probably will → might → unlikely: modal words show degrees of certainty.'),
           rng => Sci.order(rng, 'Put these from most certain to least certain.', ['It is certain to rain.', 'It is likely to rain.', 'It could possibly rain.', 'It is very unlikely to rain.'], 'Certain → likely → possibly → very unlikely.'),
-          rng => Sci.order(rng, 'Put these from strongest to weakest judgement.', ['This is the most convincing argument.', 'This is a fairly convincing argument.', 'This argument is not very convincing.', 'This argument is completely unconvincing.'], 'Evaluative language can be graded from strong to weak.'),
-          rng => Sci.order(rng, 'Put these from most reliable to least reliable source.', ['A government health agency’s website', 'A newspaper opinion column', 'An anonymous social media post'], 'Reliability depends on expertise, checking and accountability.'),
+          rng => Sci.order(rng, 'Put these from most positive to most negative.', ['This is the most convincing argument.', 'This is a fairly convincing argument.', 'This argument is not very convincing.', 'This argument is completely unconvincing.'], 'Evaluative language can be graded: “most” and “fairly” praise, while “not very” and “completely un-” criticise more and more strongly.'),
+          rng => Sci.order(rng, 'Put these from strongest to weakest.', ['Students must wear a hat outside.', 'Students should wear a hat outside.', 'Students could wear a hat outside.', 'Students might wear a hat outside.'], 'Must is a rule; should is strong advice; could offers a choice; might only suggests a possibility.'),
           rng => Sci.order(rng, 'Put these from most certain to least certain.', ['We will win.', 'We should win.', 'We may win.', 'We probably won’t win.'], 'Will → should → may → probably won’t.'),
           rng => Sci.order(rng, 'Put these from most certain to least certain.', ['Definitely', 'Probably', 'Possibly', 'Unlikely'], 'Each word shows a lower degree of certainty than the one before.')
         ] },
-      { name: 'Testing assumptions', learn: 'assumptions',
+      { name: 'Asking better questions', learn: 'assumptions',
         items: [
-          ['A character arrives late, and someone says he must be lazy.', 'What else might explain why he was late?', ['Was he late?', 'What time is it now?', 'Who else was there?']],
-          ['A classmate says the new rule is unfair because everyone hates it.', 'How do we know everyone hates it?', ['When was the rule made?', 'Is the rule written down?', 'Do you like rules?']],
-          ['An article claims young people do not care about the environment.', 'Where is the evidence for that claim?', ['Who wrote the article?', 'How long is the article?', 'Is the article online?']],
-          ['Someone says the expensive phone must be the best.', 'Are we assuming that price means quality?', ['How much is the phone?', 'What colour is it?', 'Where is it sold?']],
-          ['A group decides the quiet student has nothing to say.', 'What are we assuming about why she is quiet?', ['Is she in our class?', 'What is her name?', 'Does she sit at the front?']],
-          ['A team says they lost because the referee was biased.', 'What evidence shows the referee was biased?', ['What was the score?', 'Where was the game?', 'Who scored first?']]
-        ].map(([situation, right, wrong]) => rng => C(rng, { prompt: `${situation} Which question best tests the assumption?`, right, wrong,
-          explain: 'A good question asks for evidence, or for other explanations, before accepting the belief.' })) },
+          ['A character arrives late, and someone says he must be lazy.', 'What else might explain why he was late?', ['How can we help him stop being so lazy?', 'What time is it now?', 'Who else was there?'],
+           'It looks for other explanations. Asking how to stop him being lazy accepts the assumption instead of testing it.'],
+          ['A classmate says the new rule is unfair because everyone hates it.', 'How do we know everyone hates it?', ['How can we get the principal to scrap such an unpopular rule?', 'Is the rule written down?', 'Do you like rules?'],
+           'It checks the claim that everyone hates it. Asking how to scrap “such an unpopular rule” takes that claim as already true.'],
+          ['An article claims young people do not care about the environment.', 'Where is the evidence for that claim?', ['When was the article published online?', 'How long is the article?', 'Is the article online?'],
+           'It asks for the evidence behind the claim. The date is worth knowing, but it does not test whether the claim is true.'],
+          ['Someone says the expensive phone must be the best.', 'Are we assuming price means quality?', ['Which shop has the best deal on the expensive model?', 'What colour is it?', 'Where is it sold?'],
+           'It names the hidden belief that price means quality. Looking for a deal on the expensive model accepts that belief.'],
+          ['A group decides the quiet student has nothing to say.', 'Why do we think she is quiet?', ['How can we get her to say something for once?', 'What is her name?', 'Does she sit at the front?'],
+           'It questions the group’s guess about her silence. Trying to make her speak “for once” still assumes she has nothing to say.'],
+          ['A team says they lost because the referee was biased.', 'What evidence shows the referee was biased?', ['Should we complain to the league about the biased referee?', 'What was the score?', 'Who scored first?'],
+           'It asks for evidence of bias. Complaining about “the biased referee” treats the bias as proven.']
+        ].map(([situation, right, wrong, explain]) => rng => C(rng, { prompt: `${situation} Which question best tests the assumption?`, right, wrong, explain }))
+        .concat([
+          ['Was the speech long?', 'How did the length of the speech affect its impact?', ['Was the speech longer than the other speeches today?', 'How long was the speech?', 'Did you like the speech?'],
+           'It asks how and invites a reasoned answer. The others can be answered with yes, no or a number.'],
+          ['Did you like the ending?', 'What did the ending make you think about the main character?', ['Did the ending surprise you, or did you see it coming?', 'Was the ending happy?', 'Where does the story end?'],
+           'It asks what you think, so it needs an explanation. The others take one word, or a choice between two answers.'],
+          ['Is the rule fair?', 'Who does the rule help, and who does it leave out?', ['Do most people at school follow the rule most of the time?', 'Is the rule unfair?', 'When does the rule start?'],
+           'It asks who gains and who loses, so people must give examples and reasons. The others take yes, no or a date.']
+        ].map(([closed, right, wrong, explain]) => rng => C(rng, { learn: 'questions', prompt: `Which open question would get a better discussion than <em>${closed}</em>`, right, wrong, explain }))) },
       { name: 'Discussion roles', learn: 'roles',
         items: [Sci.gen(rng => {
           const rows = rng.sample([['Facilitator', 'Keeps the discussion on track and fair'], ['Speaker', 'Shares ideas clearly'], ['Listener', 'Pays close attention and responds'],
@@ -148,59 +161,69 @@
         })] },
       { name: 'The best paraphrase', learn: 'listening',
         items: [
-          ['“I think we should have the class trip at the beach, because it’s free and everyone can get there by bus.”', 'So you’re saying the beach is a good choice because it costs nothing and is easy to reach.', ['So you hate the museum.', 'So you want to go by bus.', 'So you think trips are a waste of money.']],
-          ['“The character changes because she realises her friends were never really on her side.”', 'So her change comes from realising her friends were not loyal.', ['So she has no friends.', 'So the friends were the main characters.', 'So she was always loyal.']],
-          ['“Phones should stay in bags during class, but students could use them at lunch.”', 'So you think phones should be allowed only outside class time.', ['So you want to ban phones completely.', 'So you think phones are fine in class.', 'So you don’t care about phones.']],
-          ['“I liked the poem’s images, but the ending felt rushed.”', 'So the images worked for you, but the ending needed more time.', ['So you didn’t like the poem.', 'So the poem was too long.', 'So the ending was the best part.']],
-          ['“Recycling helps, but cutting down on plastic in the first place matters more.”', 'So you think using less plastic is more important than recycling it.', ['So you think recycling is useless.', 'So you want more plastic.', 'So recycling and reducing are the same.']],
-          ['“The speech was convincing, mostly because of the speaker’s own story.”', 'So the personal anecdote is what made it persuasive for you.', ['So the speech had no evidence.', 'So the speech was too personal.', 'So you didn’t find it convincing.']]
-        ].map(([said, right, wrong]) => rng => C(rng, { prompt: `Someone says: <em>${said}</em> Which is the best paraphrase?`, right, wrong,
-          explain: 'A good paraphrase keeps the whole meaning, including any “but”, in your own words.' })) },
+          ['“I think we should have the class trip at the beach, because it’s free and everyone can get there by bus.”', 'So the beach wins because it’s free and easy to reach.', ['So the beach is best because everyone likes swimming.', 'So you want to go by bus.', 'So you hate the museum.'],
+           'It keeps both reasons, free and easy to reach. The swimming version invents a reason the speaker never gave.'],
+          ['“The character changes because she realises her friends were never really on her side.”', 'So she changes once she sees her friends were not loyal.', ['So she changes because her friends turn against her.', 'So she has no friends.', 'So she was always loyal.'],
+           'It keeps the cause: she realises they were never on her side. Saying they turn against her changes what happened.'],
+          ['“Phones should stay in bags during class, but students could use them at lunch.”', 'So phones are fine at lunch, but not in class.', ['So phones should stay in bags all day, lunch included.', 'So you think phones are fine in class.', 'So you don’t care about phones.'],
+           'It keeps both halves, including the “but”. Keeping phones in bags at lunch drops the second half.'],
+          ['“I liked the poem’s images, but the ending felt rushed.”', 'So the images worked, but the ending needed more time.', ['So you liked the images, and the ending was the strongest part.', 'So you didn’t like the poem.', 'So the poem was too long.'],
+           'It keeps the praise and the criticism. Calling the ending the strongest part reverses the “but”.'],
+          ['“Recycling helps, but cutting down on plastic in the first place matters more.”', 'So using less plastic matters more than recycling.', ['So recycling and using less plastic matter equally.', 'So you think recycling is useless.', 'So you want more plastic.'],
+           'It keeps the ranking: cutting down matters more. Calling them equal loses that comparison.'],
+          ['“The speech was convincing, mostly because of the speaker’s own story.”', 'So the speaker’s story is what persuaded you.', ['So the speech convinced you because of its statistics.', 'So the speech was too personal.', 'So you didn’t find it convincing.'],
+           'It keeps the reason: the speaker’s own story. Statistics were never mentioned.']
+        ].map(([said, right, wrong, explain]) => rng => C(rng, { prompt: `Someone says: <em>${said}</em> Which is the best paraphrase?`, right, wrong, explain })) },
       { name: 'Disagreeing respectfully', learn: 'respect',
         items: [
-          ['A classmate says the novel’s ending was perfect. You disagree.', 'I see why you liked it, but I felt the ending left too many questions.', ['That’s just wrong.', 'Only people who didn’t read it carefully think that.', 'Whatever.']],
-          ['In a group, someone suggests a plan you think will fail.', 'Can you tell me more about how it would work? I’m worried about the cost.', ['That’s the worst idea yet.', 'No.', 'We’re not doing your idea.']],
-          ['Someone shares a view on a controversial topic that you strongly oppose.', 'I hear you. I see it differently, because of what I read in the report.', ['You’re being ridiculous.', 'Everyone knows you’re wrong.', 'Let’s not listen to that.']],
-          ['A friend says your argument has no evidence.', 'That’s fair. Here is the source I was thinking of.', ['You never have evidence either.', 'I don’t need evidence.', 'Stop attacking me.']],
-          ['Two group members keep talking over each other.', 'Let’s hear one idea at a time. Mere, would you like to finish?', ['Both of you, be quiet.', 'I’m not listening to either of you.', 'This group is hopeless.']],
-          ['Someone summarises your idea wrongly.', 'Not quite. What I meant was that we should start earlier, not cancel it.', ['You never listen.', 'That’s not what I said, obviously.', 'Forget it.']]
-        ].map(([situation, right, wrong]) => rng => C(rng, { prompt: `${situation} Which response is most respectful and constructive?`, right, wrong,
-          explain: 'Respectful disagreement acknowledges the other person, then challenges the idea with reasons.' })) },
+          ['A classmate says the novel’s ending was perfect. You disagree.', 'I see why you liked it, but it left too many questions.', ['You’re probably right, I guess; let’s just go with your view.', 'Only people who didn’t read it carefully think that.', 'Whatever.'],
+           'It grants the other view, then gives a reason. Giving in politely avoids the disagreement instead of discussing it.'],
+          ['In a group, someone suggests a plan you think will fail.', 'How would it work? I’m worried about the cost.', ['Sure, that sounds fine; I don’t want to argue about it.', 'That’s the worst idea yet.', 'We’re not doing your idea.'],
+           'It asks a real question and names the worry. Agreeing to avoid an argument lets a plan you think will fail go ahead.'],
+          ['Someone shares a view on a controversial topic that you strongly oppose.', 'I see it differently, because of what I read in the report.', ['Everyone’s opinion is equally valid, so there’s no point discussing it.', 'You’re being ridiculous.', 'Let’s not listen to that.'],
+           'It disagrees and gives a reason. Saying every opinion is equally valid sounds polite, but it ends the discussion.'],
+          ['A friend says your argument has no evidence.', 'That’s fair. Here is the source I was thinking of.', ['I know it’s true; I don’t need to prove it to anyone.', 'You never have evidence either.', 'Stop attacking me.'],
+           'It accepts the point and answers it with a source. Refusing to prove it ignores a fair challenge.'],
+          ['Two group members keep talking over each other.', 'Let’s hear one idea at a time. Mere, would you like to finish?', ['Could you both please be a bit quieter, thanks.', 'I’m not listening to either of you.', 'This group is hopeless.'],
+           'Name the problem without blame, then give the floor to one person. Asking both to be quieter is polite, but it does not say who speaks next.'],
+          ['Someone summarises your idea wrongly.', 'Not quite. I meant we should start earlier, not cancel it.', ['Yes, that’s basically it, near enough.', 'That’s not what I said at all; you should have listened properly.', 'You never listen.'],
+           'It corrects the summary and restates the idea clearly. Accepting a wrong summary lets the misunderstanding stand.']
+        ].map(([situation, right, wrong, explain]) => rng => C(rng, { prompt: `${situation} Which response is most respectful and constructive?`, right, wrong, explain })) },
       { name: 'Specific feedback', learn: 'feedback',
         items: [
-          rng => C(rng, { prompt: 'Which feedback on a speech is most useful?', right: 'Your opening question grabbed us. Next time, slow down in the middle section.', wrong: ['Good job.', 'It was okay.', 'I didn’t like it.'], explain: 'Useful feedback is specific about what worked and what to try next.' }),
-          rng => C(rng, { prompt: 'Which feedback on a story draft is most useful?', right: 'The setting is vivid. Try adding a clue earlier so the twist feels fair.', wrong: ['Nice.', 'Make it better.', 'It’s too long.'], explain: 'It names a strength and gives a clear next step.' }),
-          rng => C(rng, { prompt: 'Which sentence is reflective language about your own learning?', right: 'I chose to plan with a mind map because it helped me see links. Next time I’ll try an outline.', wrong: ['I finished.', 'My work is done now.', 'That was the task.'], explain: 'Reflective language explains choices and plans next steps.' }),
-          rng => C(rng, { prompt: 'A peer gives you feedback you disagree with. What is the best response?', right: 'Think it through, and if you don’t use it, be able to explain why.', wrong: ['Ignore all feedback.', 'Accept every suggestion without thinking.', 'Argue until they take it back.'], explain: 'Writers weigh feedback carefully and justify their decisions.' }),
-          rng => C(rng, { prompt: 'Which sentence starter helps give positive, specific feedback?', right: '“One thing that worked well was …”', wrong: ['“You always …”', '“This is bad because …”', '“Why didn’t you …”'], explain: 'It focuses on a specific strength.' }),
+          rng => C(rng, { prompt: 'Which feedback on a speech is most useful?', right: 'Your opening question grabbed us. Slow down in the middle.', wrong: ['I really enjoyed your speech; it was great and everyone liked it a lot.', 'It was okay.', 'Good job.'], explain: 'It names one thing that worked (the opening question) and one thing to try (a slower middle). Warm praise with no detail gives the speaker nothing to act on.' }),
+          rng => C(rng, { prompt: 'Which feedback on a story draft is most useful?', right: 'The setting is vivid. Add an earlier clue so the twist feels fair.', wrong: ['This is a really good story and I enjoyed reading all of it.', 'Make it better.', 'It’s too long.'], explain: 'It names a strength and gives a clear next step. General praise does not say what to keep or change.' }),
+          rng => C(rng, { prompt: 'Which sentence is reflective language about your own learning?', right: 'A mind map helped me see links. Next time I’ll try an outline.', wrong: ['I worked really hard on this task and finished it on time.', 'My work is done now.', 'That was the task.'], explain: 'Reflective language explains a choice and plans a next step. Saying you worked hard reports effort but reflects on nothing.' }),
+          rng => C(rng, { prompt: 'A peer gives you feedback you disagree with. What is the best response?', right: 'Think it through, and if you don’t use it, be able to explain why.', wrong: ['Ignore all feedback.', 'Accept every suggestion without thinking.', 'Keep explaining why they are wrong until they agree with you.'], explain: 'Writers weigh feedback carefully and justify their decisions. Feedback is advice to consider, not an argument to win.' }),
+          rng => C(rng, { prompt: 'Which sentence starter helps give positive, specific feedback?', right: '“One thing that worked well was …”', wrong: ['“You always …”', '“The main problem with this is …”', '“Why didn’t you …”'], explain: 'It focuses on a specific strength. “The main problem” starts with a weakness, so it is not positive.' }),
           rng => C(rng, { prompt: 'Which sentence starter helps suggest an improvement kindly?', right: '“Next time you could try …”', wrong: ['“You got this wrong.”', '“This doesn’t work at all.”', '“Everyone noticed that …”'], explain: 'It points forward, towards a goal.' })
         ] },
       { name: 'Presenting', learn: 'present',
         items: [
-          rng => C(rng, { prompt: 'Why might a speaker use “we” and “our” in a speech?', right: 'To build connection by including the audience', wrong: ['To avoid naming themselves', 'To make the speech shorter', 'Because “I” is not allowed'], explain: 'Inclusive pronouns make the audience feel part of the message.' }),
+          rng => C(rng, { prompt: 'Why might a speaker use “we” and “our” in a speech?', right: 'To build connection by including the audience', wrong: ['To make the speech sound more formal and official', 'To make the speech shorter', 'Because “I” is not allowed'], explain: 'Inclusive pronouns make the audience feel part of the message.' }),
           rng => C(rng, { prompt: 'A podcast host says, “Next, let’s look at why this matters.” What is this?', right: 'Signposting', wrong: ['A rhetorical question', 'A cliché', 'A pun'], explain: 'Signposting tells listeners where the talk is going.' }),
-          rng => C(rng, { prompt: 'Why do podcasts often use conversational language?', right: 'It builds rapport with listeners and sounds natural.', wrong: ['It is required by law.', 'It makes episodes shorter.', 'Listeners prefer formal language.'], explain: 'Informal, natural speech helps listeners feel spoken to.' }),
+          rng => C(rng, { prompt: 'Why do podcasts often use conversational language?', right: 'It builds rapport with listeners and sounds natural.', wrong: ['It means the host does not need to plan the episode.', 'It makes episodes shorter.', 'It is required by law.'], explain: 'Informal, natural speech helps listeners feel spoken to. Good hosts still plan; they just sound relaxed.' }),
           rng => C(rng, { prompt: 'A speaker explains the heart as “a pump, like the one that fills a paddling pool.” What is this?', right: 'An analogy', wrong: ['A rhetorical question', 'Signposting', 'An anecdote'], explain: 'An analogy explains something new by comparing it to something familiar.' }),
-          rng => C(rng, { prompt: 'Why might a speaker begin with a pepeha?', right: 'To introduce themselves through their connections to people and place', wrong: ['To summarise their main argument', 'To end the speech', 'To ask the audience a question'], explain: 'Oral structures such as pepeha reflect cultural identity and shape how a message is received.' }),
-          rng => C(rng, { prompt: 'A storyteller lowers their voice and slows down before the scariest moment. Why?', right: 'To build tension and draw the audience in', wrong: ['Because they forgot the words', 'To end the story early', 'To make it harder to hear'], explain: 'Voice modulation (pace, volume, tone) guides the audience’s attention and mood.' })
+          rng => C(rng, { prompt: 'Why might a speaker begin with a pepeha?', right: 'To introduce themselves through people and place', wrong: ['To sum up their main argument before they begin', 'To ask the audience a question', 'To end the speech'], explain: 'A pepeha names the speaker’s mountain, river, people and ancestors. Oral structures such as pepeha reflect cultural identity and shape how a message is received.' }),
+          rng => C(rng, { prompt: 'A storyteller lowers their voice and slows down before the scariest moment. Why?', right: 'To build tension and draw the audience in', wrong: ['To give the audience a short rest before the ending', 'Because they forgot the words', 'To make it harder to hear'], explain: 'Voice modulation (pace, volume, tone) guides the audience’s attention and mood.' })
         ] },
       { name: 'True or false', learn: 'questions',
         items: [
-          rng => TF(rng, { statement: 'An open question can usually be answered with yes or no.', answer: false, learn: 'questions', explain: 'That describes a closed question.' }),
-          rng => TF(rng, { statement: 'An assumption is something believed without proof.', answer: true, learn: 'assumptions', explain: 'Good questions can test whether it is fair or accurate.' }),
-          rng => TF(rng, { statement: '“Might” sounds more certain than “will”.', answer: false, learn: 'modal', explain: '“Will” is more certain; “might” leaves room for doubt.' }),
-          rng => TF(rng, { statement: 'Paraphrasing means repeating someone’s exact words.', answer: false, learn: 'listening', explain: 'It means restating the idea in your own words.' }),
-          rng => TF(rng, { statement: 'Respectful disagreement challenges the idea, not the person.', answer: true, learn: 'respect', explain: 'It keeps a discussion safe and productive.' }),
-          rng => TF(rng, { statement: 'A summariser sums up areas of agreement and difference.', answer: true, learn: 'roles', explain: 'That helps the group see where it stands.' })
+          rng => TF(rng, { statement: '“Do you agree, and why?” is a closed question.', answer: false, learn: 'questions', explain: 'The “why” asks for reasons, so the question is open, even though it starts with a yes-or-no part.' }),
+          rng => TF(rng, { statement: '“Everyone in our class hates homework” is an assumption unless someone has asked the whole class.', answer: true, learn: 'assumptions', explain: 'It is believed without proof. A survey of the class would test it.' }),
+          rng => TF(rng, { statement: '“This might reduce litter” sounds more certain than “This will reduce litter”.', answer: false, learn: 'modal', explain: '“Will” is more certain; “might” leaves room for doubt.' }),
+          rng => TF(rng, { statement: 'Replying “So you think the trip is too expensive?” to “The trip costs too much” is a paraphrase.', answer: true, learn: 'listening', explain: 'It restates the same idea in different words, and checks you have understood.' }),
+          rng => TF(rng, { statement: '“Your idea is silly, just like you” challenges the idea, not the person.', answer: false, learn: 'respect', explain: 'It attacks the person. Respectful disagreement gives a reason the idea does not work.' }),
+          rng => TF(rng, { statement: '“So we all want a trip, but we disagree about where” is something a summariser might say.', answer: true, learn: 'roles', explain: 'A summariser sums up where the group agrees and where it differs.' })
         ] },
       { name: 'Extension: formal debate', learn: 'debate', challenge: 'also',
         items: [
           rng => C(rng, { tag: EXT, prompt: 'In a formal debate, which team argues for the moot?', right: 'The affirmative team', wrong: ['The negative team', 'The adjudicator', 'The audience'], explain: 'The affirmative supports the moot; the negative opposes it.' }),
-          rng => C(rng, { tag: EXT, prompt: 'What does it mean to rebut in a debate?', right: 'To answer and challenge the other team’s arguments', wrong: ['To agree with everything', 'To read your speech twice', 'To change sides'], explain: 'Rebuttal shows why the opposing points are weaker.' }),
-          rng => C(rng, { tag: EXT, prompt: 'What is a “moot”?', right: 'The statement or topic being debated', wrong: ['The winning team', 'A kind of question', 'The time limit'], explain: 'For example: “That school uniforms should be abolished.”' }),
-          rng => C(rng, { tag: EXT, prompt: 'Why do formal debates have strict conventions?', right: 'They support structured, fair and respectful disagreement.', wrong: ['To make debates longer', 'To stop anyone from disagreeing', 'So only one team speaks'], explain: 'Conventions such as speaking order and time limits keep it fair.' }),
-          rng => C(rng, { tag: EXT, prompt: 'Which is the strongest rebuttal?', right: 'Our opponents say uniforms are expensive, but second-hand uniforms cost less than most casual clothes.', wrong: ['Our opponents are wrong.', 'Their speaker was nervous.', 'We just disagree with them.'], explain: 'It names the point and answers it with evidence.' }),
-          rng => C(rng, { tag: EXT, prompt: 'Which kind of evidence would most strengthen a debate argument?', right: 'Data from a reliable, named source', wrong: ['A rumour', 'A personal insult', 'A louder voice'], explain: 'Reliable evidence makes an argument more convincing.' })
+          rng => C(rng, { tag: EXT, prompt: 'What does it mean to rebut in a debate?', right: 'To answer the other team’s arguments', wrong: ['To sum up your own team’s main points at the end', 'To agree with everything', 'To change sides'], explain: 'Rebuttal shows why the opposing points are weaker. Summing up your own case is a summary, not a rebuttal.' }),
+          rng => C(rng, { tag: EXT, prompt: 'What is a “moot”?', right: 'The statement or topic being debated', wrong: ['The adjudicator’s decision on who won', 'A kind of question', 'The time limit'], explain: 'For example: “That school uniforms should be abolished.”' }),
+          rng => C(rng, { tag: EXT, prompt: 'Why do formal debates have strict conventions?', right: 'They keep disagreement fair and orderly.', wrong: ['So that the team with the most facts is sure to win.', 'To stop anyone from disagreeing.', 'So that only one team speaks.'], explain: 'Conventions such as speaking order and time limits keep it fair. Facts help, but the adjudicator also judges reasoning, rebuttal and delivery.' }),
+          rng => C(rng, { tag: EXT, prompt: 'Which is the strongest rebuttal?', right: 'Our opponents say uniforms are expensive, but second-hand uniforms cost less than most casual clothes.', wrong: ['Our opponents say uniforms are expensive, but we believe they are worth every cent.', 'Their speaker was nervous.', 'Our opponents are wrong.'], explain: 'It names the point and answers it with evidence. Saying uniforms are “worth every cent” names the point but only gives an opinion.' }),
+          rng => C(rng, { tag: EXT, prompt: 'Which kind of evidence would most strengthen a debate argument?', right: 'Data from a reliable, named source', wrong: ['Something a friend heard from a teacher', 'A strong personal opinion', 'A louder voice'], explain: 'Reliable evidence can be checked. Second-hand stories and opinions cannot.' })
         ] },
 
       // ── Year 9 challenge: these positions appear only in the challenge set.
@@ -213,7 +236,7 @@
             right: 'Slow down and lower the volume', wrong: ['Speed up to get through it quickly', 'Shout to grab attention', 'Keep exactly the same pace and volume as before'],
             explain: 'Slowing down and speaking more quietly gives a serious moment weight and lets it sink in.' }),
           rng => C(rng, { prompt: 'Just before revealing a surprising statistic, a speaker stops for two full seconds. Why?',
-            right: 'The pause builds anticipation, so the statistic lands harder.', wrong: ['She has lost her place.', 'To give the audience time to leave.', 'To make the speech shorter.'],
+            right: 'The pause makes the statistic land harder.', wrong: ['To give herself a moment to check her notes.', 'To show the audience the speech is ending.', 'To make the speech shorter.'],
             explain: 'A deliberate pause makes listeners lean in and wait for what comes next.' }),
           rng => C(rng, { prompt: 'A podcast host wants listeners to feel as if they are chatting with a friend. Which tone suits this best?',
             right: 'Warm and conversational', wrong: ['Stiff and formal', 'Flat and monotone', 'Loud and aggressive'],
@@ -222,11 +245,11 @@
             right: 'Formal and respectful', wrong: ['Casual and jokey throughout', 'Sarcastic', 'Bored and flat'],
             explain: 'A formal occasion and an audience of guests call for a formal, respectful tone.' }),
           rng => C(rng, { prompt: 'A spoken word poet speeds up and grows louder through a list of injustices, then whispers the final line. What is the effect?',
-            right: 'The build-up creates urgency, and the sudden quiet makes the last line stand out.', wrong: ['It shows the poet has forgotten the words.', 'It makes every line sound equally important.', 'It stops the audience from hearing the ending.'],
+            right: 'The build-up creates urgency; the sudden quiet makes the last line stand out.', wrong: ['The whisper shows the poet has run out of energy by the end.', 'The changes make every line sound equally important.', 'The audience has to strain to hear, so the ending matters less.'],
             explain: 'A contrast in pace and volume draws attention to whatever breaks the pattern.' }),
           rng => C(rng, { prompt: 'Why is a speech delivered at one steady pace and volume throughout usually less effective?',
-            right: 'Without shifts, nothing stands out, and listeners find it harder to stay engaged.', wrong: ['Audiences prefer speeches with no changes at all.', 'It makes the speech sound more exciting.', 'A steady voice is always too loud.'],
-            explain: 'Deliberate shifts in tone, pace and volume signal what matters and keep attention.' })
+            right: 'Without shifts, nothing stands out and attention drifts.', wrong: ['A steady voice sounds less confident than a changing one.', 'It makes the speech sound too exciting.', 'A steady voice is always too loud.'],
+            explain: 'Deliberate shifts in tone, pace and volume signal what matters and keep attention. A steady voice can sound perfectly confident; the problem is that nothing is marked as important.' })
         ]
       },
 
@@ -236,27 +259,27 @@
         items: [
           rng => C(rng, { prompt: 'Which is the strongest hook for a speech about plastic on our beaches?',
             right: 'Last summer at Piha, I picked up forty pieces of plastic in ten minutes.',
-            wrong: ['Hello, my speech is about plastic.', 'Plastic is a material.', 'Sorry, I didn’t have much time to prepare this.'],
-            explain: 'A short, vivid personal story grabs attention. The others announce the topic, state the obvious or lower expectations.' }),
+            wrong: ['Today I am going to talk to you about the serious problem of plastic on our beaches.', 'Plastic is a material.', 'Sorry, I didn’t have much time to prepare this.'],
+            explain: 'A short, vivid personal story grabs attention. Announcing the topic, even a serious one, tells the audience what is coming without making them care.' }),
           rng => C(rng, { prompt: 'Which is the best ending for a speech persuading classmates to join a beach clean-up?',
             right: 'Forty pieces in ten minutes. Imagine what fifty of us could do in an hour. Join us on Saturday.',
-            wrong: ['Um, so yeah, that’s it.', 'Another thing about plastic is that it comes in many colours.', 'Thanks for listening, I guess, if you were.'],
-            explain: 'It echoes the hook, sums up the message and ends with a call to action. The others trail off or add a new point.' }),
+            wrong: ['In conclusion, plastic is a big problem on our beaches, and I hope you enjoyed my speech about it today.', 'Another thing about plastic is that it comes in many colours.', 'Um, so yeah, that’s it.'],
+            explain: 'It echoes the hook, sums up the message and ends with a call to action. “In conclusion…” sums up, but asks nothing of the audience; the colours line adds a new point.' }),
           rng => C(rng, { prompt: 'A speaker ends by returning to the story she opened with. Why?',
-            right: 'It makes the speech feel complete and reminds the audience of the main message.',
-            wrong: ['She has run out of new ideas.', 'To confuse the audience.', 'Speeches must repeat their opening word for word.'],
+            right: 'It makes the speech feel complete and recalls the main message.',
+            wrong: ['It gives the audience a chance to hear the story they may have missed.', 'Speeches must repeat their opening word for word.', 'To confuse the audience.'],
             explain: 'Echoing the hook “closes the circle”, so the ending feels deliberate and memorable.' }),
           rng => C(rng, { prompt: 'After the hook, what should a strong introduction usually do?',
-            right: 'Introduce the topic, say why it matters, and give a quick roadmap of the main points',
-            wrong: ['Give every piece of evidence at once', 'Apologise for any mistakes to come', 'Thank the audience and sit down'],
+            right: 'Say why the topic matters and preview the main points',
+            wrong: ['Give the strongest piece of evidence straight away, before anything else', 'Apologise for any mistakes to come', 'Thank the audience and sit down'],
             explain: 'A roadmap tells listeners what to expect, so they can follow the body of the talk.' }),
           rng => C(rng, { prompt: 'Which is the best roadmap for the introduction of a speech about a local river?',
-            right: 'I’ll cover three things: why our river is polluted, what it costs us, and what we can do.',
-            wrong: ['Rivers have water in them.', 'I will now talk.', 'There are lots of things to say about rivers, and I might say some of them.'],
+            right: 'I’ll cover why our river is polluted, what it costs us, and what we can do.',
+            wrong: ['Our river is one of the most important places in our town, and it needs our help.', 'There are lots of things to say about rivers, and I might say some of them.', 'I will now talk.'],
             explain: 'It previews the main points in order, so listeners know where the talk is going.' }),
           rng => C(rng, { prompt: 'Which is the strongest hook for a seminar on teenagers and sleep?',
             right: 'Raise your hand if you checked your phone after midnight last night.',
-            wrong: ['Today my seminar is about sleep.', 'Sleep is when you close your eyes.', 'I don’t know much about sleep, but here goes.'],
+            wrong: ['Today my seminar is about why sleep is so important for every teenager.', 'Sleep is when you close your eyes.', 'I don’t know much about sleep, but here goes.'],
             explain: 'It involves the audience straight away and makes the topic personal. The others announce, define the obvious or undermine the speaker.' })
         ]
       },
@@ -290,9 +313,9 @@
             right: 'Spoken word poetry', wrong: ['A seminar', 'A podcast', 'A formal speech'],
             explain: 'Spoken word poetry is written to be performed, so rhythm, repetition and voice carry its meaning.' }),
           rng => C(rng, { prompt: 'What is whaikōrero?',
-            right: 'Formal Māori oratory, delivered for example during a pōwhiri on a marae',
-            wrong: ['An informal podcast in te reo Māori', 'A written essay about Māori history', 'A short greeting sent by text message'],
-            explain: 'Whaikōrero is a formal spoken tradition that follows tikanga (protocol), and speakers often draw on whakataukī (proverbs).' }),
+            right: 'Formal Māori oratory, for example during a pōwhiri',
+            wrong: ['A traditional Māori song, sung by a group to support a speaker', 'A written essay about Māori history', 'An informal podcast in te reo Māori'],
+            explain: 'Whaikōrero is a formal spoken tradition that follows tikanga (protocol), and speakers often draw on whakataukī (proverbs). The song that supports a speaker is a waiata, which follows the whaikōrero.' }),
           rng => C(rng, { prompt: 'Why do podcasters rely heavily on signposting and vocal variety?',
             right: 'Listeners cannot see the speaker or any slides, so the voice must guide them.',
             wrong: ['Podcasts must use formal language.', 'Podcast listeners usually have a printed script in front of them.', 'Signposting makes an episode shorter.'],
@@ -309,7 +332,7 @@
         items: [rng => Sci.sort(rng, { prompt: 'Is each contribution building on, challenging or synthesising the ideas in a discussion?', bins: ['Building on', 'Challenging', 'Synthesising'],
           items: [
             { text: 'Adding to what Aroha said, the same thing happened in our town.', bin: 0 },
-            { text: 'That links to Tama’s point about cost.', bin: 0 },
+            { text: 'Yes, and that would also save money on buses.', bin: 0 },
             { text: 'Yes, and another example of that is the bus strike last year.', bin: 0 },
             { text: 'Can I build on that? It affects older people too.', bin: 0 },
             { text: 'I see it differently, because the survey only asked ten people.', bin: 1 },
@@ -335,8 +358,9 @@
           ['Imagine a school where every student could find a book that changes their life.', 'This morning I want to show you why our library needs funding.',
            'My first reason is that borrowing has doubled in two years.', 'My second reason is that the roof leaks every winter.', 'A library is more than shelves. Fund it, and you fund every student’s future.'],
           ['Kia ora, and welcome back to the show. I’m Kiri.', 'Today we’re asking one question: should Year 9s get homework?',
-           'First up, let’s hear what students told us.', 'Next, a teacher gives us the other side.', 'That’s all for this episode. Send us your thoughts, and we’ll read them out next week.']
-        ].map(seq => rng => Sci.order(rng, 'Put these lines from a presentation in order.', seq,
+           'First up, let’s hear what students told us.', 'Next, a teacher gives us the other side.', 'That’s all for this episode. Send us your thoughts, and we’ll read them out next week.',
+           'A podcast opens with a greeting and the host’s name, then the question for the episode. “First up” and “Next” signpost the body, and the sign-off invites listeners to respond.']
+        ].map(seq => rng => Sci.order(rng, 'Put these lines from a presentation in order.', seq.slice(0, 5), seq[5] ||
           'Hook, then the topic and roadmap, then the signposted body, then a conclusion that sums up and ends strongly.'))
       },
 
@@ -346,13 +370,49 @@
         items: [
           rng => TF(rng, { statement: 'A hook must always be a question.', answer: false, learn: 'devices', explain: 'A hook can be a startling fact, a short story, a question or an action; its job is to grab attention.' }),
           rng => TF(rng, { statement: 'Signposting is especially useful in a podcast, where listeners cannot see slides or gestures.', answer: true, learn: 'forms', explain: 'The voice has to show the structure, so signposts matter more.' }),
-          rng => TF(rng, { statement: 'Synthesising in a discussion means repeating the last speaker’s words exactly.', answer: false, learn: 'build', explain: 'Synthesising draws several people’s ideas together into one overall point.' }),
-          rng => TF(rng, { statement: 'Direct address speaks straight to the audience, often using “you”.', answer: true, learn: 'devices', explain: 'It makes each listener feel personally involved.' }),
+          rng => TF(rng, { statement: '“So Aroha wants a longer lunch and Tama wants an earlier finish, but both want more free time” is synthesising.', answer: true, learn: 'build', explain: 'It draws two people’s ideas together into one overall point.' }),
+          rng => TF(rng, { statement: '“Who would choose to swim in a polluted river?” is an example of direct address.', answer: false, learn: 'devices', explain: 'It is a rhetorical question: it implies its answer. Direct address speaks straight to the audience, often using “you”: “You can make this change.”' }),
           rng => TF(rng, { statement: 'A strong conclusion often returns to the idea used in the hook.', answer: true, learn: 'openclose', explain: 'Echoing the hook makes the speech feel complete.' }),
           rng => TF(rng, { statement: 'Challenging someone’s idea in a discussion is always disrespectful.', answer: false, learn: 'build', explain: 'Challenging an idea with reasons, politely, moves the thinking forward.' }),
           rng => TF(rng, { statement: 'Slowing down and lowering your voice can help a serious point sink in.', answer: true, learn: 'delivery', explain: 'A deliberate shift in pace and volume signals that this moment matters.' })
         ]
-      }
+      },
+
+      // 18 · Respectful or not? (usual set)
+      { name: 'Respectful or not?', learn: 'respect',
+        items: [rng => Sci.sort(rng, { prompt: 'Does each way of starting a reply keep the discussion respectful?', bins: ['Respectful', 'Not respectful'],
+          items: [
+            { text: 'I see your point, but …', bin: 0 }, { text: 'What makes you think that?', bin: 0 },
+            { text: 'Can I add something to that?', bin: 0 }, { text: 'I see it differently, because …', bin: 0 },
+            { text: 'That’s a fair question. My answer is …', bin: 0 },
+            { text: 'That’s just wrong.', bin: 1 }, { text: 'Whatever.', bin: 1 },
+            { text: 'Only an idiot would think that.', bin: 1 }, { text: 'You always say stuff like this.', bin: 1 },
+            { text: 'Nobody cares what you think.', bin: 1 }
+          ], pick: 6,
+          explain: 'Respectful starters respond to the idea: they ask, add or disagree with a reason. The others dismiss the idea or attack the person.' })] },
+
+      // 19 · Name the term (usual set; typed recall)
+      { name: 'Name the term', learn: 'debate',
+        items: [
+          rng => Sci.recall(rng, { prompt: '<em>That homework should be banned.</em> What is the statement a formal debate argues about called?',
+            answer: ['moot', 'the moot', 'a moot'], near: ['topic', 'motion'], learn: 'debate',
+            explain: 'The moot is the statement being debated. Some competitions call it the motion.' }),
+          rng => Sci.recall(rng, { prompt: 'In a formal debate, what is the team that argues <strong>for</strong> the moot called? (The ___ team)',
+            answer: ['affirmative', 'the affirmative', 'affirmative team', 'the affirmative team'], near: ['negative', 'positive'], learn: 'debate',
+            explain: 'The affirmative team supports the moot; the negative team opposes it.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Our opponents say uniforms are expensive, but second-hand ones cost less than casual clothes.</em> What is answering the other side’s argument called?',
+            answer: ['rebuttal', 'rebuttals', 'a rebuttal', 'rebut', 'rebutting'], near: ['argument', 'summary'], learn: 'debate',
+            explain: 'A rebuttal names the other side’s point and shows why it is weaker.' }),
+          rng => Sci.recall(rng, { prompt: '<em>That brings me to my second point.</em> What do we call words that tell listeners where a talk is going?',
+            answer: ['signposting', 'signposts', 'signpost', 'a signpost'], near: ['connective', 'connectives'], learn: 'present',
+            explain: 'Signposting shows the structure of a talk, so listeners can follow it.' }),
+          rng => Sci.recall(rng, { prompt: '<em>So you’re saying the beach wins because it’s free.</em> What is restating someone’s idea in your own words called?',
+            answer: ['paraphrase', 'paraphrasing', 'a paraphrase'], near: ['quote', 'quotation', 'summary'], learn: 'listening',
+            explain: 'A paraphrase keeps the whole meaning in new words. A quote uses the exact words.' }),
+          rng => Sci.recall(rng, { prompt: '<em>The heart is a pump, like the one that fills a paddling pool.</em> What is explaining something new by comparing it to something familiar called?',
+            answer: ['analogy', 'an analogy', 'analogies'], near: ['simile', 'metaphor'], learn: 'present',
+            explain: 'An analogy explains through a familiar comparison. It may use a simile, but its job is to explain.' })
+        ] }
     ]
   });
 

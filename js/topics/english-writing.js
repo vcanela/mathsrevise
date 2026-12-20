@@ -66,10 +66,14 @@
     { w: 'autumn', clue: 'the season after summer', bad: ['autum', 'awtumn', 'autunm'], p: 'silent' },
     { w: 'column', clue: 'a tall pillar, or a vertical list', bad: ['colum', 'collum', 'colunm'], p: 'silent' },
     { w: 'rhythm', clue: 'a regular repeated beat', bad: ['rythm', 'rhythem', 'rithm'], p: 'silent' },
-    { w: 'rhyme', clue: 'words that end with the same sound', bad: ['ryhme', 'rime', 'rhime'], p: 'silent' },
+    { w: 'rhyme', clue: 'words that end with the same sound', bad: ['ryhme', 'rhym', 'rhime'], p: 'silent' },
     { w: 'receipt', clue: 'a paper showing what you paid', bad: ['reciept', 'receit', 'reseat'], p: 'silent' },
     { w: 'pneumonia', clue: 'a serious lung infection', bad: ['neumonia', 'pnumonia', 'newmonia'], p: 'silent' }
   ];
+  // Some misspellings above are real words (rain for reign, vane for vein).
+  // They are fair in "Choose the spelling", where the clue settles the
+  // meaning, but not in "Spot the misspelling", which shows no clue.
+  const REAL_WORDS = new Set(['rain', 'ate', 'way', 'vain', 'vane', 'wonder', 'protean', 'reseat', 'tuff', 'touche', 'squosh']);
   const PATTERN = {
     'ei-e': '&lt;ei&gt; can say long e, as in ceiling. (After c, it is usually ei: receive, ceiling.)',
     'ei-a': '&lt;ei&gt; can say long a, as in reign, eight and weigh.',
@@ -81,11 +85,14 @@
   };
   const LEARN_FOR = { 'ei-e': 'ei', 'ei-a': 'ei', ou: 'vowels', wa: 'vowels', gh: 'consonants', ch: 'consonants', silent: 'silent' };
 
-  // Year 8: schwa words with the hidden vowel blanked out.
+  // Year 8: schwa words with the hidden vowel blanked out, and a clue.
   const SCHWA = [
-    ['sep_rate', 'separate', 'a'], ['choc_late', 'chocolate', 'o'], ['diff_rent', 'different', 'e'], ['fam_ly', 'family', 'i'],
-    ['defin_te', 'definite', 'i'], ['lem_n', 'lemon', 'o'], ['penc_l', 'pencil', 'i'], ['doct_r', 'doctor', 'o'],
-    ['awkw_rd', 'awkward', 'a'], ['anim_l', 'animal', 'a'], ['mem_ry', 'memory', 'o'], ['wat_r', 'water', 'e']
+    ['sep_rate', 'separate', 'a', 'not joined; apart'], ['choc_late', 'chocolate', 'o', 'a sweet made from cocoa'],
+    ['diff_rent', 'different', 'e', 'not the same'], ['fam_ly', 'family', 'i', 'parents, children and other relatives'],
+    ['defin_te', 'definite', 'i', 'certain; fixed'], ['lem_n', 'lemon', 'o', 'a sour yellow fruit'],
+    ['penc_l', 'pencil', 'i', 'you write with it and can rub it out'], ['doct_r', 'doctor', 'o', 'a person who treats sick people'],
+    ['awkw_rd', 'awkward', 'a', 'clumsy, or uncomfortable'], ['anim_l', 'animal', 'a', 'a living creature that is not a plant'],
+    ['mem_ry', 'memory', 'o', 'something you remember'], ['wat_r', 'water', 'e', 'it falls as rain']
   ];
   const WOR = [
     ['worse', 'not as good', ['werse', 'wurse', 'wirse']], ['world', 'the Earth and everyone on it', ['werld', 'wurld', 'wirld']],
@@ -212,9 +219,9 @@
         })]
       },
 
-      // 3 · <ei>: long a or long e?
+      // 3 · <ei>: long a or long e? And ei or ie?
       {
-        name: 'ei: which sound?', learn: 'ei',
+        name: 'ei: sound and spelling', learn: 'ei',
         items: [rng => Sci.sort(rng, {
           prompt: 'In each word, does <strong>ei</strong> say long a (as in <em>day</em>) or long e (as in <em>see</em>)?',
           bins: ['Long a', 'Long e'],
@@ -224,6 +231,17 @@
           ],
           pick: 6,
           explain: '&lt;ei&gt; can say long a (reign, eight) or long e (ceiling, receive). After c, the long e sound is usually spelt ei.'
+        }),
+        rng => Sci.sort(rng, {
+          prompt: 'Which letters fill the gap in each word: <strong>ei</strong> or <strong>ie</strong>?',
+          bins: ['ei', 'ie'],
+          items: [
+            ...['w__rd (strange)', 's__ze (grab)', 'prot__n', 'th__r (belonging to them)', 'c__ling', 'rec__ve'].map(text => ({ text, bin: 0 })),
+            ...['bel__ve', 'f__ld', 'p__ce (a part of something)', 'ch__f', 'n__ce', 'sh__ld'].map(text => ({ text, bin: 1 }))
+          ],
+          pick: 6,
+          explain: 'Most long e words use ie (believe, field, piece, chief), and after c it is ei (ceiling, receive). ' +
+                   'Weird, seize, protein and their break the pattern: learn them as a group of rule-breakers.'
         })]
       },
 
@@ -249,14 +267,23 @@
         items: [Sci.gen(rng => {
           // Wrong options are letters that are clearly sounded, never a final
           // e or part of a digraph, which a student could fairly call silent.
-          const x = rng.pick([['gnome', 'g', ['n', 'm', 'o']], ['design', 'g', ['d', 's', 'n']], ['ghost', 'h', ['g', 's', 't']],
-                              ['psychology', 'p', ['s', 'l', 'g']], ['autumn', 'n', ['a', 't', 'm']], ['column', 'n', ['c', 'l', 'm']],
-                              ['rhyme', 'h', ['r', 'y', 'm']], ['receipt', 'p', ['r', 'c', 't']], ['pneumonia', 'p', ['n', 'm', 'a']],
-                              ['solemn', 'n', ['s', 'l', 'm']], ['foreign', 'g', ['f', 'r', 'n']], ['hymn', 'n', ['h', 'y', 'm']]]);
+          const x = rng.pick([
+            ['gnome', 'g', ['n', 'm', 'o'], 'gn at the start of a word says /n/: gnome, gnaw, gnat.'],
+            ['design', 'g', ['d', 's', 'n'], 'gn at the end of a word says /n/: design, sign, reign. You hear the g in designate and signal.'],
+            ['ghost', 'h', ['g', 's', 't'], 'gh at the start of a word says /g/: ghost, ghastly, gherkin.'],
+            ['psychology', 'p', ['s', 'l', 'g'], 'ps at the start of a word from Greek says /s/: psychology, psalm.'],
+            ['autumn', 'n', ['a', 't', 'm'], 'mn at the end of a word says /m/: autumn, column, hymn. You hear the n in autumnal.'],
+            ['column', 'n', ['c', 'l', 'm'], 'mn at the end of a word says /m/: column, autumn, solemn. You hear the n in columnist.'],
+            ['rhyme', 'h', ['r', 'y', 'm'], 'rh in a word from Greek says /r/: rhyme, rhythm, rhinoceros.'],
+            ['receipt', 'p', ['r', 'c', 't'], 'pt says /t/ here: scholars added the p to match Latin. You hear a p in the related word reception.'],
+            ['pneumonia', 'p', ['n', 'm', 'a'], 'pn at the start of a word from Greek says /n/: pneumonia, pneumatic.'],
+            ['solemn', 'n', ['s', 'l', 'm'], 'mn at the end of a word says /m/: solemn, autumn, hymn. You hear the n in solemnity.'],
+            ['foreign', 'g', ['f', 'r', 'n'], 'gn at the end of a word says /n/: foreign, reign, sign.'],
+            ['hymn', 'n', ['h', 'y', 'm'], 'mn at the end of a word says /m/: hymn, autumn, column. You hear the n in hymnal.']]);
           return C(rng, {
             prompt: `Which letter is silent in <strong>${x[0]}</strong>?`,
             right: x[1], wrong: x[2], wide: false,
-            explain: `In <strong>${x[0]}</strong> the <strong>${x[1]}</strong> is written but not said.`
+            explain: `In <strong>${x[0]}</strong> the <strong>${x[1]}</strong> is written but not said. ${x[3]}`
           });
         })]
       },
@@ -267,7 +294,7 @@
         items: [Sci.gen(rng => {
           const four = rng.sample(SPELL, 4);
           const at = rng.int(0, 3);
-          const bad = rng.pick(four[at].bad);
+          const bad = rng.pick(four[at].bad.filter(b => !REAL_WORDS.has(b)));
           return Sci.spot(rng, {
             prompt: 'One of these words is spelt wrongly.',
             lines: four.map((x, i) => (i === at ? bad : x.w)), wrong: at,
@@ -288,8 +315,8 @@
           rng => C(rng, { learn: 'vowels', prompt: 'In <strong>young</strong>, what sound do the letters ou make?',
             right: 'A short u, as in sun', wrong: ['/ow/, as in out', 'Long o, as in go', '/oo/, as in soup'], explain: '‘ou’ can say a short u: young, touch, cousin.' }),
           rng => C(rng, { learn: 'ei', prompt: 'Why is <strong>receive</strong> spelt with ei, not ie?',
-            right: 'After c, the long e sound is usually spelt ei.', wrong: ['ei always says long a.', 'ie is never used in English.', 'It is a silent-letter word.'],
-            explain: 'Think of ceiling, receive, deceive, receipt.' }),
+            right: 'After c, the long e sound is usually spelt ei.', wrong: ['Long e is spelt ei whenever a consonant comes before it.', 'The ei shows the word came from Greek.', 'ie is used only at the end of a word, as in pie.'],
+            explain: 'Think of ceiling, receive, deceive, receipt. After other letters, long e is usually ie (believe, field, piece), so “ei after any consonant” is not the pattern.' }),
           rng => C(rng, { learn: 'consonants', prompt: 'In <strong>chorus</strong>, what sound does ch make?',
             right: '/k/, as in kite', wrong: ['/ch/, as in chip', '/sh/, as in ship', 'It is silent'], explain: '&lt;ch&gt; says /k/ in many words from Greek: chorus, character, echo.' }),
           rng => C(rng, { learn: 'silent', prompt: 'What do <strong>gnome</strong> and <strong>design</strong> have in common?',
@@ -301,11 +328,11 @@
       {
         name: 'Year 8: the hidden vowel', learn: 'schwa',
         items: [Sci.gen(rng => {
-          const [gap, whole, v] = rng.pick(SCHWA);
-          return C(rng, {
-            prompt: `Which vowel fills the gap? <strong>${gap.replace('_', '▢')}</strong>`,
-            right: v, wrong: ['a', 'e', 'i', 'o', 'u'].filter(x => x !== v).slice(0, 3), wide: false, keepOrder: false,
-            explain: `<strong>${whole}</strong>. The vowel is a schwa, a quiet “uh”, so you cannot hear which letter it is. Saying it as spelt helps you remember.`
+          const [gap, whole, v, clue] = rng.pick(SCHWA);
+          return Sci.word(rng, {
+            prompt: `Spell the whole word that means <em>${clue}</em>. One vowel is a quiet “uh”: <strong>${gap.replace('_', '▢')}</strong>`,
+            answer: whole, placeholder: 'type the whole word',
+            explain: `<strong>${whole}</strong>, with <strong>${v}</strong> in the gap. The vowel is a schwa, a quiet “uh”, so you cannot hear which letter it is. Saying it as spelt helps you remember.`
           });
         })]
       },
@@ -323,13 +350,28 @@
         })]
       },
 
+      // 9b · Silent letters you can hear in a related word.
+      {
+        name: 'Hear the silent letter', learn: 'silent',
+        items: [Sci.gen(rng => {
+          const rows = rng.sample([
+            ['sign', 'signal', 'g'], ['bomb', 'bombard', 'b'], ['muscle', 'muscular', 'c'], ['column', 'columnist', 'n'],
+            ['hymn', 'hymnal', 'n'], ['autumn', 'autumnal', 'n'], ['solemn', 'solemnity', 'n'], ['crumb', 'crumble', 'b']
+          ], 4);
+          return Sci.match(rng, 'Each word has a silent letter. Match it to a related word where you can hear that letter.',
+            rows.map(r => [r[0], r[1]]),
+            'The silent letter is sounded in the longer word: ' + rows.map(r => `${r[0]} → ${r[1]} (${r[2]})`).join('; ') +
+            '. When you are unsure of a silent letter, think of a related word.');
+        })]
+      },
+
       // 10 · Extension: origins.
       {
         name: 'Extension: where spellings come from', learn: 'origins', challenge: 'also',
         items: [
           rng => C(rng, { tag: EXT, prompt: 'Why do many English words have letters we no longer say?',
-            right: 'The spelling stayed the same while the pronunciation changed over time, or came from another language.', wrong: ['Printers added extra letters to fill space.', 'The letters are there to make words longer.', 'They are spelling mistakes that became common.'],
-            explain: 'Knee, gnome and psychology all keep letters from older English or from Greek.' }),
+            right: 'The spellings stayed fixed while the sounds changed.', wrong: ['Dictionary makers wanted words to look longer.', 'The letters once showed which syllable to stress.', 'Spelling mistakes became common and were accepted.'],
+            explain: 'Knee and gnome keep letters that were once said in older English; psychology keeps the spelling it had in Greek. The spelling stayed while the pronunciation moved on.' }),
           rng => C(rng, { tag: EXT, prompt: '<strong>Psychology</strong>, <strong>pneumonia</strong> and <strong>rhythm</strong> come from which language?',
             right: 'Greek', wrong: ['French', 'Old English', 'te reo Māori'], explain: 'Greek gives English ps, pn, rh and ch saying /k/.' }),
           rng => C(rng, { tag: EXT, prompt: 'In which group does <strong>ch</strong> say /sh/ because the words came from French?',
@@ -339,8 +381,8 @@
             right: 'pneumonia, a lung infection', wrong: ['gnome, a garden statue', 'autumn, a season', 'rhyme, a matching sound'],
             explain: 'Pneumonia affects breathing, and keeps the silent p from Greek.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which word’s silent letter is sounded in a related word?',
-            right: 'autumn (autumnal)', wrong: ['ghost', 'rhyme', 'receipt'],
-            explain: 'The n is silent in autumn but heard in autumnal. Related words can help you remember a silent letter: sign, signal; column, columnist.' }),
+            right: 'autumn', wrong: ['ghost', 'rhyme', 'knee'],
+            explain: 'The n is silent in autumn but heard in <strong>autumnal</strong>. No related word sounds the h of ghost or rhyme, or the k of knee. Related words can help you remember a silent letter: sign, signal; column, columnist.' }),
           rng => C(rng, { tag: EXT, prompt: 'Why might <strong>receipt</strong> have a silent p?',
             right: 'Scholars added it to match the Latin word it came from.', wrong: ['It used to be pronounced “ree-sipt” everywhere.', 'It came from Greek.', 'It is a mistake.'],
             explain: 'The p was added to show the link with Latin <em>recepta</em>, even though it was never said in English.' })
@@ -458,23 +500,23 @@
         name: 'Year 9: using a spellchecker', learn: 'spellcheck', challenge: 'only',
         items: [
           rng => C(rng, { prompt: 'A spellchecker found no mistakes in <em>I walked home form school.</em> Why not?',
-            right: '“Form” is a real word, so the spellchecker accepts it, even though “from” was meant.', wrong: ['The sentence has no mistakes.', 'Spellcheckers only check the first word of a sentence.', '“Form” is the New Zealand spelling of “from”.'],
+            right: '“Form” is a real word, though “from” was meant.', wrong: ['Spellcheckers skip short words of four letters or fewer.', '“Form” is an accepted New Zealand spelling of “from”.', 'Spellcheckers only flag words with a missing letter.'],
             explain: 'Spellcheckers check that each word exists, not that it is the right word. Real-word errors need a human proofreader.' }),
           rng => C(rng, { prompt: 'Your spellchecker underlines <em>colour</em> and suggests <em>color</em>. What is the best choice?',
-            right: 'Keep “colour”, and set the spellchecker’s language to English (New Zealand).', wrong: ['Accept “color”, because the spellchecker is always right.', 'Change it to “colur” so it is not underlined.', 'Delete the word and choose a different one.'],
-            explain: '“Colour” is the New Zealand spelling. The spellchecker is set to American English, which uses “color”.' }),
+            right: 'Keep “colour” and set the language to English (New Zealand).', wrong: ['Accept “color”, because it is the international standard.', 'Accept “color”; mixing NZ and US spellings is fine.', 'Keep “colour” and switch the spellchecker off.'],
+            explain: '“Colour” is the New Zealand spelling. The spellchecker is set to American English, which uses “color”. Neither spelling is “international”, and a piece of writing should keep to one. Switching the checker off loses its help with real mistakes.' }),
           rng => C(rng, { prompt: 'In <em>We drove to Whakatāne for the weekend</em>, the spellchecker underlines <em>Whakatāne</em>. What should you do?',
-            right: 'Keep it, because it is spelt correctly; you could add it to the spellchecker’s dictionary.', wrong: ['Accept the first suggestion the spellchecker offers.', 'Remove the macron so the word is not underlined.', 'Replace it with a town the spellchecker knows.'],
-            explain: 'Spellcheckers often do not know place names or te reo Māori words. The underline means “not in my list”, not “wrong”.' }),
+            right: 'Keep it; it is correct. You could add it to the dictionary.', wrong: ['Remove the macron, since spellcheckers cannot read macrons.', 'Accept the first suggestion, as place names are often misspelt.', 'Write it in capitals so the spellchecker skips it.'],
+            explain: 'Spellcheckers often do not know place names or te reo Māori words. The underline means “not in my list”, not “wrong”. The macron is part of the correct spelling, so it stays.' }),
           rng => C(rng, { prompt: 'You typed <em>definately</em>. The spellchecker’s first suggestion is <em>defiantly</em>. What should you do?',
-            right: 'Look further down the list and choose “definitely”, because “defiantly” means something different.', wrong: ['Accept “defiantly”, because it is the first suggestion.', 'Ignore the underline and keep “definately”.', 'Choose any word that removes the underline.'],
-            explain: 'Defiantly means “in a rebellious way”. A spellchecker guesses from the letters; you choose from the meaning.' }),
+            right: 'Find “definitely” further down; “defiantly” means something else.', wrong: ['Accept “defiantly”; the first suggestion is the closest match.', 'Keep “definately”; the spellchecker cannot know your word.', 'Swap it for “definite”, which the spellchecker accepts.'],
+            explain: 'Defiantly means “in a rebellious way”. A spellchecker guesses from the letters; you choose from the meaning. “Definite” is spelt correctly but is the adjective, so it does not fit where the adverb “definitely” was meant.' }),
           rng => C(rng, { prompt: 'Which mistake is a spellchecker <strong>least</strong> likely to catch?',
             right: 'Their going to the beach.', wrong: ['They’re going to the baech.', 'They’re goin to the beach.', 'They’re going to the beatch.'],
             explain: '“Their” is a real word, so it passes the spellchecker. It should be “They’re” (they are). The other mistakes are not real words, so they get underlined.' }),
           rng => C(rng, { prompt: 'Which statement about spellcheckers is accurate?',
-            right: 'They check that each word is a real word, not that it is the right word.', wrong: ['They catch every spelling mistake.', 'They understand what you meant to say.', 'They always use New Zealand spelling.'],
-            explain: 'That is why you still need to proofread for real-word errors such as there/their and form/from.' })
+            right: 'They check each word is real, not that it is right.', wrong: ['They flag any word used in the wrong place.', 'They know every name and te reo Māori word.', 'They follow NZ spelling unless told otherwise.'],
+            explain: 'That is why you still need to proofread for real-word errors such as there/their and form/from. They often do not know names or te reo Māori words, and many are set to American spelling until you change the language.' })
         ]
       },
 
@@ -515,11 +557,18 @@
   ];
   const PLURAL_V = [['leaf', 'leaves'], ['knife', 'knives'], ['half', 'halves'], ['wolf', 'wolves'], ['calf', 'calves'],
                     ['life', 'lives'], ['shelf', 'shelves'], ['loaf', 'loaves'], ['thief', 'thieves']];
-  const VOWEL_CHANGE = [['exclaim', 'exclamation'], ['explain', 'explanation'], ['proclaim', 'proclamation'],
-                        ['pronounce', 'pronunciation'], ['repeat', 'repetition'], ['compete', 'competition'],
-                        ['define', 'definition'], ['admire', 'admiration']];
+  const VOWEL_CHANGE = [
+    ['exclaim', 'exclamation', 'The ai of exclaim becomes a single a: excl<strong>a</strong>mation, not “exclaimation”. The sound changes too.'],
+    ['explain', 'explanation', 'The ai of explain becomes a single a: expl<strong>a</strong>nation, not “explaination”. The sound changes too.'],
+    ['proclaim', 'proclamation', 'The ai of proclaim becomes a single a: procl<strong>a</strong>mation. The sound changes too.'],
+    ['pronounce', 'pronunciation', 'The ou of pronounce becomes u: pron<strong>u</strong>nciation, not “pronounciation”. The sound changes too.'],
+    ['repeat', 'repetition', 'The ea of repeat becomes a single e: rep<strong>e</strong>tition. The sound changes from long e to short e.'],
+    ['compete', 'competition', 'Drop the final e and add -ition. The letter e stays, but its sound changes: long e in compete, short e in competition.'],
+    ['define', 'definition', 'Drop the final e and add -ition. The letter i stays, but its sound changes: long i in define, short i in definition.'],
+    ['admire', 'admiration', 'Drop the final e and add -ation. The letter i stays, but its sound changes: long i in admire, a quieter vowel in admiration.']
+  ];
   const ABLE = [['comfort', 'comfortable'], ['value', 'valuable'], ['enjoy', 'enjoyable'], ['wash', 'washable'], ['break', 'breakable'], ['rely', 'reliable']];
-  const IBLE = ['possible', 'visible', 'terrible', 'horrible', 'sensible', 'edible', 'incredible', 'responsible'];
+  const IBLE = ['possible', 'visible', 'terrible', 'horrible', 'audible', 'edible', 'incredible', 'plausible'];
   const URE = [['creature', 'a living animal', ['creacher', 'creatcher', 'creatur']], ['adventure', 'an exciting journey', ['adventcher', 'adventur', 'adventuer']],
                ['furniture', 'tables, chairs and beds', ['furnicher', 'furnitur', 'furnature']], ['temperature', 'how hot or cold something is', ['temprature', 'temperachure', 'tempereture']],
                ['mixture', 'things combined together', ['mixcher', 'mixtur', 'mixsure']], ['capture', 'to catch', ['capcher', 'captur', 'captchure']]];
@@ -620,7 +669,7 @@
       { id: 'precise', title: 'Precise synonyms and antonyms', years: '9', wide: true,
         text: '<p>Many words have more than one meaning, so the right <strong>synonym</strong> (similar word) or <strong>antonym</strong> (opposite) depends on the sentence.</p>' +
               Sci.table(['In this phrase', 'Synonym', 'Antonym'], [['a <em>light</em> pack', 'lightweight', 'heavy'], ['a <em>light</em> green', 'pale', 'dark'],
-                ['a <em>fair</em> decision', 'just', 'unfair'], ['a <em>sound</em> argument', 'valid', 'flawed']]) +
+                ['a <em>fair</em> decision', 'just', 'unfair'], ['a <em>sound</em> argument', 'reasonable', 'flawed']]) +
               '<p>Synonyms also differ in <strong>formality</strong>: get / obtain, find out / discover, enough / sufficient. Choose the one that suits your audience.</p>' }
     ],
 
@@ -652,7 +701,7 @@
           return Sci.word(rng, {
             prompt: `Join the two parts into one word: <strong>${p}</strong> + <strong>${base}</strong>`,
             answer: whole, placeholder: 'type the new word',
-            explain: `<strong>${whole}</strong>. A two-syllable prefix keeps its full spelling${/(.)\1/.test(p.slice(-1) + base[0]) ? ', so the letters meet to make a double' : ''}.`
+            explain: `<strong>${whole}</strong>. Neither the prefix nor the root changes${/(.)\1/.test(p.slice(-1) + base[0]) ? ', so where they meet you get a double letter' : ''}.`
           });
         })]
       },
@@ -675,13 +724,13 @@
         name: 'Adding a suffix', learn: 'vowelchange',
         items: [Sci.gen(rng => {
           const yr8 = rng.chance(0.25);
-          const [base, out] = yr8 ? rng.pick([['mischief', 'mischievous'], ['grief', 'grievous']]) : rng.pick(VOWEL_CHANGE);
+          const [base, out, why] = yr8 ? rng.pick([['mischief', 'mischievous'], ['grief', 'grievous']]) : rng.pick(VOWEL_CHANGE);
           const suffix = out.endsWith('ous') ? '-ous' : out.endsWith('ition') ? '-ition' : '-ation';
           return Sci.word(rng, {
             prompt: `Add <strong>${suffix}</strong> to <strong>${base}</strong>.`,
             tip: yr8 ? 'Watch the consonant.' : 'Watch the vowel in the last syllable.',
             answer: out, placeholder: 'type the new word',
-            explain: `<strong>${out}</strong>. ${yr8 ? 'The f changes to v before the suffix.' : 'The vowel in the last syllable changes spelling and sound when the suffix is added.'}`
+            explain: `<strong>${out}</strong>. ${yr8 ? 'The f changes to v before the suffix, and there is no i before -ous: not “mischievious”.' : why}`
           });
         })]
       },
@@ -693,11 +742,11 @@
           const able = rng.chance();
           const word = able ? rng.pick(ABLE)[1] : rng.pick(IBLE);
           const stem = word.replace(/(able|ible)$/, '');
-          return {
-            prompt: `Which ending is correct? <strong>${stem}▢</strong>`,
-            input: { kind: 'choice', options: [{ html: '-able', right: able }, { html: '-ible', right: !able }], correct: able ? 0 : 1 },
-            explain: `<strong>${word}</strong>. ${able ? '-able often follows a whole word.' : '-ible often follows a part that is not a word on its own.'} Check tricky ones in a dictionary.`
-          };
+          return Sci.word(rng, {
+            prompt: `Add <strong>-able</strong> or <strong>-ible</strong>, and type the whole word: <strong>${stem}▢</strong>`,
+            answer: word, placeholder: 'type the whole word',
+            explain: `<strong>${word}</strong>. ${able ? '-able often follows a whole word (or one that has lost its final e or changed y to i).' : `-ible often follows a part that is not a word on its own: “${stem}” is not a word.`} Check tricky ones in a dictionary.`
+          });
         })]
       },
 
@@ -719,11 +768,13 @@
         name: 'Homophones', learn: 'homophones',
         items: [Sci.gen(rng => {
           const [s, right, opts, why] = rng.pick(HOMO);
-          return {
-            prompt: `Which word fits? <em>${s}</em>`,
-            input: { kind: 'choice', options: opts.map(o => ({ html: o, right: o === right })), correct: opts.indexOf(right) },
-            explain: why
-          };
+          const others = opts.filter(o => o !== right).map(o => `<em>${o}</em>`).join(' and ');
+          return Sci.word(rng, {
+            prompt: `Type the word that fits: <em>${s}</em>`,
+            note: `It sounds like ${others}, but it is spelt differently.`,
+            answer: right, placeholder: 'type the word',
+            explain: `<strong>${right}</strong>. ${why}`
+          });
         })]
       },
 
@@ -732,12 +783,12 @@
         name: 'Year 8: not', learn: 'chameleon',
         items: [Sci.gen(rng => {
           const [w, p] = rng.pick(NOT_PREFIX);
-          const opts = ['in', 'im', 'il', 'ir'];
-          return {
-            prompt: `Which prefix makes the opposite of <strong>${w}</strong>?`,
-            input: { kind: 'choice', options: opts.map(o => ({ html: o + '-', right: o === p })), correct: opts.indexOf(p) },
-            explain: `<strong>${p}${w}</strong>. ${p === 'il' ? 'il- before l.' : p === 'ir' ? 'ir- before r.' : p === 'im' ? 'im- before m, p or b.' : 'in- is the usual form.'}`
-          };
+          return Sci.word(rng, {
+            prompt: `Type the opposite of <strong>${w}</strong>, using a prefix that means “not”.`,
+            note: 'The prefix is one of in-, im-, il- or ir-.',
+            answer: p + w, placeholder: 'type the whole word',
+            explain: `<strong>${p}${w}</strong>. ${p === 'il' ? 'il- before l, so the l doubles.' : p === 'ir' ? 'ir- before r, so the r doubles.' : p === 'im' ? 'im- before m, p or b.' : 'in- is the usual form.'}`
+          });
         })]
       },
 
@@ -746,14 +797,12 @@
         name: 'Year 8: with, together', learn: 'chameleon',
         items: [Sci.gen(rng => {
           const [rest, p, whole] = rng.pick(WITH_PREFIX);
-          const opts = ['con', 'com', 'col', 'cor'];
-          if (p === 'co') opts[0] = 'co';
-          return {
-            prompt: `Which prefix completes the word? <strong>▢${rest}</strong>`,
-            note: 'All of these mean “with” or “together”.',
-            input: { kind: 'choice', options: opts.map(o => ({ html: o + '-', right: o === p })), correct: opts.indexOf(p) },
-            explain: `<strong>${whole}</strong>. The prefix changes form to fit the next sound, but its meaning stays “with” or “together”.`
-          };
+          return Sci.word(rng, {
+            prompt: `Add a prefix meaning “with” or “together”, and type the whole word: <strong>▢${rest}</strong>`,
+            note: 'The prefix is one of co-, con-, com-, col- or cor-.',
+            answer: whole === 'cooperate' ? ['cooperate', 'co-operate'] : whole, placeholder: 'type the whole word',
+            explain: `<strong>${whole}</strong>. ${p === 'col' ? 'col- before l, so the l doubles.' : p === 'cor' ? 'cor- before r, so the r doubles.' : p === 'com' ? 'com- before b, m or p.' : p === 'co' ? 'co- before a vowel.' : 'con- is the usual form.'} The prefix changes form to fit the next sound, but its meaning stays “with” or “together”.`
+          });
         })]
       },
 
@@ -762,17 +811,40 @@
         name: 'Spot the misspelling', learn: 'prefix',
         items: [Sci.gen(rng => {
           const pool = [
-            ['overripe', 'overipe'], ['interrupt', 'interupt'], ['illegal', 'ilegal'], ['irregular', 'iregular'], ['shelves', 'shelfs'],
-            ['explanation', 'explaination'], ['pronunciation', 'pronounciation'], ['visible', 'visable'], ['comfortable', 'comfortible'],
-            ['creature', 'creacher'], ['collect', 'colect'], ['knives', 'knifes']
+            ['overripe', 'overipe', 'over + ripe: both parts keep their letters, so there are two r’s.'],
+            ['interrupt', 'interupt', 'inter + rupt: both parts keep their letters, so there are two r’s.'],
+            ['illegal', 'ilegal', 'il + legal: “not” becomes il- before l, so the l doubles.'],
+            ['irregular', 'iregular', 'ir + regular: “not” becomes ir- before r, so the r doubles.'],
+            ['shelves', 'shelfs', 'shelf → shelves: the f changes to v before -es.'],
+            ['explanation', 'explaination', 'explain → explanation: the ai becomes a single a before -ation.'],
+            ['pronunciation', 'pronounciation', 'pronounce → pronunciation: the ou becomes u.'],
+            ['visible', 'visable', '“vis” is not a word on its own, so the ending is -ible.'],
+            ['comfortable', 'comfortible', '“comfort” is a whole word, so the ending is -able.'],
+            ['creature', 'creacher', 'The ending sounds like “cher” but is spelt -ture.'],
+            ['collect', 'colect', 'col + lect: “with” becomes col- before l, so the l doubles.'],
+            ['halves', 'halfs', 'half → halves: the f changes to v before -es.']
           ];
           const four = rng.sample(pool, 4);
           const at = rng.int(0, 3);
           return Sci.spot(rng, {
             prompt: 'One of these words is spelt wrongly.',
             lines: four.map(([good, bad], i) => (i === at ? bad : good)), wrong: at, cue: 'Click the misspelt word.',
-            explain: `It should be <strong>${four[at][0]}</strong>.`
+            explain: `It should be <strong>${four[at][0]}</strong>. ${four[at][2]}`
           });
+        })]
+      },
+
+      // 9b · What the prefix means.
+      {
+        name: 'Prefix meanings', learn: 'prefix',
+        items: [Sci.gen(rng => {
+          const rows = rng.sample([
+            ['inter-', 'between', 'international'], ['circum-', 'around', 'circumnavigate'], ['anti-', 'against', 'antibacterial'],
+            ['ante-', 'before', 'anteroom'], ['ambi-', 'both', 'ambidextrous'], ['over-', 'too much', 'overreact']
+          ], 4);
+          return Sci.match(rng, 'Match each prefix to its meaning.', rows.map(r => [r[0], r[1]]),
+            'Knowing the prefix unlocks the word: ' + rows.map(r => `${r[0]} ${r[1]} (${r[2]})`).join('; ') + '.' +
+            (rows.some(r => r[0] === 'anti-') && rows.some(r => r[0] === 'ante-') ? ' Watch anti- and ante-: one letter changes the meaning.' : ''));
         })]
       },
 
@@ -785,15 +857,18 @@
           rng => C(rng, { tag: EXT, prompt: 'Which plural is spelt correctly?', right: 'beliefs', wrong: ['believes', 'beliefes', 'beleifs'],
             explain: '“Beliefs” is the noun plural. “Believes” is a verb: she believes.' }),
           rng => C(rng, { tag: EXT, prompt: 'Why did “in” + “possible” become <strong>impossible</strong>?',
-            right: '“Inpossible” is awkward to say, so the n changed to m to match the p.', wrong: ['im- means something different from in-.', 'It is a spelling mistake that stuck.', 'It comes from Greek.'],
-            explain: 'The prefix changes to suit the next sound. The meaning, “not”, stays the same.' }),
+            right: 'n before p is awkward to say, so the n became m.', wrong: ['im- is a stronger form of in-, meaning “not at all”.', 'im- is used for long words and in- for short ones.', 'The m was added to show the stress on “poss”.'],
+            explain: '“Inpossible” is awkward to say, so the prefix changed to suit the next sound: m and p are both made with the lips. The meaning, “not”, stays the same.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which word uses a prefix meaning “not”?', right: 'illiterate', wrong: ['illustrate', 'illuminate', 'illness'],
-            explain: 'Il-literate means “not literate”. The others just begin with the letters ill.' }),
+            explain: 'Il-literate means “not literate”. Illustrate and illuminate also have a changed prefix (in- became il- before l), but there it means “in” or “on”, not “not”. Illness is just ill + -ness.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which pair are both correct?', right: 'courage → courageous, outrage → outrageous', wrong: ['courage → couragous, outrage → outragous', 'courage → courageus, outrage → outrageus', 'courage → couraggeous, outrage → outraggeous'],
             explain: 'The e stays after g so that it keeps its soft /j/ sound before -ous.' }),
           rng => C(rng, { tag: EXT, prompt: '<em>Ambi-</em> means “both”. What does <strong>ambidextrous</strong> mean?',
-            right: 'Able to use both hands equally well', wrong: ['Unable to use either hand', 'Very clumsy', 'Right-handed'],
-            explain: 'Ambi (both) + dexter (right hand, skilful).' })
+            right: 'Able to use both hands equally well', wrong: ['Equally clumsy with both hands', 'Very skilful with the right hand', 'Unable to use either hand well'],
+            explain: 'Ambi (both) + dexter (right hand, skilful): skilful with both hands, as if both were right hands.' }),
+          rng => C(rng, { tag: EXT, prompt: '<em>Ante-</em> means “before”. What is an <strong>anteroom</strong>?',
+            right: 'A small room you pass through before a larger one', wrong: ['A room built to keep insects out', 'A passage between two buildings', 'A round room in the middle of a house'],
+            explain: 'Ante- (before) + room. Do not mix it up with anti- (against), inter- (between) or circum- (around).' })
         ]
       },
 
@@ -849,7 +924,7 @@
           rng => C(rng, { prompt: 'Which sentence uses nominalisation to sound more formal?',
             right: 'The introduction of the new timetable caused confusion.', wrong: ['When they introduced the new timetable, everyone got confused.', 'They brought in a new timetable and we were confused.', 'Everyone got confused about the timetable they brought in.'],
             explain: '“Introduction” is a noun made from the verb “introduce”. It makes the action the subject of the sentence, which sounds formal and objective.' }),
-          rng => C(rng, { prompt: '<em>We investigated the pollution and traced it to a drain.</em> Which version uses nominalisation?',
+          rng => C(rng, { prompt: '<em>We investigated the pollution and traced it to a drain.</em> Which version turns <strong>investigated</strong> into a noun?',
             right: 'Our investigation traced the pollution to a drain.', wrong: ['We investigated, and the pollution came from a drain.', 'The pollution came from a drain, we found.', 'We looked into where the pollution came from.'],
             explain: 'The verb “investigated” becomes the noun “investigation”, which now does the job of the subject.' }),
           rng => C(rng, { prompt: '<em>The decision was made to close the pool.</em> What does this sentence leave out?',
@@ -859,10 +934,10 @@
             right: 'arrival', wrong: ['kererū', 'surprised', 'everyone'],
             explain: '“Arrival” is a noun made from the verb “arrive”. “Kererū” is a noun but not made from a verb; “surprised” is the verb.' }),
           rng => C(rng, { prompt: 'Why do science reports often use nominalisation?',
-            right: 'It keeps the focus on processes and results rather than on the people doing them.', wrong: ['It makes every sentence shorter and simpler for young readers.', 'It removes the need for any verbs.', 'It makes the writing sound more casual.'],
-            explain: '“Evaporation of the water left salt crystals” focuses on the process, which suits a formal, objective report.' }),
-          rng => C(rng, { prompt: 'Which noun is spelt correctly?', right: 'maintenance', wrong: ['maintainance', 'maintenence', 'maintainence'], wide: false,
-            explain: 'Maintain → maint<strong>e</strong>nance. The ai of the verb changes to e in the noun.' })
+            right: 'It focuses on processes and results, not on who did them.', wrong: ['It makes sentences simpler for younger readers to follow.', 'It shows the reader exactly who carried out each step.', 'It makes the writing sound friendly and personal.'],
+            explain: '“Evaporation of the water left salt crystals” focuses on the process, which suits a formal, objective report. Packing ideas into nouns usually makes sentences denser, not simpler, and it tends to hide who acted rather than show it.' }),
+          rng => C(rng, { prompt: 'Which noun is spelt correctly?', right: 'curiosity', wrong: ['curiousity', 'curiosty', 'curiosaty'], wide: false,
+            explain: 'Curious → curi<strong>os</strong>ity. The u of -ous drops before -ity, as in generous → generosity.' })
         ]
       },
 
@@ -939,10 +1014,11 @@
             ['My koro gave me some wise ▢.', 'advice', 'advise', '<em>Advice</em> is the noun.'],
             ['I would ▢ you to bring a raincoat.', 'advise', 'advice', '<em>Advise</em> is the verb.']
           ]);
-          return C(rng, {
-            prompt: `Which word fits? <em>${s}</em>`,
-            right, wrong: [other], wide: false,
-            explain: why
+          return Sci.word(rng, {
+            prompt: `Type the word that fits: <em>${s}</em>`,
+            note: `It is often confused with <em>${other}</em>.`,
+            answer: right, placeholder: 'type the word',
+            explain: `<strong>${right}</strong>. ${why}`
           });
         })]
       },
@@ -964,8 +1040,8 @@
             right: 'just', wrong: ['pale', 'blond', 'sunny'], wide: false,
             explain: 'A fair decision treats everyone equally: it is just. Pale and blond fit fair skin or hair; sunny fits fair weather.' }),
           rng => C(rng, { prompt: 'Which word is the best synonym for <strong>sound</strong> in <em>Her argument was sound</em>?',
-            right: 'valid', wrong: ['noisy', 'asleep', 'audible'], wide: false,
-            explain: 'A sound argument is reasonable and well supported. Noisy and audible relate to sound as noise; asleep fits “sound asleep”.' }),
+            right: 'reasonable', wrong: ['noisy', 'audible', 'deeply asleep'], wide: false,
+            explain: 'A sound argument is reasonable and well founded. Noisy and audible relate to sound as noise; “deeply asleep” is what sound means in “sound asleep”.' }),
           rng => C(rng, { prompt: 'This is for a formal school notice. Which word fits best? <em>Students must ▢ permission before leaving the grounds.</em>',
             right: 'obtain', wrong: ['grab', 'score', 'snag'], wide: false,
             explain: '“Obtain” is a formal synonym for “get”. The others are casual and would sound out of place in a formal notice.' }),
@@ -986,22 +1062,34 @@
   // phrases and clauses. Year 8: compound-complex sentences.
   // Extension: commas around relative clauses that add extra information.
 
+  // [sentence, relative clause, noun it describes, what follows the clause,
+  //  wrong options: stops too soon, runs on into the main clause, takes in the noun].
   const REL = [
-    ['The girl who won the race is my cousin.', 'who won the race', ['The girl who', 'is my cousin', 'won the race is my cousin']],
-    ['The kererū that landed on the fence was enormous.', 'that landed on the fence', ['The kererū that', 'was enormous', 'landed on the fence was enormous']],
-    ['Our koro, whose garden is famous, grows the best kūmara.', 'whose garden is famous', ['Our koro', 'grows the best kūmara', 'garden is famous, grows']],
-    ['This is the beach where we found the shell.', 'where we found the shell', ['This is the beach', 'This is', 'the beach where']],
-    ['I remember the day when we moved to Napier.', 'when we moved to Napier', ['I remember the day', 'I remember', 'the day when']],
-    ['The book, which I borrowed from the library, was overdue.', 'which I borrowed from the library', ['The book', 'was overdue', 'from the library, was overdue']],
-    ['The tree that fell in the storm blocked the road.', 'that fell in the storm', ['The tree that', 'blocked the road', 'in the storm blocked the road']],
-    ['My aunt, who lives in Nelson, is a nurse.', 'who lives in Nelson', ['My aunt', 'is a nurse', 'lives in Nelson, is a nurse']]
+    ['The girl who won the race is my cousin.', 'who won the race', 'girl', 'is my cousin', ['who won', 'who won the race is my cousin', 'The girl who won the race']],
+    ['The kererū that landed on the fence was enormous.', 'that landed on the fence', 'kererū', 'was enormous', ['that landed', 'that landed on the fence was enormous', 'The kererū that landed on the fence']],
+    ['Our koro, whose garden is famous, grows the best kūmara.', 'whose garden is famous', 'koro', 'grows the best kūmara', ['whose garden', 'whose garden is famous, grows the best kūmara', 'Our koro, whose garden is famous']],
+    ['This is the beach where we found the shell.', 'where we found the shell', 'beach', '', ['where we found', 'the beach where we found the shell', 'This is the beach where']],
+    ['I remember the day when we moved to Napier.', 'when we moved to Napier', 'day', '', ['when we moved', 'the day when we moved to Napier', 'I remember the day when']],
+    ['The book, which I borrowed from the library, was overdue.', 'which I borrowed from the library', 'book', 'was overdue', ['which I borrowed', 'which I borrowed from the library, was overdue', 'The book, which I borrowed']],
+    ['The tree that fell in the storm blocked the road.', 'that fell in the storm', 'tree', 'blocked the road', ['that fell', 'that fell in the storm blocked the road', 'The tree that fell in the storm']],
+    ['My aunt, who lives in Nelson, is a nurse.', 'who lives in Nelson', 'aunt', 'is a nurse', ['who lives', 'who lives in Nelson, is a nurse', 'My aunt, who lives in Nelson']]
   ];
+  // [sentence, right word, why]. Each item offers its own five words.
   const RELGAP = [
-    ['The boy ▢ bike was stolen called the police.', 'whose'], ['This is the marae ▢ my grandmother grew up.', 'where'],
-    ['I will never forget the night ▢ the power went out.', 'when'], ['The scientist ▢ discovered the fossil visited our school.', 'who'],
-    ['The waka, ▢ was carved from tōtara, rested on the sand.', 'which'], ['The family ▢ dog barked all night came to apologise.', 'whose'],
-    ['Summer is the season ▢ we go camping.', 'when'], ['The café ▢ we first met has closed.', 'where'],
-    ['The nurse ▢ looked after me was very kind.', 'who'], ['Our school hall, ▢ was built in 1950, needs a new roof.', 'which']
+    ['The boy ▢ bike was stolen called the police.', 'whose', 'Whose shows belonging: the bike belonged to the boy.'],
+    ['This is the marae ▢ my grandmother grew up.', 'where', 'Where is for places: she grew up at the marae.'],
+    ['I will never forget the night ▢ the power went out.', 'when', 'When is for times: the power went out that night.'],
+    ['The scientist ▢ discovered the fossil visited our school.', 'who', 'Who is for people, and here the scientist does the discovering.'],
+    ['The waka, ▢ was carved from tōtara, rested on the sand.', 'which', 'Which is for things: the waka was carved from tōtara.'],
+    ['The family ▢ dog barked all night came to apologise.', 'whose', 'Whose shows belonging: the dog belonged to the family.'],
+    ['Summer is the season ▢ we go camping.', 'when', 'When is for times: we go camping in summer.'],
+    ['The café ▢ we first met has closed.', 'where', 'Where is for places: we first met at the café.'],
+    ['The nurse ▢ looked after me was very kind.', 'who', 'Who is for people, and here the nurse does the looking after.'],
+    ['Our school hall, ▢ was built in 1950, needs a new roof.', 'which', 'Which is for things: the hall was built in 1950.'],
+    ['That is the reason ▢ I was late.', 'why', 'Why is for reasons: I was late for that reason.'],
+    ['Nobody knows the reason ▢ the moa died out so quickly.', 'why', 'Why is for reasons: the moa died out for that reason.'],
+    ['The friend ▢ I invited could not come.', 'whom', 'Whom is for a person who receives the action: I invited her (or him). The friend is not the one doing the inviting. (In everyday speech many people say “who” or “that” here.)'],
+    ['The coach ▢ we thanked had trained us all season.', 'whom', 'Whom is for a person who receives the action: we thanked him (or her). (In everyday speech many people say “who” or “that” here.)']
   ];
   const TYPES = ['Simple', 'Compound', 'Complex', 'Compound-complex'];
   const SENT = [
@@ -1010,12 +1098,20 @@
     ['Because the bus was late, we walked.', 2], ['The girl who won the race is my cousin.', 2], ['When the bell rang, everyone ran outside.', 2], ['We stayed inside until the storm passed.', 2],
     ['When the bell rang, we ran outside, but the rain soon drove us back.', 3], ['The bus, which is always late, broke down, so we walked.', 3], ['I wanted to swim because it was hot, but the beach was closed.', 3]
   ];
+  // [sentence, answer, the question the phrase answers]. Every phrase tells
+  // us more about the action (the verb), as the learn card says.
   const ADVERBIAL = [
-    ['<u>After lunch</u>, we walked to the river.', 'When'], ['We walked <u>to the river</u> after lunch.', 'Where'],
-    ['She sang <u>with great confidence</u>.', 'How'], ['By the end, he was <u>almost completely</u> soaked.', 'To what extent'],
-    ['The kids raced <u>across the field</u>.', 'Where'], ['<u>In the morning</u>, the tide was high.', 'When'],
-    ['Tama finished the puzzle <u>in a hurry</u>.', 'How'], ['The water was <u>far too</u> cold for swimming.', 'To what extent'],
-    ['<u>Every Saturday</u>, our whānau goes to the market.', 'When'], ['The fantail flitted <u>between the branches</u>.', 'Where']
+    ['<u>After lunch</u>, we walked to the river.', 'When', 'When did we walk to the river?'],
+    ['We walked <u>to the river</u> after lunch.', 'Where', 'Where did we walk?'],
+    ['She sang <u>with great confidence</u>.', 'How', 'How did she sing?'],
+    ['The tide had <u>almost completely</u> gone out.', 'To what extent', 'How far had the tide gone out?'],
+    ['The kids raced <u>across the field</u>.', 'Where', 'Where did the kids race?'],
+    ['<u>In the morning</u>, the tide was high.', 'When', 'When was the tide high?'],
+    ['Tama finished the puzzle <u>in a hurry</u>.', 'How', 'How did Tama finish the puzzle?'],
+    ['I <u>very nearly</u> missed the bus.', 'To what extent', 'How close did I come to missing the bus?'],
+    ['The ice cream had <u>almost entirely</u> melted.', 'To what extent', 'How much had the ice cream melted?'],
+    ['<u>Every Saturday</u>, our whānau goes to the market.', 'When', 'When does our whānau go to the market?'],
+    ['The fantail flitted <u>between the branches</u>.', 'Where', 'Where did the fantail flit?']
   ];
 
   Sci.topic({
@@ -1042,7 +1138,7 @@
       { id: 'adverbial', title: 'Adverbial phrases',
         text: '<p>An <strong>adverbial phrase</strong> tells us more about an action:</p>' +
               Sci.table(['Tells', 'Example'], [['when', '<em>after lunch</em>, <em>in the morning</em>'], ['where', '<em>to the river</em>, <em>across the field</em>'],
-                ['how', '<em>with great confidence</em>, <em>in a hurry</em>'], ['to what extent', '<em>almost completely</em>, <em>far too</em>']]) },
+                ['how', '<em>with great confidence</em>, <em>in a hurry</em>'], ['to what extent', '<em>almost completely</em> (gone out), <em>very nearly</em> (missed)']]) },
       { id: 'commas', title: 'Extension: commas or not?',
         text: '<p>Commas go round a relative clause that adds <strong>extra</strong> information, which could be removed: <em>My aunt, who lives in Nelson, is a nurse.</em></p>' +
               '<p>No commas when the clause tells us <strong>which one</strong>: <em>The student who won will get a prize.</em> Without it, we would not know which student.</p>' },
@@ -1073,7 +1169,8 @@
                 ['present (-ing)', '<em><strong>Clutching her ticket</strong>, Hana ran for the ferry.</em>'],
                 ['past (-ed, -en)', '<em>The bridge, <strong>damaged by the flood</strong>, was closed.</em>'],
                 ['perfect (having + past participle)', '<em><strong>Having finished the test</strong>, Tama read quietly.</em>']]) +
-              '<p>An opening participial phrase is followed by a comma, and it must describe the subject that comes straight after it.</p>' }
+              '<p>An opening participial phrase is followed by a comma, and it must describe the subject that comes straight after it.</p>' +
+              '<p>Some grammar books call these <strong>non-finite clauses</strong>, because they contain a verb form. Here we call them phrases, because they have no subject of their own.</p>' }
     ],
 
     examples: [
@@ -1099,38 +1196,47 @@
     slots: [
       {
         name: 'Find the relative clause', learn: 'relative',
-        items: REL.map(([s, right, wrong]) => rng => C(rng, {
+        items: REL.map(([s, right, noun, after, wrong]) => rng => C(rng, {
           prompt: `Which words form the relative clause? <em>${s}</em>`,
           right, wrong,
-          explain: `<em>${right}</em> adds detail about the noun before it, and starts with a relative word.`
+          explain: `<em>${right}</em>. It starts with the relative word “${right.split(' ')[0]}” and adds detail about the ${noun} (the noun itself is not part of the clause). ` +
+                   (after ? `It stops before “${after}”, which belongs to the main clause.` : 'Here it runs to the end of the sentence.')
         }))
       },
       {
         name: 'Choose the relative word', learn: 'relative',
         items: [Sci.gen(rng => {
-          const [s, right] = rng.pick(RELGAP);
-          const opts = ['who', 'whose', 'which', 'where', 'when'];
+          const [s, right, why] = rng.pick(RELGAP);
+          // "Who" also passes for "whom" in everyday English, so a whom item does not offer it.
+          const opts = right === 'why' ? ['who', 'which', 'where', 'when', 'why']
+                     : right === 'whom' ? ['whom', 'whose', 'which', 'where', 'when']
+                     : ['who', 'whose', 'which', 'where', 'when'];
           return {
             prompt: `Which word fills the gap? <em>${s}</em>`,
             input: { kind: 'choice', options: opts.map(o => ({ html: o, right: o === right })), correct: opts.indexOf(right) },
-            explain: { who: 'Who is for people.', whose: 'Whose shows belonging: the bike belonging to the boy.', which: 'Which is for things.',
-                       where: 'Where is for places.', when: 'When is for times.' }[right]
+            explain: why
           };
         })]
       },
       {
         name: 'Join two sentences', learn: 'relative',
         items: [
-          ['Tama has a dog. The dog loves swimming.', 'Tama has a dog that loves swimming.', ['Tama has a dog who it loves swimming.', 'Tama has a dog, loves swimming.', 'Tama has a dog whose loves swimming.']],
-          ['We visited Rotorua. Rotorua is famous for its geysers.', 'We visited Rotorua, which is famous for its geysers.', ['We visited Rotorua, who is famous for its geysers.', 'We visited Rotorua, it is famous for its geysers.', 'We visited Rotorua, where is famous for its geysers.']],
-          ['I met a girl. Her father is a pilot.', 'I met a girl whose father is a pilot.', ['I met a girl who her father is a pilot.', 'I met a girl who’s father is a pilot.', 'I met a girl, her father is a pilot.']],
-          ['This is the park. We played cricket in the park.', 'This is the park where we played cricket.', ['This is the park which we played cricket.', 'This is the park, we played cricket.', 'This is the park when we played cricket.']],
-          ['The power went out on Tuesday. The storm arrived on Tuesday.', 'The power went out on Tuesday, when the storm arrived.', ['The power went out on Tuesday, where the storm arrived.', 'The power went out on Tuesday, which the storm arrived.', 'The power went out on Tuesday, the storm arrived.']],
-          ['The coach praised the players. The players had trained hard.', 'The coach praised the players who had trained hard.', ['The coach praised the players whose had trained hard.', 'The coach praised the players, they had trained hard.', 'The coach praised the players where had trained hard.']]
-        ].map(([two, right, wrong]) => rng => C(rng, {
+          ['Tama has a dog. The dog loves swimming.', 'Tama has a dog that loves swimming.', ['Tama has a dog who it loves swimming.', 'Tama has a dog, loves swimming.', 'Tama has a dog whose loves swimming.'],
+            '“That” replaces “the dog” and is for things and animals. “Who it” keeps the pronoun as well as the relative word; “whose” means belonging; and the comma version has no relative word at all.'],
+          ['We visited Rotorua. Rotorua is famous for its geysers.', 'We visited Rotorua, which is famous for its geysers.', ['We visited Rotorua, who is famous for its geysers.', 'We visited Rotorua, it is famous for its geysers.', 'We visited Rotorua, where is famous for its geysers.'],
+            '“Which” replaces “Rotorua”, a place treated as a thing here. “Who” is for people; “where” needs its own subject (where geysers erupt); and “it is” after a comma joins two sentences with only a comma.'],
+          ['I met a girl. Her father is a pilot.', 'I met a girl whose father is a pilot.', ['I met a girl who her father is a pilot.', 'I met a girl who’s father is a pilot.', 'I met a girl, her father is a pilot.'],
+            '“Whose” replaces “her” and shows belonging: the father belongs to the girl. “Who’s” means “who is”; “who her” doubles up; and the comma version has no relative word.'],
+          ['This is the park. We played cricket in the park.', 'This is the park where we played cricket.', ['This is the park which we played cricket.', 'This is the park, we played cricket.', 'This is the park when we played cricket.'],
+            '“Where” replaces “in the park” and is for places. “Which” would need “in which”; “when” is for times; and the comma version has no relative word.'],
+          ['The power went out on Tuesday. The storm arrived on Tuesday.', 'The power went out on Tuesday, when the storm arrived.', ['The power went out on Tuesday, where the storm arrived.', 'The power went out on Tuesday, which the storm arrived.', 'The power went out on Tuesday, the storm arrived.'],
+            '“When” replaces “on Tuesday” and is for times. “Where” is for places; “which” would need “on which”; and the last joins two sentences with only a comma.'],
+          ['The coach praised the players. The players had trained hard.', 'The coach praised the players, who had trained hard.', ['The coach praised the players whose had trained hard.', 'The coach praised the players, they had trained hard.', 'The coach praised the players where had trained hard.'],
+            '“Who” replaces “the players” and is for people. The commas show it is extra information about all the players. “Whose” means belonging; “where” is for places; and “they had” after a comma joins two sentences with only a comma.']
+        ].map(([two, right, wrong, why]) => rng => C(rng, {
           prompt: `<em>${two}</em> Which sentence joins these correctly with a relative clause?`,
           right, wrong,
-          explain: 'The relative word replaces the repeated noun (or its pronoun) and matches it: who for people, whose for belonging, which or that for things, where for places, when for times.'
+          explain: why
         }))
       },
       {
@@ -1144,12 +1250,13 @@
       {
         name: 'Adverbial phrases', learn: 'adverbial',
         items: [Sci.gen(rng => {
-          const [s, right] = rng.pick(ADVERBIAL);
+          const [s, right, q] = rng.pick(ADVERBIAL);
           const opts = ['How', 'When', 'Where', 'To what extent'];
+          const phrase = s.match(/<u>(.*?)<\/u>/)[1];
           return {
             prompt: `What does the underlined phrase tell us? <em>${s}</em>`,
             input: { kind: 'choice', options: opts.map(o => ({ html: o, right: o === right })), correct: opts.indexOf(right) },
-            explain: `It tells us ${right.toLowerCase()}.`
+            explain: `“${phrase}” answers the question “${q}” So it tells us ${right.toLowerCase()}.`
           };
         })]
       },
@@ -1164,6 +1271,17 @@
           ],
           pick: 6,
           explain: 'A clause has a subject doing a verb (the dog / barked). A phrase is a group of words without that pair.'
+        }),
+        rng => Sci.sort(rng, {
+          prompt: 'Each group of words could add detail to a sentence. Is it a relative clause or an adverbial phrase?',
+          bins: ['Relative clause', 'Adverbial phrase'],
+          items: [
+            ...['who lives next door', 'which we built last summer', 'which sits at the bend in the river', 'that barked all night', 'whose bike was stolen', 'who scored the winning try'].map(text => ({ text, bin: 0 })),
+            ...['next door', 'last summer', 'at the bend in the river', 'all night', 'with a loud bang', 'after lunch'].map(text => ({ text, bin: 1 }))
+          ],
+          pick: 6,
+          learn: 'relative',
+          explain: 'A relative clause starts with a relative word (who, which, that, whose) and has its own verb: it adds detail about a noun. An adverbial phrase has no verb of its own: it tells when, where or how.'
         })]
       },
       {
@@ -1183,30 +1301,65 @@
       {
         name: 'True or false', learn: 'types',
         items: [
-          rng => TF(rng, { statement: 'A relative clause gives more information about a noun.', answer: true, learn: 'relative', explain: '“The girl who won the race” tells us which girl.' }),
-          rng => TF(rng, { statement: '“Whose” is used to show belonging.', answer: true, learn: 'relative', explain: '“The boy whose bike was stolen”: the bike belongs to the boy.' }),
+          rng => TF(rng, { statement: 'In “The dog that bit me ran away”, the word “that” refers to the dog.', answer: true, learn: 'relative', explain: '“That bit me” is a relative clause about the dog: it tells us which dog ran away.' }),
+          rng => TF(rng, { statement: 'In “The girl whose bag was lost cried”, the bag belongs to the girl.', answer: true, learn: 'relative', explain: '“Whose” shows belonging: the lost bag was the girl’s.' }),
           rng => TF(rng, { statement: 'A phrase must have a subject and a verb.', answer: false, learn: 'clause', explain: 'That describes a clause. A phrase has no subject–verb pair.' }),
-          rng => TF(rng, { statement: 'A compound sentence joins two main clauses.', answer: true, learn: 'types', explain: 'Usually with and, but, so or or.' }),
+          rng => TF(rng, { statement: '“The bus was late, so we walked” is a compound sentence.', answer: true, learn: 'types', explain: 'Two main clauses (the bus was late; we walked) joined by “so”.' }),
           rng => TF(rng, { statement: '“Because the bus was late” can stand alone as a sentence.', answer: false, learn: 'clause', explain: 'It is a dependent clause; it needs a main clause.' }),
-          rng => TF(rng, { statement: 'An adverbial phrase can tell us when, where or how something happened.', answer: true, learn: 'adverbial', explain: 'And to what extent: “almost completely”.' }),
-          rng => TF(rng, { statement: '“Which” is the right relative word for people.', answer: false, learn: 'relative', explain: 'Use who for people; which for things.' }),
+          rng => TF(rng, { statement: 'An adverbial phrase can tell us when, where or how something happened.', answer: true, learn: 'adverbial', explain: 'And to what extent: “The tide had almost completely gone out.”' }),
+          rng => TF(rng, { statement: '“The nurse which looked after me was kind” uses the right relative word.', answer: false, learn: 'relative', explain: 'A nurse is a person, so it should be “who”: the nurse who looked after me. Which is for things.' }),
           rng => TF(rng, { statement: 'A complex sentence contains a main clause and at least one dependent clause.', answer: true, learn: 'types', explain: '“When the bell rang, everyone ran outside.”' })
         ]
       },
       {
         name: 'Add detail', learn: 'relative',
         items: [
-          ['The waka was huge.', 'The waka, which was carved from a single tōtara, was huge.', ['The waka was huge and old.', 'The huge waka was carved.', 'In the morning, the waka was huge.']],
-          ['The scientist spoke to our class.', 'The scientist who studies kākāpō spoke to our class.', ['The scientist spoke to our class yesterday.', 'The friendly scientist spoke to our class.', 'The scientist spoke, and our class listened.']],
-          ['We swam at the beach.', 'We swam at the beach where my parents met.', ['We swam at the beach all afternoon.', 'We swam happily at the beach.', 'We swam at the beach, and then we ate.']],
-          ['My cousin is coming to stay.', 'My cousin, whose family lives in Samoa, is coming to stay.', ['My cousin is coming to stay next week.', 'My older cousin is coming to stay.', 'My cousin is coming to stay, so we cleaned.']],
-          ['The bridge was closed.', 'The bridge that crosses the river was closed.', ['The bridge was closed for repairs.', 'The old bridge was closed.', 'The bridge was closed, but the road was open.']],
-          ['I remember that winter.', 'I remember the winter when it snowed in Auckland.', ['I remember that winter clearly.', 'I remember that cold winter.', 'I remember that winter, and so does my sister.']]
-        ].map(([base, right, wrong]) => rng => C(rng, {
+          ['The waka was huge.', 'The waka, which was carved from a single tōtara, was huge.', ['The waka, carved long ago from a single tōtara, was huge.', 'The waka was huge, and it was carved from one tōtara.', 'In the morning light, the carved waka looked huge.'],
+            '“Which was carved from a single tōtara” starts with a relative word and has its own verb. “Carved long ago …” is a participial phrase, with no relative word; “and it was carved” adds a second main clause; “in the morning light” is an adverbial phrase.'],
+          ['The scientist spoke to our class.', 'The scientist who studies kākāpō spoke to our class.', ['The scientist spoke to our class yesterday.', 'The friendly scientist spoke to our class.', 'The scientist spoke, and our class listened.'],
+            '“Who studies kākāpō” is a relative clause about the scientist. “Yesterday” is an adverb, “friendly” an adjective, and “and our class listened” a second main clause.'],
+          ['We swam at the beach.', 'We swam at the beach where my parents met.', ['We swam at the beach all afternoon.', 'We swam happily at the beach.', 'We swam at the beach, and then we ate.'],
+            '“Where my parents met” is a relative clause about the beach. “All afternoon” is an adverbial phrase, “happily” an adverb, and “and then we ate” a second main clause.'],
+          ['My cousin is coming to stay.', 'My cousin, whose family lives in Samoa, is coming to stay.', ['My cousin from Samoa is coming to stay with our family.', 'My cousin is coming to stay, and her family lives in Samoa.', 'Flying in from Samoa, my cousin is coming to stay next week.'],
+            '“Whose family lives in Samoa” starts with a relative word and has its own verb. “From Samoa” is a phrase; “and her family lives in Samoa” is a second main clause; “Flying in from Samoa” is a participial phrase.'],
+          ['The bridge was closed.', 'The bridge that crosses the river was closed.', ['The bridge was closed for repairs.', 'The old bridge was closed.', 'The bridge was closed, but the road was open.'],
+            '“That crosses the river” is a relative clause about the bridge. “For repairs” is a phrase, “old” an adjective, and “but the road was open” a second main clause.'],
+          ['I remember that winter.', 'I remember the winter when it snowed in Auckland.', ['I remember that winter clearly.', 'I remember that cold winter.', 'I remember that winter, and so does my sister.'],
+            '“When it snowed in Auckland” is a relative clause about the winter. “Clearly” is an adverb, “cold” an adjective, and “and so does my sister” a second main clause.']
+        ].map(([base, right, wrong, why]) => rng => C(rng, {
           prompt: `<em>${base}</em> Which version adds a <strong>relative clause</strong>?`,
           right, wrong,
-          explain: 'The relative clause adds detail about a noun and starts with who, whose, which, that, where or when. The others add a phrase, an adjective, or a second main clause.'
+          explain: why
         }))
+      },
+      {
+        name: 'Build a complex sentence', learn: 'types',
+        items: [
+          [['Because', 'it was raining,', 'we stayed', 'inside.'],
+            'The dependent clause (“Because it was raining”) comes first, so a comma follows it before the main clause “we stayed inside”.'],
+          [['Although', 'the water was cold,', 'Mere swam', 'to the pontoon.'],
+            '“Although the water was cold” is the dependent clause. It opens the sentence, and the comma marks where the main clause “Mere swam to the pontoon” begins.'],
+          [['When the bell rang,', 'the students', 'who were waiting', 'ran outside.'],
+            'The dependent clause “When the bell rang” comes first. The relative clause “who were waiting” sits straight after the noun it describes, the students.'],
+          [['The kererū', 'that landed on the fence', 'was', 'enormous.'],
+            'The relative clause “that landed on the fence” goes straight after “The kererū”, the noun it describes. Then the main clause carries on: was enormous.'],
+          [['If the river rises', 'any higher,', 'the road', 'will close.'],
+            '“If the river rises any higher” is the dependent clause, ended by a comma. The main clause, “the road will close”, could stand alone.']
+        ].map(([seq, why]) => rng => Sci.order(rng, 'Put the chunks in order to make one complex sentence.', seq, why))
+      },
+      {
+        name: 'Name the term', learn: 'types',
+        items: [
+          rng => Sci.recall(rng, { prompt: '<em>Because the bus was late</em> has a subject and a verb, but it cannot stand alone as a sentence. What kind of clause is it?',
+            answer: ['dependent', 'dependent clause', 'subordinate', 'subordinate clause'], near: ['independent', 'main', 'relative'], learn: 'types',
+            explain: 'A <strong>dependent</strong> (or subordinate) clause needs a main clause to make a sentence: <em>Because the bus was late, we walked.</em>' }),
+          rng => Sci.recall(rng, { prompt: '<em>who won the race</em> adds detail about a noun and starts with who. What kind of clause is it?',
+            answer: ['relative', 'relative clause', 'adjective', 'adjective clause'], near: ['dependent', 'main'], learn: 'relative',
+            explain: 'A <strong>relative</strong> (or adjective) clause adds detail about a noun: <em>The girl who won the race is my cousin.</em>' }),
+          rng => Sci.recall(rng, { prompt: 'What is the name for a group of words with no subject–verb pair, such as <em>under the old bridge</em>?',
+            answer: ['phrase', 'a phrase'], near: ['clause'], learn: 'clause',
+            explain: 'A <strong>phrase</strong> has no subject–verb pair. A clause has one: <em>the dog barked</em>.' })
+        ]
       },
       {
         name: 'Extension: commas and clauses', learn: 'commas', challenge: 'also',
@@ -1215,8 +1368,8 @@
             wrong: ['My aunt who lives in Nelson, is a nurse.', 'My aunt, who lives in Nelson is a nurse.', 'My aunt who, lives in Nelson, is a nurse.'],
             explain: 'The clause adds extra information about one aunt, so it takes a comma at each end.' }),
           rng => C(rng, { tag: EXT, prompt: 'Why are there no commas in <em>The student who won will get a prize</em>?',
-            right: 'The clause tells us which student; without it, the sentence would not make sense.', wrong: ['Commas are never used with who.', 'The sentence is too short for commas.', 'It is a compound sentence.'],
-            explain: 'A clause that identifies which one is not set off with commas.' }),
+            right: 'The clause tells us which student is meant.', wrong: ['Commas are never used around a who clause.', 'The clause adds extra detail we could remove.', 'The sentence is too short to need commas.'],
+            explain: 'Without the clause, we would not know which student. A clause that identifies which one is not set off with commas. Commas do go round a who clause that adds extra detail: My aunt, who lives in Nelson, is a nurse.' }),
           rng => C(rng, { tag: EXT, prompt: 'How do the commas change the meaning? <em>The students, who finished early, went home.</em>',
             right: 'All the students finished early and went home.', wrong: ['Only some of the students went home.', 'Nobody went home.', 'The commas make no difference.'],
             explain: 'With commas, the clause is extra information about all the students. Without commas, only those who finished early went home.' }),
@@ -1227,8 +1380,8 @@
             wrong: ['Although it was raining, the game went ahead.', 'It was raining, and the game went ahead.', 'The game went ahead in the rain.'],
             explain: 'Two main clauses (the game went ahead; we won) plus a dependent clause (although it was raining).' }),
           rng => C(rng, { tag: EXT, prompt: 'A writer wants to show that one event caused another. Which sentence does this most clearly?',
-            right: 'Because the river flooded, the road was closed.', wrong: ['The river flooded. The road was closed.', 'The river flooded, and the road was closed.', 'The river, the road, and the flood.'],
-            explain: '“Because” makes the cause-and-effect link explicit; the others leave the reader to infer it.' })
+            right: 'Because the river flooded, the road was closed.', wrong: ['The river flooded. The road was closed.', 'The river flooded, and later that day the road was closed.', 'The river flooded; the road was closed.'],
+            explain: '“Because” makes the cause-and-effect link explicit. Two sentences, a semicolon or “and later that day” only place the events side by side or in time order, and leave the reader to infer the cause.' })
         ]
       },
 
@@ -1282,13 +1435,13 @@
         name: 'Year 9: commas change the meaning', learn: 'defining', challenge: 'only',
         items: [
           rng => C(rng, { prompt: '<em>My cousin who lives in Ōtautahi is coming to visit.</em> What does the lack of commas suggest?',
-            right: 'The writer has more than one cousin, and means the one in Ōtautahi.', wrong: ['The writer has only one cousin.', 'The cousin used to live in Ōtautahi.', 'Nothing: the commas would make no difference.'],
+            right: 'The writer has several cousins and means the one in Ōtautahi.', wrong: ['The writer has only one cousin, who happens to live in Ōtautahi.', 'The cousin used to live in Ōtautahi but has since moved.', 'Nothing: with or without commas, the meaning is the same.'],
             explain: 'With no commas, the clause is defining: it tells us which cousin. That only makes sense if there are others.' }),
           rng => C(rng, { prompt: '<em>The apples that were bruised went into the chutney.</em> What happened?',
             right: 'Only the bruised apples went into the chutney.', wrong: ['All the apples were bruised, and they all went into the chutney.', 'None of the apples went into the chutney.', 'The bruised apples were thrown away.'],
             explain: '“That were bruised” is a defining clause: it picks out which apples. The others were left out.' }),
           rng => C(rng, { prompt: '<em>The houses, which were built on the cliff, were evacuated.</em> Compare it with the same sentence without commas. Which statement is true?',
-            right: 'With commas, all the houses were evacuated; without commas, only the ones on the cliff were.', wrong: ['Without commas, all the houses were evacuated.', 'The commas make no difference to the meaning.', 'With commas, only the houses on the cliff were evacuated.'],
+            right: 'With commas, all the houses were evacuated; without, only the cliff ones were.', wrong: ['With commas, only the cliff houses were evacuated; without commas, all of them were.', 'Either way, every house was evacuated; the commas only mark a pause.', 'Either way, only the cliff houses were evacuated; commas change nothing.'],
             explain: 'With commas the clause is extra information about all the houses. Without commas it defines which houses: only those on the cliff.' }),
           rng => C(rng, { prompt: 'The writer has two sisters and wants to say which one is a doctor. Which sentence does that?',
             right: 'My sister who lives in Hamilton is a doctor.', wrong: ['My sister, who lives in Hamilton, is a doctor.', 'My sister, that lives in Hamilton, is a doctor.', 'My sister who lives in Hamilton, is a doctor.'],
@@ -1328,14 +1481,14 @@
             right: 'When the siren sounded, everyone left the pool.', wrong: ['When the siren sounded everyone, left the pool.', 'When, the siren sounded everyone left the pool.', 'When the siren, sounded, everyone left the pool.'],
             explain: 'When the dependent clause comes first, the comma goes at the end of it, before the main clause.' }),
           rng => C(rng, { prompt: '<em>The door creaked open. Darkness. Then a voice.</em> Why does the writer use fragments here?',
-            right: 'To build tension in short, sharp bursts, like the narrator’s racing thoughts.', wrong: ['Because the writer forgot the verbs.', 'To make the passage sound more formal.', 'Because every story must use fragments.'],
-            explain: 'Fragments in fiction slow the reader down and focus attention on single details, which builds tension.' }),
+            right: 'To build tension in short, sharp bursts.', wrong: ['To slow the pace and create a calm, reflective mood.', 'To sound formal, as fragments do in reports.', 'To add more description of the setting.'],
+            explain: 'Short fragments give a choppy, jolting rhythm and focus attention on single details, which builds tension. They are not calm or descriptive here, and in formal reports fragments count as mistakes.' }),
           rng => C(rng, { prompt: '<em>For three days we tramped through bush, crossed swollen rivers and slept in damp huts, always hoping the weather would clear. It didn’t.</em> What is the effect of the last sentence?',
-            right: 'Its shortness after a long sentence makes the disappointment hit hard.', wrong: ['It slows the pace and adds description.', 'It adds more detail about the huts.', 'It is a fragment, so it is a mistake.'],
-            explain: 'A short sentence after a long one stands out. “It didn’t” is a complete sentence (subject and verb), not a fragment.' }),
+            right: 'Its sudden shortness makes the disappointment hit hard.', wrong: ['It slows the pace to stretch out the long tramp.', 'It is a fragment, used to sound casual and chatty.', 'It sums up the trip calmly, ending on a hopeful note.'],
+            explain: 'A short sentence after a long one jolts the reader: the long sentence stretches out the days of hoping, and “It didn’t” stops them dead. It is a complete sentence (subject and verb), not a fragment, and nothing about it is hopeful.' }),
           rng => C(rng, { prompt: 'Every sentence in a student’s paragraph is long and complex. What is the best advice?',
-            right: 'Vary the lengths: add some short sentences for impact and pace.', wrong: ['Make the sentences even longer.', 'Turn every sentence into a fragment.', 'Remove all the dependent clauses.'],
-            explain: 'Variety keeps readers engaged. Short sentences give emphasis; longer ones carry linked ideas.' })
+            right: 'Vary the lengths: add some short sentences for impact.', wrong: ['Split every sentence into short ones for clarity.', 'Join them with “and” so the ideas flow together.', 'Keep them long: complex sentences sound more mature.'],
+            explain: 'Variety keeps readers engaged. Short sentences give a jolt of emphasis; longer ones stretch a moment and carry linked ideas. All short sounds choppy, and joining with “and” makes them longer still.' })
         ]
       },
 
@@ -1376,7 +1529,7 @@
             right: 'Exhausted by the climb, the trampers rested at the hut.', wrong: ['Exhausted, by the climb the trampers rested at the hut.', 'Exhausted by the climb the trampers, rested at the hut.', 'Exhausted by, the climb the trampers rested at the hut.'],
             explain: 'The comma goes after the whole opening participial phrase, just before the subject it describes.' }),
           rng => C(rng, { prompt: '<em>The crowd poured onto the field, cheering and waving flags.</em> What does the participial phrase add?',
-            right: 'Extra actions happening at the same time, without a new clause', wrong: ['The reason the crowd poured onto the field', 'The place where it happened', 'A second main clause'],
+            right: 'Actions happening at the same time', wrong: ['The reason the crowd poured onto the field', 'A second main clause with its own subject', 'The place where the crowd gathered'],
             explain: '“Cheering and waving flags” describes what the crowd was doing as it poured on. It has no subject of its own, so it is a phrase, not a clause.' }),
           rng => C(rng, { prompt: 'Which is a <strong>perfect</strong> participial phrase?',
             right: 'Having eaten lunch', wrong: ['Eating lunch', 'Eaten by the dog', 'After lunch'], wide: false,
@@ -1393,22 +1546,33 @@
   // nouns, predicate adjectives, participles, gerunds.
   // Extension: dangling participles and the past perfect.
 
-  const ABSTRACT = [['brave', 'bravery'], ['kind', 'kindness'], ['free', 'freedom'], ['honest', 'honesty'], ['curious', 'curiosity'],
-                    ['happy', 'happiness'], ['wise', 'wisdom'], ['friend', 'friendship'], ['proud', 'pride'], ['strong', 'strength'],
-                    ['generous', 'generosity'], ['loyal', 'loyalty'], ['child', 'childhood'], ['patient', 'patience']];
+  // [adjective, abstract noun, other real nouns accepted (rarer, but in the dictionary)].
+  const ABSTRACT = [['brave', 'bravery', ['braveness']], ['kind', 'kindness'], ['free', 'freedom'], ['honest', 'honesty'], ['curious', 'curiosity', ['curiousness']],
+                    ['happy', 'happiness'], ['wise', 'wisdom'], ['friend', 'friendship'], ['proud', 'pride', ['proudness']], ['strong', 'strength'],
+                    ['generous', 'generosity', ['generousness']], ['loyal', 'loyalty'], ['child', 'childhood'], ['patient', 'patience']];
+  // [sentence, answer, wrong, paraphrase that shows who receives].
+  // Only double-object sentences count: no "to" or "for" phrase is called an
+  // indirect object here.
   const INDIRECT = [
-    ['Mere gave <strong>her brother</strong> a book.', 'her brother', ['a book', 'Mere', 'gave']],
-    ['Koro told <strong>us</strong> a story.', 'us', ['a story', 'Koro', 'told']],
-    ['The coach threw <strong>Ana</strong> the ball.', 'Ana', ['the ball', 'The coach', 'threw']],
-    ['Dad made <strong>the whānau</strong> a hāngī.', 'the whānau', ['a hāngī', 'Dad', 'made']],
-    ['I sent <strong>my aunt</strong> a postcard.', 'my aunt', ['a postcard', 'I', 'sent']],
-    ['The teacher handed <strong>each student</strong> a worksheet.', 'each student', ['a worksheet', 'The teacher', 'handed']]
+    ['Mere gave her brother a book.', 'her brother', ['a book', 'Mere', 'none'], 'Mere gave a book <strong>to</strong> her brother.'],
+    ['Koro told us a story.', 'us', ['a story', 'Koro', 'none'], 'Koro told a story <strong>to</strong> us.'],
+    ['The coach threw Ana the ball.', 'Ana', ['the ball', 'The coach', 'none'], 'The coach threw the ball <strong>to</strong> Ana.'],
+    ['Dad made the whānau a hāngī.', 'the whānau', ['a hāngī', 'Dad', 'none'], 'Dad made a hāngī <strong>for</strong> the whānau.'],
+    ['I sent my aunt a postcard.', 'my aunt', ['a postcard', 'I', 'none'], 'I sent a postcard <strong>to</strong> my aunt.'],
+    ['Nana knitted the baby a blanket.', 'the baby', ['a blanket', 'Nana', 'none'], 'Nana knitted a blanket <strong>for</strong> the baby.'],
+    ['Mere read a book.', 'none', ['a book', 'Mere', 'read'], 'Nobody receives anything: “a book” is what Mere read, the direct object.'],
+    ['Tama kicked the ball over the fence.', 'none', ['the ball', 'the fence', 'Tama'], 'Nobody receives anything: “the ball” is what Tama kicked (the direct object), and “over the fence” says where.']
   ];
+  // [sentence, participle, wrong, why]. A distractor is often a verb form that
+  // is part of the main verb, not describing a noun.
   const PARTICIPLE = [
-    ['The broken window let in the cold.', 'broken', ['window', 'cold', 'let']], ['We watched the laughing children.', 'laughing', ['watched', 'children', 'We']],
-    ['The frozen lake sparkled.', 'frozen', ['lake', 'sparkled', 'The']], ['A barking dog woke us.', 'barking', ['dog', 'woke', 'us']],
-    ['She found the stolen bike.', 'stolen', ['found', 'bike', 'She']], ['The exhausted runners sat down.', 'exhausted', ['runners', 'sat', 'down']],
-    ['The rising tide covered the rocks.', 'rising', ['tide', 'covered', 'rocks']]
+    ['The broken window was letting in the cold.', 'broken', ['letting', 'window', 'cold'], '“Broken” is the past participle of break; here it describes the window. “Letting” is part of the verb “was letting”.'],
+    ['We were watching the laughing children.', 'laughing', ['watching', 'children', 'were'], '“Laughing” describes the children. “Watching” is part of the verb “were watching”.'],
+    ['The frozen lake sparkled in the morning.', 'frozen', ['sparkled', 'lake', 'morning'], '“Frozen” is the past participle of freeze; here it describes the lake. “Sparkled” is the main verb.'],
+    ['A barking dog was keeping us awake.', 'barking', ['keeping', 'dog', 'awake'], '“Barking” describes the dog. “Keeping” is part of the verb “was keeping”.'],
+    ['She has found the stolen bike.', 'stolen', ['found', 'bike', 'has'], '“Stolen” is the past participle of steal; here it describes the bike. “Found” is also a past participle, but it is part of the verb “has found”.'],
+    ['The exhausted runners had finished the race.', 'exhausted', ['finished', 'runners', 'race'], '“Exhausted” describes the runners. “Finished” is part of the verb “had finished”.'],
+    ['The rising tide was covering the rocks.', 'rising', ['covering', 'tide', 'rocks'], '“Rising” describes the tide. “Covering” is part of the verb “was covering”.']
   ];
 
   Sci.topic({
@@ -1433,10 +1597,12 @@
       { id: 'predicate', title: 'Predicate nouns and adjectives (Year 8)',
         text: '<p>After a <strong>linking verb</strong> (is, was, became, seems, felt):</p>' +
               '<ul><li>a <strong>predicate noun</strong> renames the subject: <em>Ana is <strong>captain</strong>.</em></li>' +
-              '<li>a <strong>predicate adjective</strong> describes it: <em>The soup was <strong>salty</strong>.</em></li></ul>' },
+              '<li>a <strong>predicate adjective</strong> describes it: <em>The soup was <strong>salty</strong>.</em></li></ul>' +
+              '<p>Both are also called a <strong>subject complement</strong>.</p>' +
+              '<p>Some verbs can be linking or action verbs. <em>The soup <strong>tasted</strong> salty</em>: linking (the soup was salty). <em>Mum <strong>tasted</strong> the soup</em>: action (Mum did something to the soup).</p>' },
       { id: 'participle', title: 'Participles and gerunds (Year 8)',
         text: '<p>A <strong>participle</strong> is a verb form (-ing, -ed, -en) acting as an adjective: <em>the <strong>broken</strong> window, a <strong>barking</strong> dog</em>.</p>' +
-              '<p>A <strong>gerund</strong> is an -ing verb acting as a noun: <em><strong>Swimming</strong> is fun. I love <strong>reading</strong>.</em></p>' },
+              '<p>A <strong>gerund</strong> is an -ing verb acting as a noun: <em><strong>Swimming</strong> is fun. I love <strong>reading</strong>.</em> After a preposition, an -ing word is a gerund: <em>good at <strong>swimming</strong>, thanks for <strong>helping</strong></em>.</p>' },
       { id: 'dangling', title: 'Extension: dangling participles',
         text: '<p>A participle phrase at the start must describe the subject that follows.</p>' +
               '<p>✗ <em>Running for the bus, my bag fell open.</em> (the bag was not running)</p><p>✓ <em>Running for the bus, I felt my bag fall open.</em></p>' },
@@ -1505,45 +1671,53 @@
       {
         name: 'Make an abstract noun', learn: 'abstract',
         items: [Sci.gen(rng => {
-          const [adj, noun] = rng.pick(ABSTRACT);
+          const [adj, noun, alt] = rng.pick(ABSTRACT);
           return Sci.word(rng, {
             prompt: `Write the abstract noun that comes from <strong>${adj}</strong>.`,
-            tip: adj === 'kind' ? 'For example: brave → bravery.' : 'For example: kind → kindness.',
-            answer: noun, placeholder: 'type the noun',
-            explain: `<strong>${noun}</strong> is the abstract noun formed from <em>${adj}</em>. It names an idea you cannot touch.`
+            tip: adj === 'kind' ? 'For example: free → freedom.' : 'For example: kind → kindness.',
+            answer: alt ? [noun, ...alt] : noun, placeholder: 'type the noun',
+            explain: `<strong>${noun}</strong> is the abstract noun formed from <em>${adj}</em>. It names an idea you cannot touch.` +
+                     (alt ? ` (${alt[0]} is also in the dictionary, but ${noun} is the usual word.)` : '')
           });
         })]
       },
       {
         name: 'Keep the tense', learn: 'tense',
         items: [
-          ['Yesterday we ▢ to the beach.', 'went', ['go', 'will go', 'are going']],
-          ['Tomorrow our class ▢ the museum.', 'will visit', ['visited', 'visits', 'has visited']],
-          ['Right now, the Year 8s ▢ a science test.', 'are sitting', ['sat', 'will sit', 'had sat']],
-          ['Last winter, it ▢ every single day.', 'rained', ['rains', 'will rain', 'is raining']],
-          ['Every morning, Koro ▢ the paper.', 'reads', ['read', 'will have read', 'had read']],
-          ['Next year my sister ▢ high school.', 'will start', ['started', 'starts', 'had started']]
-        ].map(([s, right, wrong]) => rng => C(rng, {
+          ['Yesterday we ▢ to the beach.', 'went', ['go', 'will go', 'are going'],
+            '“Yesterday” is finished past time, so the simple past “went” fits. “Go” is present, “will go” future, and “are going” happening now or planned.'],
+          ['Tomorrow our class ▢ the museum.', 'will visit', ['visited', 'was visiting', 'has visited'],
+            '“Tomorrow” is the future, so “will visit” fits. “Visited”, “was visiting” and “has visited” all look back to the past.'],
+          ['Right now, the Year 8s ▢ a science test.', 'are sitting', ['sat', 'will sit', 'had sat'],
+            '“Right now” means happening at this moment, so “are sitting” fits. “Sat” and “had sat” are past, and “will sit” is future.'],
+          ['Last winter, it ▢ every single day.', 'rained', ['rains', 'will rain', 'is raining'],
+            '“Last winter” is finished past time, so the simple past “rained” fits. “Rains” is present, “will rain” future, and “is raining” happening now.'],
+          ['These days, Koro ▢ the paper every morning.', 'reads', ['was reading', 'will have read', 'had read'],
+            '“These days” and “every morning” describe a habit now, so the simple present “reads” fits. “Was reading” and “had read” are past, and “will have read” looks ahead.'],
+          ['Next year my sister ▢ high school.', 'will start', ['started', 'has started', 'had started'],
+            '“Next year” is the future, so “will start” fits. “Started”, “has started” and “had started” all say it has already happened.']
+        ].map(([s, right, wrong, why]) => rng => C(rng, {
           prompt: `Which verb fits the time? <em>${s}</em>`, right, wrong, wide: false,
-          explain: 'The time words (yesterday, tomorrow, right now, every morning) tell you which tense to use.'
+          explain: why
         }))
       },
       {
         name: 'Spot the tense slip', learn: 'tense',
         items: [
           [['Last Saturday we went to the river.', 'We swam until lunchtime.', 'Then Dad lights the barbecue.', 'We ate sausages in the sun.'], 2, '“lights” should be “lit”: the story is in the past.'],
-          [['The storm hit at midnight.', 'Trees crashed onto the road.', 'In the morning, everyone helps to clear them.', 'By lunch, the road was open.'], 2, '“helps” should be “helped”.'],
+          [['The storm hit at midnight.', 'Trees crashed onto the road.', 'In the morning, everyone helps to clear them.', 'By lunch, the road was open.'], 2, '“helps” should be “helped”: the rest of the account is in the past (hit, crashed, was).'],
           [['Every week our class reads a novel.', 'We discuss it on Fridays.', 'Then everyone wrote a short review.', 'The best reviews go on the wall.'], 2, '“wrote” should be “writes”: the rest is in the present.'],
-          [['Mere opened the door slowly.', 'The room was dark.', 'Something moves in the corner.', 'She reached for the light switch.'], 2, '“moves” should be “moved”.'],
+          [['Mere opened the door slowly.', 'The room was dark.', 'Something moves in the corner.', 'She reached for the light switch.'], 2, '“moves” should be “moved”: the scene is told in the past (opened, was, reached).'],
           [['Next week we will visit the museum.', 'We will see the moa skeleton.', 'Afterwards we had lunch in the park.', 'Then we will catch the bus home.'], 2, '“had” should be “will have”: the plan is in the future.'],
-          [['Tama trains every afternoon.', 'He runs five kilometres.', 'Then he stretched for ten minutes.', 'He eats a big dinner afterwards.'], 2, '“stretched” should be “stretches”.']
+          [['Tama trains every afternoon.', 'He runs five kilometres.', 'Then he stretched for ten minutes.', 'He eats a big dinner afterwards.'], 2, '“stretched” should be “stretches”: Tama’s routine is told in the present (trains, runs, eats).']
         ].map(([lines, wrong, why]) => rng => Sci.spot(rng, { prompt: 'One line slips into the wrong tense.', lines, wrong, cue: 'Click the line with the tense mistake.', explain: why }))
       },
       {
         name: 'Year 8: the indirect object', learn: 'indirect',
-        items: INDIRECT.map(([s, right, wrong]) => rng => C(rng, {
-          prompt: `What is the indirect object? <em>${s.replace(/<\/?strong>/g, '')}</em>`, right, wrong, wide: false,
-          explain: `<em>${right}</em> receives the benefit: it answers “to whom?” or “for whom?”.`
+        items: INDIRECT.map(([s, right, wrong, why]) => rng => C(rng, {
+          prompt: `What is the indirect object? <em>${s}</em>`, right, wrong, wide: false,
+          explain: right === 'none' ? `There is no indirect object. ${why}`
+                                    : `<em>${right}</em> receives the benefit: ${why} It answers “to whom?” or “for whom?”, and sits between the verb and the direct object.`
         }))
       },
       {
@@ -1556,14 +1730,24 @@
             ...['The soup was <u>salty</u>.', 'The water felt <u>cold</u>.', 'The kittens seem <u>hungry</u>.', 'The night grew <u>dark</u>.', 'The crowd was <u>noisy</u>.'].map(text => ({ text, bin: 1 }))
           ],
           pick: 6,
-          explain: 'After a linking verb, a noun renames the subject (Ana = captain); an adjective describes it (the soup was salty).'
+          explain: 'After a linking verb, a noun renames the subject (Ana = captain); an adjective describes it (the soup was salty). Both are also called a subject complement.'
+        }),
+        rng => Sci.sort(rng, {
+          prompt: 'Is the underlined verb a linking verb or an action verb?',
+          bins: ['Linking verb', 'Action verb'],
+          items: [
+            ...['The soup <u>tasted</u> salty.', 'The baby <u>looked</u> sleepy.', 'The milk <u>smelled</u> sour.', 'The crowd <u>grew</u> restless.', 'Hemi <u>became</u> a doctor.', 'The water <u>felt</u> cold.'].map(text => ({ text, bin: 0 })),
+            ...['Mum <u>tasted</u> the soup.', 'The baby <u>looked</u> at the cat.', 'The dog <u>smelled</u> the bone.', 'Koro <u>grew</u> kūmara.', 'Ana <u>kicked</u> the ball.', 'Tama <u>felt</u> the rough bark.'].map(text => ({ text, bin: 1 }))
+          ],
+          pick: 6,
+          explain: 'A linking verb joins the subject to a word that renames or describes it: you could swap in “was” (the soup was salty). An action verb says what the subject does, often to an object (Mum tasted the soup). The same verb can do either job.'
         })]
       },
       {
         name: 'Year 8: find the participle', learn: 'participle',
-        items: PARTICIPLE.map(([s, right, wrong]) => rng => C(rng, {
+        items: PARTICIPLE.map(([s, right, wrong, why]) => rng => C(rng, {
           prompt: `Which word is a participle acting as an adjective? <em>${s}</em>`, right, wrong, wide: false,
-          explain: `<em>${right}</em> is a verb form describing a noun.`
+          explain: why
         }))
       },
       {
@@ -1572,24 +1756,45 @@
           prompt: 'Is the underlined -ing word a gerund (a noun) or a participle (an adjective)?',
           bins: ['Gerund', 'Participle'],
           items: [
-            ...['<u>Swimming</u> is my favourite sport.', 'I love <u>reading</u>.', 'Her <u>singing</u> filled the hall.', '<u>Running</u> keeps him fit.', 'We enjoyed <u>camping</u>.'].map(text => ({ text, bin: 0 })),
+            ...['<u>Swimming</u> is my favourite sport.', 'I love <u>reading</u>.', 'Her <u>singing</u> filled the hall.', '<u>Running</u> keeps him fit.', 'We enjoyed <u>camping</u>.',
+                'She is good at <u>swimming</u>.', 'Thanks for <u>helping</u>.'].map(text => ({ text, bin: 0 })),
             ...['A <u>singing</u> bird woke me.', 'The <u>running</u> water was cold.', 'We saw a <u>sleeping</u> cat.', 'The <u>falling</u> leaves covered the path.', 'The <u>swimming</u> dog chased the ball.'].map(text => ({ text, bin: 1 }))
           ],
           pick: 6,
-          explain: 'A gerund names an activity and works as a noun. A participle describes a noun, like an adjective.'
+          explain: 'A gerund names an activity and works as a noun: it can be the subject, the object, or follow a preposition (good at swimming). A participle describes a noun, like an adjective.'
         })]
       },
       {
         name: 'True or false', learn: 'abstract',
         items: [
-          rng => TF(rng, { statement: '“Courage” is an abstract noun.', answer: true, learn: 'abstract', explain: 'It names a quality you cannot touch.' }),
-          rng => TF(rng, { statement: '“Mountain” is an abstract noun.', answer: false, learn: 'abstract', explain: 'You can see and touch a mountain: it is concrete.' }),
+          rng => TF(rng, { statement: '“Childhood” is an abstract noun, even though a child is concrete.', answer: true, learn: 'abstract', explain: 'You can see a child, but not childhood: it names a stage of life, an idea.' }),
+          rng => TF(rng, { statement: 'In “Her kindness surprised everyone”, the noun “kindness” is concrete because you can see kind acts.', answer: false, learn: 'abstract', explain: 'You can see a kind act, but kindness itself is a quality: an abstract noun.' }),
           rng => TF(rng, { statement: 'A story told in the past tense should usually stay in the past tense.', answer: true, learn: 'tense', explain: 'Switching without reason confuses the reader.' }),
-          rng => TF(rng, { statement: 'In “Koro told us a story”, “us” is the indirect object.', answer: true, learn: 'indirect', explain: 'Koro told a story to us.' }),
-          rng => TF(rng, { statement: 'A gerund is an -ing verb used as a noun.', answer: true, learn: 'participle', explain: '“Swimming is fun.”' }),
-          rng => TF(rng, { statement: 'In “The broken window”, “broken” is a participle.', answer: true, learn: 'participle', explain: 'It is a verb form describing the window.' }),
-          rng => TF(rng, { statement: 'In “The soup was salty”, “salty” is a predicate noun.', answer: false, learn: 'predicate', explain: 'It describes the soup, so it is a predicate adjective.' }),
-          rng => TF(rng, { statement: 'A predicate noun renames the subject after a linking verb.', answer: true, learn: 'predicate', explain: '“Ana is captain”: captain renames Ana.' })
+          rng => TF(rng, { statement: 'In “The children sang Koro a waiata”, “Koro” is the indirect object.', answer: true, learn: 'indirect', explain: 'The children sang a waiata for Koro: he receives it.' }),
+          rng => TF(rng, { statement: 'In “I am good at swimming”, “swimming” is a gerund.', answer: true, learn: 'participle', explain: 'It names an activity and follows the preposition “at”, so it works as a noun.' }),
+          rng => TF(rng, { statement: 'In “The swimming dog chased the ball”, “swimming” is a gerund.', answer: false, learn: 'participle', explain: 'It describes the dog, so it is a participle acting as an adjective.' }),
+          rng => TF(rng, { statement: 'In “Mum tasted the soup”, “tasted” is a linking verb.', answer: false, learn: 'predicate', explain: 'Mum does something to the soup, so it is an action verb. In “The soup tasted salty” it would be linking.' }),
+          rng => TF(rng, { statement: 'In “My sister became a pilot”, “pilot” is a predicate noun (also called a subject complement).', answer: true, learn: 'predicate', explain: '“Became” is a linking verb, and “pilot” renames my sister.' })
+        ]
+      },
+      {
+        name: 'Name the term', learn: 'participle',
+        items: [
+          rng => Sci.recall(rng, { prompt: 'In <em>Swimming keeps me fit</em>, “swimming” is an -ing verb doing the job of a noun. What is this kind of word called?',
+            answer: ['gerund', 'a gerund'], near: ['participle'], learn: 'participle',
+            explain: 'A <strong>gerund</strong> is an -ing verb used as a noun. If it described a noun (the swimming dog), it would be a participle.' }),
+          rng => Sci.recall(rng, { prompt: 'In <em>the broken window</em>, “broken” is a verb form doing the job of an adjective. What is this kind of word called?',
+            answer: ['participle', 'a participle', 'past participle'], near: ['gerund'], learn: 'participle',
+            explain: 'A <strong>participle</strong> is a verb form (-ing, -ed, -en) used as an adjective. “Broken” is a past participle.' }),
+          rng => Sci.recall(rng, { prompt: 'In <em>The soup was salty</em>, “was” joins the subject to a word that describes it. What kind of verb is this? Type the word that goes before “verb”.',
+            answer: ['linking', 'linking verb'], near: ['action', 'helping'], learn: 'predicate',
+            explain: 'A <strong>linking verb</strong> (is, was, became, seems, felt) joins the subject to a word that renames or describes it.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Courage</em>, <em>freedom</em> and <em>kindness</em> name ideas you cannot touch. What kind of noun are they?',
+            answer: ['abstract', 'abstract noun', 'abstract nouns'], near: ['concrete'], learn: 'abstract',
+            explain: '<strong>Abstract</strong> nouns name ideas, feelings and qualities. Things you can sense are concrete nouns.' }),
+          rng => Sci.recall(rng, { prompt: 'In <em>Nana sent the twins a parcel</em>, “the twins” receive the parcel. What kind of object is “the twins”? Type the word that goes before “object”.',
+            answer: ['indirect', 'indirect object'], near: ['direct'], learn: 'indirect',
+            explain: 'The <strong>indirect object</strong> receives the benefit: Nana sent a parcel to the twins. “A parcel” is the direct object.' })
         ]
       },
       {
@@ -1604,12 +1809,12 @@
           rng => C(rng, { tag: EXT, prompt: 'Which verb fits? <em>By the time we arrived, the film ▢.</em>', right: 'had started', wrong: ['starts', 'will start', 'is starting'],
             explain: 'The past perfect (had started) shows something finished before another past event.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which verb fits? <em>She ▢ the book before she saw the film.</em>', right: 'had read', wrong: ['reads', 'will read', 'has been reading'],
-            explain: 'Reading the book came before seeing the film, so the earlier action takes the past perfect.' }),
+            explain: 'Reading the book came before seeing the film, so the earlier action takes the past perfect. The simple past “read” would also be fine, because “before” already shows the order; “had read” just makes it extra clear.' }),
           rng => C(rng, { tag: EXT, prompt: 'In <em>I enjoy cooking for my whānau</em>, what job does “cooking” do?', right: 'It is a gerund, the object of “enjoy”.',
-            wrong: ['It is a participle describing “I”.', 'It is the main verb.', 'It is an abstract noun formed with -ness.'],
-            explain: 'What do I enjoy? Cooking. It names an activity, so it works as a noun.' }),
-          rng => C(rng, { tag: EXT, prompt: 'Which abstract noun names the quality of being <strong>generous</strong>?', right: 'generosity', wrong: ['generousness', 'generation', 'generousity'],
-            explain: '“Generosity” drops the u of generous before -ity, like curious → curiosity.' })
+            wrong: ['It is a participle describing “I”.', 'It is part of the main verb, like “am cooking”.', 'It is an adjective describing “whānau”.'],
+            explain: 'What do I enjoy? Cooking. It names an activity, so it works as a noun. The main verb is “enjoy”, and there is no “am” to make “cooking” part of the verb.' }),
+          rng => C(rng, { tag: EXT, prompt: 'Which abstract noun names the quality of being <strong>generous</strong>?', right: 'generosity', wrong: ['generousity', 'generocity', 'generosaty'],
+            explain: '“Generosity” drops the u of generous before -ity, like curious → curiosity, and it keeps the s.' })
         ]
       },
 
@@ -1630,7 +1835,7 @@
             explain: 'Her trips are linked to now (she knows the airport now) and no finished time is given, so the present perfect fits.' }),
           rng => C(rng, { prompt: 'Which verb fits? <em>Our whānau ▢ in Ōtautahi since 2019.</em>',
             right: 'has lived', wrong: ['lived', 'lives', 'had lived'], wide: false,
-            explain: '“Since 2019” runs from the past up to now, so it takes the present perfect. “Had lived” would mean they no longer live there at some past moment.' }),
+            explain: '“Since 2019” runs from the past up to now, so it takes the present perfect. “Had lived” places the whole period before another past moment, but “since 2019” runs up to now. “Lived” would mean it is over, and “lives” does not fit with “since”.' }),
           rng => C(rng, { prompt: 'Which verb fits? <em>When Tama got home, he realised he ▢ his key at school.</em>',
             right: 'had left', wrong: ['has left', 'leaves', 'will leave'], wide: false,
             explain: 'Leaving the key came before getting home and realising, so the earlier action takes the past perfect.' }),
@@ -1762,9 +1967,9 @@
         name: 'Year 9: abstract nouns from verbs', learn: 'abstract-verb', challenge: 'only',
         items: [Sci.gen(rng => {
           const [verb, noun] = rng.pick([
-            ['decide', 'decision'], ['argue', 'argument'], ['refuse', 'refusal'], ['perform', 'performance'], ['explain', 'explanation'],
-            ['arrive', 'arrival'], ['disappoint', 'disappointment'], ['describe', 'description'], ['protect', 'protection'], ['achieve', 'achievement'],
-            ['persist', 'persistence'], ['admire', 'admiration'], ['confuse', 'confusion'], ['appear', 'appearance'], ['exist', 'existence'], ['deny', 'denial']
+            ['inform', 'information'], ['argue', 'argument'], ['assist', 'assistance'], ['perform', 'performance'], ['govern', 'government'],
+            ['celebrate', 'celebration'], ['disappoint', 'disappointment'], ['discover', 'discovery'], ['protect', 'protection'], ['achieve', 'achievement'],
+            ['persist', 'persistence'], ['attend', 'attendance'], ['confuse', 'confusion'], ['appear', 'appearance'], ['exist', 'existence'], ['survive', 'survival']
           ]);
           return Sci.word(rng, {
             prompt: `Write the abstract noun that comes from the verb <strong>${verb}</strong>.`,
@@ -1788,21 +1993,32 @@
   const AP = [
     ['The dog chased the cat.', 0], ['Mere scored the winning goal.', 0], ['The wind broke the window.', 0], ['Our class planted twenty trees.', 0],
     ['The chef cooked a delicious meal.', 0], ['Tama wrote the speech.', 0],
-    ['The cat was chased by the dog.', 1], ['The winning goal was scored by Mere.', 1], ['The window was broken.', 1], ['Twenty trees were planted by our class.', 1],
-    ['The museum was opened in 1998.', 1], ['My bike has been stolen.', 1]
+    ['The cat was chased by the dog.', 1], ['The winning goal was scored by Mere.', 1], ['The window was smashed last night.', 1], ['Twenty trees were planted by our class.', 1],
+    ['The museum was opened in 1998.', 1], ['My bike has been stolen.', 1],
+    // Look-alikes: a verb with no object can look passive, but it is active.
+    ['The ice melted in the sun.', 0], ['The door opened slowly.', 0], ['The ice was melted by the sun.', 1], ['The door was opened by Tama.', 1]
   ];
+  // [sentence, doer, wrong, subject]. "It does not say" is the answer when
+  // there is no doer, or when "by" introduces a place, not a doer.
   const BY = [
-    ['The window was broken by the wind.', 'the wind', ['the window', 'broken', 'nobody']], ['The cake was eaten by the twins.', 'the twins', ['the cake', 'eaten', 'nobody']],
-    ['The speech was written by Tama.', 'Tama', ['the speech', 'written', 'nobody']], ['The game was won by the Year 7s.', 'the Year 7s', ['the game', 'won', 'nobody']],
-    ['The letter was delivered by a drone.', 'a drone', ['the letter', 'delivered', 'nobody']], ['The waka was paddled by twelve rowers.', 'twelve rowers', ['the waka', 'paddled', 'nobody']]
+    ['The window was broken by the wind.', 'the wind', ['the window', 'broken', 'It does not say'], 'the window'],
+    ['The cake was eaten by the twins.', 'the twins', ['the cake', 'eaten', 'It does not say'], 'the cake'],
+    ['The speech was written by Tama.', 'Tama', ['the speech', 'written', 'It does not say'], 'the speech'],
+    ['The game was won by the Year 7s.', 'the Year 7s', ['the game', 'won', 'It does not say'], 'the game'],
+    ['The letter was delivered by a drone.', 'a drone', ['the letter', 'delivered', 'It does not say'], 'the letter'],
+    ['The waka was paddled by twelve rowers.', 'twelve rowers', ['the waka', 'paddled', 'It does not say'], 'the waka'],
+    ['The bike was left by the gate.', 'It does not say', ['the gate', 'the bike', 'left'], 'the bike'],
+    ['The window was smashed last night.', 'It does not say', ['the window', 'last night', 'smashed'], 'the window']
   ];
+  // [active, passive, wrong]. One wrong option swaps the doer and receiver,
+  // one keeps the active, and one changes the tense.
   const TOPASSIVE = [
     ['The dog chased the cat.', 'The cat was chased by the dog.', ['The dog was chased by the cat.', 'The cat chased the dog.', 'The cat is chasing the dog.']],
     ['Mere scored the goal.', 'The goal was scored by Mere.', ['Mere was scored by the goal.', 'The goal scored Mere.', 'Mere is scoring the goal.']],
     ['The storm damaged the bridge.', 'The bridge was damaged by the storm.', ['The storm was damaged by the bridge.', 'The bridge damaged the storm.', 'The bridge is damaging the storm.']],
-    ['Our class painted the mural.', 'The mural was painted by our class.', ['Our class was painted by the mural.', 'The mural painted our class.', 'The mural is painting.']],
-    ['A kārearea caught the sparrow.', 'The sparrow was caught by a kārearea.', ['A kārearea was caught by the sparrow.', 'The sparrow caught a kārearea.', 'The sparrow is catching.']],
-    ['The principal announced the winners.', 'The winners were announced by the principal.', ['The principal was announced by the winners.', 'The winners announced the principal.', 'The winners are announcing.']]
+    ['Our class painted the mural.', 'The mural was painted by our class.', ['Our class was painted by the mural.', 'The mural painted our class.', 'The mural is being painted by our class.']],
+    ['A kārearea caught the sparrow.', 'The sparrow was caught by a kārearea.', ['A kārearea was caught by the sparrow.', 'The sparrow caught a kārearea.', 'The sparrow is caught by a kārearea.']],
+    ['The principal announced the winners.', 'The winners were announced by the principal.', ['The principal was announced by the winners.', 'The winners announced the principal.', 'The winners will be announced by the principal.']]
   ];
   const TOACTIVE = [
     ['The cake was baked by Nana.', 'Nana baked the cake.', ['The cake baked Nana.', 'Nana was baked by the cake.', 'The cake was baked.']],
@@ -1825,7 +2041,8 @@
         text: '<p>The subject <strong>does</strong> the action.</p><p><em><strong>The dog</strong> chased the cat.</em></p><p>Active writing is direct and clear about who did what.</p>' },
       { id: 'passive', title: 'Passive voice',
         text: '<p>The subject <strong>receives</strong> the action. Look for a form of <strong>be</strong> (was, were, is, has been) plus a past participle.</p>' +
-              '<p><em><strong>The cat</strong> was chased by the dog.</em></p><p>The doer may come after “by”, or be left out: <em>The window was broken.</em></p>' },
+              '<p><em><strong>The cat</strong> was chased by the dog.</em></p><p>The doer may come after “by”, or be left out: <em>The window was smashed last night.</em></p>' +
+              '<p>Careful: “by” can also mean “next to” (<em>left by the gate</em>), and <em>was</em> + an adjective is not passive (<em>The door was open</em>).</p>' },
       { id: 'when', title: 'When passive helps',
         text: '<ul><li>The doer is <strong>unknown</strong>: <em>My bike has been stolen.</em></li>' +
               '<li>The doer is <strong>not important</strong>: <em>The museum was opened in 1998.</em></li>' +
@@ -1882,30 +2099,57 @@
       { name: 'Active or passive?', learn: 'passive',
         items: [rng => Sci.sort(rng, { prompt: 'Is each sentence active or passive?', bins: ['Active', 'Passive'],
           items: AP.map(([text, bin]) => ({ text, bin })), pick: 6,
-          explain: 'In the passive, the subject receives the action, with a form of “be” plus a past participle (was chased, were planted, has been stolen).' })] },
+          explain: 'In the passive, the subject receives the action, with a form of “be” plus a past participle (was chased, were planted, has been stolen). A verb with no object, such as “The ice melted”, is active: the ice did the melting.' }),
+        rng => Sci.sort(rng, { prompt: 'Is each sentence passive (something was done to the subject) or does it just describe a state with “was” + an adjective?',
+          bins: ['Passive', 'State: was + adjective'],
+          items: [
+            ...['The door was opened by Tama.', 'The shop was closed by the owner at noon.', 'The cake was finished by Nana.', 'The lights were switched off by the caretaker.', 'The road was cleared by the council.'].map(text => ({ text, bin: 0 })),
+            ...['The door was open.', 'The shop was empty.', 'The cake was delicious.', 'The room was dark.', 'The road was busy.'].map(text => ({ text, bin: 1 }))
+          ], pick: 6,
+          explain: 'A passive has a form of “be” plus a past participle, and something was done to the subject (was opened by Tama). “Was open” or “was empty” just describes how something is: “be” plus an ordinary adjective, with no action.' })] },
       { name: 'Who did it?', learn: 'passive',
-        items: BY.map(([s, right, wrong]) => rng => C(rng, { prompt: `<em>${s}</em> Who or what did the action?`, right, wrong, wide: false,
-          explain: `In a passive sentence the doer comes after “by”: ${right}.` })) },
+        items: BY.map(([s, right, wrong, subj]) => rng => C(rng, { prompt: `<em>${s}</em> Who or what did the action?`, right, wrong, wide: false,
+          explain: right === 'It does not say'
+            ? (/ by /.test(s) ? `It does not say. Here “by the gate” is a place (next to the gate), not the doer. We do not know who left ${subj}.` : `It does not say. The passive leaves the doer out: we do not know who smashed ${subj}.`)
+            : `${right[0].toUpperCase() + right.slice(1)}: in a passive sentence the doer comes after “by”. The subject, ${subj}, receives the action.` })) },
       { name: 'Make it passive', learn: 'switch',
         items: TOPASSIVE.map(([a, right, wrong]) => rng => C(rng, { prompt: `<em>${a}</em> Which is the same idea in the passive voice?`, right, wrong,
-          explain: 'The object becomes the subject, and the verb becomes a form of “be” plus a past participle.' })) },
+          explain: `The object becomes the subject, and the verb becomes “${right.match(/(was|were) \S+/)[0]}”: a form of “be” in the same past tense, plus a past participle. Keep the tense: “is being”, “is” or “will be” would change when it happened.` })) },
       { name: 'Make it active', learn: 'switch',
         items: TOACTIVE.map(([p, right, wrong]) => rng => C(rng, { prompt: `<em>${p}</em> Which is the same idea in the active voice?`, right, wrong,
-          explain: 'The doer (after “by”) becomes the subject, and does the action directly.' })) },
+          explain: `The doer after “by” (${p.match(/ by (.*)\./)[1]}) becomes the subject and does the action directly: ${right}` })) },
       { name: 'Why passive?', learn: 'when',
-        items: [
-          ['My bike has been stolen.', 'The writer does not know who took it.'],
-          ['The museum was opened in 1998.', 'Who opened it matters less than when it opened.'],
-          ['The water was heated for five minutes.', 'In a method, the action matters more than who did it.'],
-          ['The new road will be finished next year.', 'The focus is on the road, not the builders.'],
-          ['The patient was rushed to hospital.', 'The focus is on the patient.'],
-          ['Our school was founded in 1912.', 'The founders are not the point of the sentence.']
-        ].map(([s, right]) => rng => C(rng, { prompt: `Why might a writer choose the passive here? <em>${s}</em>`,
-          right, wrong: ['To make the sentence more direct.', 'Because passive is always more correct.', 'To show exactly who did the action.'],
-          explain: 'Passive voice puts the focus on the action or what receives it, and is useful when the doer is unknown or unimportant.' })) },
-      { name: 'Which is more direct?', learn: 'active',
-        items: TOACTIVE.map(([p, act]) => rng => C(rng, { prompt: 'Which version is more direct about who did the action?', right: act, wrong: [p, p.replace(/ by .*\./, '.')].concat(['Nobody knows.']).slice(0, 2),
-          explain: 'Active voice names the doer first and makes it clear who did what.' })) },
+        items: (() => {
+          const R = {
+            unknown: 'The writer does not know who did it.',
+            date: 'When it happened matters more than who did it.',
+            method: 'In a method, the step matters more than the person.',
+            person: 'The focus is on the person the action happened to.',
+            thing: 'The focus is on what is being made, not who makes it.',
+            direct: 'Passive is more direct than active.',
+            who: 'It shows exactly who did the action.'
+          };
+          return [
+            ['My bike has been stolen.', 'unknown', ['method', 'date', 'who'], 'The thief is unknown, so the passive starts with what matters: the bike.'],
+            ['The museum was opened in 1998.', 'date', ['person', 'method', 'direct'], 'The sentence is about the museum and its date; who opened it does not matter here.'],
+            ['The water was heated for five minutes.', 'method', ['date', 'person', 'unknown'], 'In a method, anyone could do the step, so the action matters, not who did it.'],
+            ['The new road will be finished next year.', 'thing', ['person', 'method', 'who'], 'The road is the point; the builders are obvious and unimportant.'],
+            ['The patient was rushed to hospital.', 'person', ['method', 'date', 'direct'], 'The patient is the focus; who drove the ambulance matters less.'],
+            ['Our school was founded in 1912.', 'date', ['method', 'person', 'who'], 'The school and its date are the point, not the founders.']
+          ].map(([s, right, wrong, why]) => rng => C(rng, { prompt: `Why might a writer choose the passive here? <em>${s}</em>`,
+            right: R[right], wrong: wrong.map(k => R[k]),
+            explain: why + ' The passive never names the doer more clearly, and it is usually less direct than the active.' }));
+        })() },
+      { name: 'Choose the voice', learn: 'active',
+        items: TOACTIVE.map(([p, act]) => rng => C(rng, { prompt: 'Which version is more direct about who did the action?', right: act, wrong: [p, p.replace(/ by .*\./, '.')],
+          explain: `“${act}” is active: it names the doer first and makes it clear who did what. “${p}” is passive, and “${p.replace(/ by .*\./, '.')}” leaves the doer out altogether.` })).concat([
+          rng => C(rng, { learn: 'when', prompt: 'Which version suits a science method, where the step matters more than who did it?',
+            right: 'The mixture was stirred for one minute.', wrong: ['Ana stirred the mixture for one minute.', 'Ana and I stirred it for a minute or so.'],
+            explain: 'In a method, anyone could do the step, so the passive keeps the focus on the action. Naming Ana adds nothing, and “a minute or so” is not precise.' }),
+          rng => C(rng, { learn: 'when', prompt: 'The library has a new roof, but nobody remembers which company did the work. Which version suits the school newsletter?',
+            right: 'The library roof was replaced in the holidays.', wrong: ['Some company replaced the library roof in the holidays.', 'Someone, we are not sure who, replaced the library roof.'],
+            explain: 'The doer is unknown and unimportant, so the passive puts the roof first and leaves the doer out. The other versions draw attention to who did it without saying.' })
+        ]) },
       { name: 'Find the passive', learn: 'passive',
         items: [
           [['Hemi kicked off the game.', 'The ball sailed high into the air.', 'It was caught by the fullback.', 'She ran it back up the field.'], 2],
@@ -1915,11 +2159,12 @@
           [['The volunteers met at dawn.', 'They counted the birds on the island.', 'Every nest was checked.', 'The results surprised everyone.'], 2],
           [['The festival began on Friday.', 'Food stalls lined the street.', 'Prizes were given to the best dancers.', 'Everyone stayed late.'], 2]
         ].map(([lines, at]) => rng => Sci.spot(rng, { prompt: 'One sentence in this paragraph is passive.', lines, wrong: at,
-          cue: 'Click the passive sentence.', find: 'is passive', explain: 'It uses a form of “be” with a past participle, and the subject receives the action.' })) },
+          cue: 'Click the passive sentence.', find: 'is passive',
+          explain: `“${lines[at].match(/\b(was|were) \S+/)[0]}” is a form of “be” with a past participle, and the subject (${lines[at].split(/ (was|were) /)[0].toLowerCase()}) receives the action.` })) },
       { name: 'True or false', learn: 'passive',
         items: [
           rng => TF(rng, { statement: 'In the active voice, the subject does the action.', answer: true, learn: 'active', explain: '“The dog chased the cat.”' }),
-          rng => TF(rng, { statement: 'A passive sentence always says who did the action.', answer: false, learn: 'passive', explain: 'The doer can be left out: “The window was broken.”' }),
+          rng => TF(rng, { statement: 'A passive sentence always says who did the action.', answer: false, learn: 'passive', explain: 'The doer can be left out: “The window was smashed last night.”' }),
           rng => TF(rng, { statement: 'Passive voice is useful when the doer is unknown.', answer: true, learn: 'when', explain: '“My bike has been stolen.”' }),
           rng => TF(rng, { statement: 'Active voice is usually more direct than passive voice.', answer: true, learn: 'active', explain: 'It names the doer first.' }),
           rng => TF(rng, { statement: '“The cake was eaten by the twins” is in the active voice.', answer: false, learn: 'passive', explain: 'The subject (the cake) receives the action: it is passive.' }),
@@ -1928,19 +2173,29 @@
       { name: 'Science writing', learn: 'when',
         items: [
           rng => C(rng, { prompt: 'A science method says: <em>The beaker was filled with 100 mL of water.</em> Why is it passive?', right: 'The action matters, not who did it.', wrong: ['Scientists are not allowed to say “I”.', 'Passive is easier to read.', 'It hides a mistake.'], explain: 'Methods focus on what was done, so that anyone could repeat it.' }),
-          rng => C(rng, { prompt: 'Which sentence would suit a science method?', right: 'The leaves were weighed every two days.', wrong: ['I weighed the leaves when I felt like it.', 'Ana and me weighed some leaves.', 'Weighing leaves is boring.'], explain: 'It is precise and focuses on the action.' }),
+          rng => C(rng, { prompt: 'Which sentence would suit a science method?', right: 'The leaves were weighed every two days.', wrong: ['I weighed the leaves when I felt like it.', 'Ana and me weighed some leaves.', 'We weighed the leaves a few times.'], explain: 'It is precise (every two days) and focuses on the action. The others are vague about when, and focus on the people.' }),
           rng => C(rng, { prompt: 'Which is the passive version? <em>We heated the water for five minutes.</em>', right: 'The water was heated for five minutes.', wrong: ['The water heated us for five minutes.', 'We were heated for five minutes.', 'Heating the water for five minutes.'], explain: 'The object (the water) becomes the subject.' }),
-          rng => C(rng, { prompt: 'A news report says: <em>Three people were rescued from the river.</em> What is the focus?', right: 'The people who were rescued', wrong: ['The rescuers', 'The river', 'The reporter'], explain: 'The passive puts the people rescued first.' }),
+          rng => C(rng, { prompt: 'A news report says: <em>Three people were rescued from the river.</em> What is the focus?', right: 'The people who were rescued', wrong: ['The rescuers who pulled them out', 'The river where it happened', 'The reporter who wrote the story'], explain: 'The passive puts the people rescued first, and does not even name the rescuers.' }),
           rng => C(rng, { prompt: 'A sports report wants to praise the player. Which is better?', right: 'Ana scored three tries.', wrong: ['Three tries were scored.', 'Three tries were scored by a player.', 'Tries were scored.'], explain: 'The active voice puts Ana at the centre.' }),
           rng => C(rng, { prompt: 'Which sentence is passive?', right: 'The results were recorded in a table.', wrong: ['We recorded the results in a table.', 'The table shows the results.', 'Ana recorded the results.'], explain: '“Were recorded”: a form of be plus a past participle, with the results receiving the action.' })
         ] },
+      { name: 'Name the voice', learn: 'passive',
+        items: [
+          rng => Sci.recall(rng, { prompt: 'A form of “be” plus a past participle, as in <em>The bridge was damaged by the storm</em>, makes which voice?',
+            answer: ['passive', 'passive voice', 'the passive'], near: ['active'], learn: 'passive',
+            explain: 'The <strong>passive</strong> voice: the subject (the bridge) receives the action.' }),
+          rng => Sci.recall(rng, { prompt: 'When the subject does the action, as in <em>The storm damaged the bridge</em>, which voice is the sentence in?',
+            answer: ['active', 'active voice', 'the active'], near: ['passive'], learn: 'active',
+            explain: 'The <strong>active</strong> voice: the subject (the storm) does the action.' })
+        ] },
       { name: 'Extension: reading the passive critically', learn: 'hide', challenge: 'also',
         items: [
-          rng => C(rng, { tag: EXT, prompt: 'A company says: <em>Mistakes were made.</em> What might a critical reader ask?', right: 'Who made the mistakes?', wrong: ['How many words is it?', 'Is it a simple sentence?', 'Is it in the future tense?'], explain: 'The passive leaves out who is responsible.' }),
+          rng => C(rng, { tag: EXT, prompt: 'A company says: <em>Mistakes were made.</em> Which question does the passive let the company avoid answering?', right: 'Who made the mistakes?', wrong: ['Were any mistakes made?', 'Are the mistakes in the past?', 'Is the company admitting to mistakes?'], explain: 'The sentence already answers the others: mistakes were made, in the past, and the company admits it. What the passive leaves out is who is responsible.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which sentence takes responsibility most clearly?', right: 'I broke the window.', wrong: ['The window was broken.', 'The window got broken.', 'Somehow, the window broke.'], explain: 'The active voice names the doer: I.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which sentence is passive and in the future?', right: 'The bridge will be opened next year.', wrong: ['The bridge was opened last year.', 'They will open the bridge next year.', 'The bridge is opening next year.'], explain: '“Will be opened”: future passive.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which sentence is passive and happening now?', right: 'The new hall is being built.', wrong: ['They are building the new hall.', 'The new hall was built.', 'The new hall will build.'], explain: '“Is being built”: present continuous passive.' }),
-          rng => C(rng, { tag: EXT, prompt: 'A headline reads <em>Protesters were arrested</em>. Another reads <em>Police arrested protesters</em>. What changes?', right: 'The first focuses on the protesters; the second on the police’s action.', wrong: ['They report different events.', 'The second is passive.', 'Nothing at all.'], explain: 'Voice shapes where the reader’s attention goes.' }),
+          rng => C(rng, { tag: EXT, prompt: 'A headline reads <em>Protesters were arrested</em>. Another reads <em>Police arrested protesters</em>. What changes?', right: 'The passive one puts protesters first and drops the police.', wrong: ['“Police arrested protesters” is passive, so it hides who acted.', 'They must report two different arrests on different days.', '“Protesters were arrested” is active, so the police come first.'], explain: '“Protesters were arrested” is passive: the protesters come first and the police are left out. “Police arrested protesters” is active and names who acted. Both can report the same event; voice shapes where the reader’s attention goes.' }),
+          rng => C(rng, { tag: EXT, learn: 'passive', prompt: '<em>When we got home, the window was broken.</em> Why is it hard to say whether this is passive?', right: '“Broken” could be an action done to it, or just its state.', wrong: ['“Broken” is not a past participle, so it cannot be passive.', '“Was” only makes a passive when “by” follows it.', 'There is no subject, so the sentence has no voice.'], explain: '“Was broken” may mean someone broke it (passive), or simply describe how it was when we arrived, like “was open”. “Broken” is a past participle, the doer is often left out of a passive, and “the window” is the subject.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which sentence uses “get” to make a passive?', right: 'Hemi got picked for the team.', wrong: ['Hemi picked the team.', 'Hemi got a new bike.', 'Hemi gets up early.'], explain: '“Got picked” works like “was picked”: an informal passive.' })
         ] },
 
@@ -1994,8 +2249,8 @@
             right: 'The solution was stirred for two minutes.', wrong: ['I stirred the solution for two minutes because Ms Patel told me to.', 'We stirred it for a bit.', 'Me and Ana stirred it for ages.'],
             explain: 'The passive keeps the focus on what was done, and the time is precise. The others focus on the people and are vague or informal.' }),
           rng => C(rng, { prompt: 'Why do science reports often use the passive?',
-            right: 'It keeps the focus on what was done, so the method can be repeated by anyone.', wrong: ['It makes the report longer, which earns more marks.', 'Scientists are not allowed to know who did the experiment.', 'Passive sentences are always shorter than active ones.'],
-            explain: 'In a method the process matters, not the person. Passive sentences are often longer, not shorter.' }),
+            right: 'It keeps the focus on the process, so anyone can repeat it.', wrong: ['It makes the report shorter, since passives use fewer words.', 'It hides who did the experiment, so no one is blamed for errors.', 'It is a rule: science reports must never use active sentences.'],
+            explain: 'In a method the process matters, not the person. Passive sentences are often longer, not shorter; the aim is repeatability, not avoiding blame; and active sentences such as “The results show a clear pattern” are fine in a report.' }),
           rng => C(rng, { prompt: 'Which is the most formal, impersonal way to report a finding?',
             right: 'It was found that the seedlings grew faster in sunlight.', wrong: ['We found out the seedlings grew heaps faster in the sun.', 'I reckon the seedlings liked the sun.', 'Guess what? The seedlings grew faster in sunlight!'],
             explain: '“It was found that …” reports the result without personal words, slang or exclamations.' }),
@@ -2003,7 +2258,7 @@
             right: 'It reports a view without naming who holds it.', wrong: ['It names the historian who holds the view.', 'It shows the writer is completely certain.', 'It puts the sentence in the future tense.'],
             explain: 'This impersonal passive is common in formal writing. It leaves out who believes it, and it signals a view rather than a certainty.' }),
           rng => C(rng, { prompt: 'A school notice says: <em>Parents are reminded that the gate is locked at 9 am.</em> Why the passive?',
-            right: 'It sounds formal and polite, and the focus is on the reminder, not on who is giving it.', wrong: ['It hides a mistake the school made.', 'It shows exactly who is reminding parents.', 'It is in the past tense.'],
+            right: 'It sounds formal and polite, and focuses on the reminder.', wrong: ['It hides a mistake the school made about the gate.', 'It names exactly who in the office is reminding parents.', 'It puts the reminder in the past, so it sounds settled.'],
             explain: 'Formal notices often use the passive to sound impersonal. It is present tense, and nobody is being blamed.' })
         ]
       },
@@ -2022,8 +2277,8 @@
             right: 'It was damaged in the 2011 earthquake and rebuilt two years later.', wrong: ['The 2011 earthquake damaged it, and builders rebuilt it two years later.', 'Builders rebuilt it two years after the 2011 earthquake damaged it.', 'Earthquakes are common in Canterbury.'],
             explain: 'The passive lets the hall stay as the subject, so the paragraph keeps its focus.' }),
           rng => C(rng, { prompt: 'Why might a writer switch one sentence into the passive in the middle of a paragraph?',
-            right: 'To keep the paragraph’s topic as the subject, so the ideas link smoothly', wrong: ['To make every sentence the same length', 'Because the passive is always more correct', 'To show who did each action'],
-            explain: 'Choosing the voice controls what comes first in the sentence. Keeping the same subject helps the paragraph hang together.' }),
+            right: 'To keep the paragraph’s topic as the subject', wrong: ['To make each sentence sound more formal than the last', 'To show more clearly who did each action', 'To vary the subjects so the paragraph is less repetitive'],
+            explain: 'Choosing the voice controls what comes first in the sentence. Keeping the same subject helps the paragraph hang together, so the ideas link smoothly. The passive tends to hide the doer rather than show it, and changing subjects breaks the flow.' }),
           rng => C(rng, { prompt: 'Which order of information usually helps a paragraph flow?',
             right: 'Start each sentence with what the reader already knows, and end with what is new.', wrong: ['Start each sentence with something new, and end with what the reader already knows.', 'Put a different subject at the start of every sentence.', 'Use the passive in every sentence.'],
             explain: 'Known information links back to the previous sentence; new information carries the paragraph forward.' })
@@ -2035,11 +2290,11 @@
         name: 'Year 9: nominalisation', learn: 'nominal', challenge: 'only',
         items: [
           rng => C(rng, { prompt: 'What is nominalisation?',
-            right: 'Turning a verb or adjective into a noun, such as “decide” into “decision”', wrong: ['Turning an active sentence into a passive one', 'Giving a name to a character', 'Using a person’s name instead of a pronoun'],
-            explain: '“Nominal” means to do with nouns. Nominalisation makes an action or quality into a noun.' }),
+            right: 'Turning a verb or adjective into a noun', wrong: ['Turning an active sentence into a passive one', 'Turning a noun into a verb, as “a text” into “to text”', 'Using a person’s name instead of a pronoun'],
+            explain: '“Nominal” means to do with nouns. Nominalisation makes an action or quality into a noun: “decide” becomes “decision”. It goes from verb to noun, not the other way round.' }),
           rng => C(rng, { prompt: '<em>The council decided to close the pool.</em> Which version uses nominalisation?',
-            right: 'The decision to close the pool was announced on Monday.', wrong: ['The pool was closed by the council.', 'The council has decided to close the pool.', 'The council will decide whether to close the pool.'],
-            explain: 'The verb “decided” becomes the noun “decision”. The first wrong option is passive, not nominalised; the others only change the tense.' }),
+            right: 'The decision to close the pool upset swimmers.', wrong: ['The pool was closed by the council.', 'The council has decided to close the pool.', 'The council made up its mind and closed the pool.'],
+            explain: 'The verb “decided” becomes the noun “decision”. “The pool was closed by the council” is passive, not nominalised; “has decided” only changes the tense; and “made up its mind” swaps in another verb phrase, not a noun.' }),
           rng => C(rng, { prompt: '<em>The rapid growth of the town led to a shortage of houses.</em> Which words are nominalisations?',
             right: '“growth” and “shortage”', wrong: ['“rapid” and “town”', '“led” and “houses”', '“town” and “houses”'],
             explain: '“Growth” comes from the verb “grow”, and “shortage” from the adjective “short”. Town and houses are ordinary concrete nouns.' }),
@@ -2047,8 +2302,8 @@
             right: 'Who closed the factory', wrong: ['When unemployment rose', 'What rose', 'Which factory it was'],
             explain: 'Turning “close” into “closure” removes the doer, just as a passive can. A critical reader asks: who closed it?' }),
           rng => C(rng, { prompt: 'Why does formal writing often use nominalisation?',
-            right: 'It packs actions into nouns, which sounds impersonal and can leave out who did them.', wrong: ['It makes writing more personal and chatty.', 'It makes sentences easier for young children to read.', 'It shows exactly who did each action.'],
-            explain: 'Nominalisation makes writing dense and formal. That suits reports, but it can be harder to read.' }),
+            right: 'It packs actions into nouns and sounds impersonal.', wrong: ['It makes writing warmer and more personal for readers.', 'It makes sentences easier for young readers to follow.', 'It names exactly who did each action, so it is clearer.'],
+            explain: 'Nominalisation makes writing dense and formal, and can leave out who did the action. That suits reports, but it can be harder to read, not easier, and it is less personal, not more.' }),
           rng => C(rng, { prompt: '<em>We tested the water and found it was very polluted.</em> Which rewrite is the most formal?',
             right: 'Testing revealed high levels of pollution in the water.', wrong: ['We tested the water and, wow, it was polluted!', 'The water got tested and it was super polluted.', 'We were shocked when we tested the water.'],
             explain: '“Testing” and “pollution” turn the actions into nouns, giving a formal, impersonal sentence. The others are personal or informal.' })
@@ -2108,24 +2363,33 @@
     ['annoyed', 'angry', 'furious'], ['like', 'love', 'adore'], ['big', 'huge', 'gigantic'], ['damp', 'wet', 'soaked'],
     ['murmur', 'say', 'shout']
   ];
+  // Each sentence, the precise word, three near-synonyms that give the wrong
+  // picture, and why.
   const PRECISE = [
-    ['The old man ▢ slowly up the steep hill.', 'shuffled', ['sprinted', 'raced', 'zoomed']],
-    ['The cat ▢ silently towards the sparrow.', 'crept', ['stomped', 'marched', 'thundered']],
-    ['The thief ▢ the bag and ran.', 'snatched', ['borrowed', 'offered', 'admired']],
-    ['The baby ▢ when the balloon popped.', 'wailed', ['whispered', 'chuckled', 'sighed']],
-    ['Rain ▢ on the tin roof all night.', 'drummed', ['crept', 'tiptoed', 'smiled']],
-    ['The exhausted runner ▢ across the finish line.', 'staggered', ['skipped', 'bounced', 'pranced']],
-    ['The tūī ▢ from the top of the kōwhai.', 'sang', ['roared', 'growled', 'muttered']]
+    ['The old man ▢ slowly up the steep hill.', 'shuffled', ['strode', 'jogged', 'marched'],
+      '“Shuffled” means short, dragging steps, which fits an old man going slowly uphill. “Strode” and “marched” are long, confident steps, and “jogged” is too fast for “slowly”.'],
+    ['The cat ▢ silently towards the sparrow.', 'crept', ['strolled', 'trotted', 'wandered'],
+      '“Crept” is slow, quiet and careful: a cat hunting. “Strolled” and “wandered” are relaxed, with no aim, and “trotted” is quick and bouncy.'],
+    ['The thief ▢ the bag and ran.', 'snatched', ['took', 'collected', 'picked up'],
+      '“Snatched” is quick and rough, which fits a thief who then runs. “Took” is vague, and “collected” and “picked up” sound calm, as if allowed.'],
+    ['The baby ▢ when the balloon popped.', 'wailed', ['sniffled', 'whimpered', 'murmured'],
+      'A sudden bang brings a sudden, loud cry: “wailed”. “Sniffled” and “whimpered” are small, quiet cries, and “murmured” is soft speech.'],
+    ['Rain ▢ on the tin roof all night.', 'drummed', ['trickled', 'sprinkled', 'seeped'],
+      '“Drummed” gives the loud, steady beat of rain on tin. “Trickled” and “seeped” describe water flowing slowly, and a sprinkle would barely make a sound.'],
+    ['The exhausted runner ▢ across the finish line.', 'staggered', ['jogged', 'strode', 'walked'],
+      '“Staggered” shows unsteady, wobbling steps from exhaustion. “Strode” sounds confident, “jogged” steady, and “walked” is vague.'],
+    ['The tūī ▢ from the top of the kōwhai, filling the bush with music.', 'sang', ['squawked', 'screeched', 'cheeped'],
+      '“Filling the bush with music” needs a tuneful sound: “sang”. “Squawked” and “screeched” are harsh, and “cheeped” is a tiny, thin sound.']
   ];
   const CONNOTE = [['slim', 'skinny'], ['curious', 'nosy'], ['confident', 'arrogant'], ['thrifty', 'stingy'], ['determined', 'stubborn'],
-                   ['relaxed', 'lazy'], ['youthful', 'childish'], ['unique', 'weird'], ['firm', 'harsh']];
+                   ['relaxed', 'lazy'], ['youthful', 'childish'], ['firm', 'harsh']];
   const VAGUE = [
-    ['The movie was good.', 'The movie was gripping from start to finish.', ['The movie was nice.', 'The movie was really good.', 'The movie was very, very good.']],
-    ['The food was bad.', 'The fish was cold and the chips were soggy.', ['The food was not good.', 'The food was really bad.', 'The food was nasty.']],
-    ['It was a nice day.', 'The sun was warm and the sea was glassy-calm.', ['It was a lovely day.', 'It was a really nice day.', 'It was a good day.']],
-    ['She went to the shop.', 'She hurried to the dairy before it closed.', ['She went to the shop quickly.', 'She went to a shop.', 'She went to the shop again.']],
-    ['The dog was big.', 'The dog’s head reached the kitchen bench.', ['The dog was very big.', 'The dog was large.', 'The dog was really, really big.']],
-    ['The game was exciting.', 'The lead changed four times in the last ten minutes.', ['The game was very exciting.', 'The game was super exciting.', 'The game was fun and exciting.']]
+    ['The movie was good.', 'The movie was gripping from start to finish.', ['The movie was nice.', 'The movie was really good.', 'The movie was really, really good and I enjoyed every single part of it.']],
+    ['The food was bad.', 'The fish was cold and the chips were soggy.', ['The food was not good.', 'The food was really bad.', 'The food was really bad and I did not enjoy any of it at all.']],
+    ['It was a nice day.', 'The sun was warm and the sea was glassy-calm.', ['It was a lovely day.', 'It was a really nice day.', 'It was a really nice day and everyone thought it was lovely.']],
+    ['She went to the shop.', 'She hurried to the dairy before it closed.', ['She went to the shop quickly.', 'She went to a shop.', 'She went down to the shop to get some things she needed.']],
+    ['The dog was big.', 'The dog’s head reached the kitchen bench.', ['The dog was very big.', 'The dog was large.', 'The dog was very, very big, much bigger than other dogs.']],
+    ['The game was exciting.', 'The lead changed four times in the last ten minutes.', ['The game was very exciting.', 'The game was super exciting.', 'The game was very exciting and everyone really enjoyed watching it.']]
   ];
 
   Sci.topic({
@@ -2147,7 +2411,7 @@
               Sci.table(['Positive', 'Negative'], [['slim', 'skinny'], ['curious', 'nosy'], ['confident', 'arrogant'], ['determined', 'stubborn']]) },
       { id: 'register', title: 'Formal or informal',
         text: '<p>Match the language to the <strong>audience</strong>.</p>' +
-              Sci.table(['Formal', 'Informal'], [['Good morning, everyone.', 'Hey, what’s up?'], ['I would be grateful for your reply.', 'Cheers for the help!']]) +
+              Sci.table(['Formal', 'Informal'], [['I look forward to hearing from you.', 'Hey, what’s up?'], ['I would be grateful for your reply.', 'Cheers for the help!']]) +
               '<p>A letter to the council needs formal language; a message to a friend does not.</p>' },
       { id: 'thesaurus', title: 'Using a thesaurus',
         text: '<p>A <strong>thesaurus</strong> lists synonyms. It is a useful tool, but synonyms are rarely exact swaps.</p>' +
@@ -2202,53 +2466,65 @@
           const sc = rng.pick(SCALES);
           return Sci.order(rng, 'Put these words in order, from weakest to strongest.', sc,
             `${sc.join(' → ')}. Each word is a stronger version of the one before.`);
+        }), Sci.gen(rng => {
+          const sc = rng.pick([['see ya', 'bye', 'goodbye', 'farewell'], ['grab', 'get', 'obtain'], ['kick off', 'start', 'commence'],
+                               ['heaps of', 'a lot of', 'a large number of'], ['sort out', 'fix', 'resolve']]);
+          return Sci.order(rng, 'Put these in order, from least formal to most formal.', sc,
+            `${sc.join(' → ')}. Slang comes first, the everyday word sits in the middle, and the formal word suits an official letter or report.`, { learn: 'register' });
         })] },
       { name: 'The precise word', learn: 'precise',
         items: [Sci.gen(rng => {
-          const [s, right, wrong] = rng.pick(PRECISE);
-          return C(rng, { prompt: `Which word fits best? <em>${s}</em>`, right, wrong, wide: false,
-            explain: `<em>${right}</em> matches what is happening. The others give the wrong picture.` });
+          const [s, right, wrong, why] = rng.pick(PRECISE);
+          return C(rng, { prompt: `Which word fits best? <em>${s}</em>`, right, wrong, wide: false, explain: why });
         })] },
       { name: 'Positive or negative?', learn: 'connotation',
-        items: [rng => Sci.sort(rng, { prompt: 'Does each word sound positive or negative when describing a person?', bins: ['Positive', 'Negative'],
-          items: CONNOTE.flatMap(([p, n]) => [{ text: p, bin: 0 }, { text: n, bin: 1 }]), pick: 6,
-          explain: 'Pairs such as determined and stubborn mean nearly the same thing, but one sounds like praise and the other like criticism.' })] },
+        items: [Sci.gen(rng => {
+          const three = rng.sample(CONNOTE, 3), [p, n] = rng.pick(three);
+          return Sci.sort(rng, { prompt: 'Does each word sound positive or negative when describing a person?', bins: ['Positive', 'Negative'],
+            items: three.flatMap(([a, b]) => [{ text: a, bin: 0 }, { text: b, bin: 1 }]), pick: 6,
+            explain: `“${p}” and “${n}” mean nearly the same thing, but “${p}” sounds like praise and “${n}” like criticism. The same is true of each pair.` });
+        })] },
       { name: 'Formal or informal?', learn: 'register',
         items: [rng => Sci.sort(rng, { prompt: 'Is each one formal or informal?', bins: ['Formal', 'Informal'],
           items: [
-            ...['Good morning, everyone.', 'I would be grateful for your reply.', 'Please find my application attached.', 'We regret to inform you that the event is cancelled.', 'Thank you for your time.'].map(text => ({ text, bin: 0 })),
+            ...['I look forward to hearing from you.', 'I would be grateful for your reply.', 'Please find my application attached.', 'We regret to inform you that the event is cancelled.', 'Thank you for your time.'].map(text => ({ text, bin: 0 })),
             ...['Hey, what’s up?', 'Cheers for the help!', 'Gonna be late, sorry!', 'That was heaps good.', 'See ya later.'].map(text => ({ text, bin: 1 }))
           ], pick: 6,
           explain: 'Formal language is complete, polite and avoids slang. Informal language is relaxed, with contractions and slang.' })] },
       { name: 'Right for the audience', learn: 'register',
         items: [
-          ['Which opening suits a letter to the city council?', 'Dear Councillors, I am writing about the closure of our local pool.', ['Hey council, what’s the deal with the pool?', 'Yo, the pool thing is so bad.', 'Guess what? The pool is closed!']],
-          ['Which sentence suits a speech to the school board?', 'I would like to propose a longer lunch break for three reasons.', ['Lunch is way too short, eh.', 'Can we just have a longer lunch or what?', 'Lunch is so short it’s not even funny.']],
-          ['Which line suits a picture book for five-year-olds?', 'Kiwi was small, but Kiwi was brave.', ['The diminutive kiwi exhibited remarkable courage.', 'Kiwi’s bravery was statistically unusual.', 'Kiwi demonstrated resilience in adverse conditions.']],
-          ['Which sentence suits a science report?', 'The temperature rose by 4 °C in ten minutes.', ['The water got super hot really fast.', 'It got heaps warmer, like, quickly.', 'The water was boiling crazy hot.']],
-          ['Which message suits a text to a close friend?', 'Running late, save me a seat!', ['I regret to inform you that I shall be delayed.', 'Please be advised of my late arrival.', 'Kindly reserve a seat on my behalf.']],
-          ['Which sentence suits a job application?', 'I am reliable and enjoy working with people.', ['I’m pretty chill and stuff.', 'I reckon I’d be heaps good at this.', 'Pick me, I’m awesome!']]
-        ].map(([prompt, right, wrong]) => rng => C(rng, { prompt, right, wrong,
-          explain: 'Formal situations and unfamiliar audiences need formal language; friends and young children need simple, relaxed language.' })) },
+          ['Which opening suits a letter to the city council?', 'Dear Councillors, I am writing about the closure of our local pool.', ['Hey council, what’s the deal with the pool?', 'Hi guys, just wondering what’s going on with the pool?', 'Guess what? The pool is closed!'],
+            'A letter to the council opens with a formal greeting and the reason for writing. “Hi guys, just wondering” is polite, but far too casual for councillors you do not know.'],
+          ['Which sentence suits a speech to the school board?', 'I would like to propose a longer lunch break for three reasons.', ['Lunch is way too short, eh.', 'Can we just have a longer lunch or what?', 'Hi everyone, so basically we all reckon lunch should be longer.'],
+            'The board is an official audience. “I would like to propose” is formal and promises reasons; “basically we all reckon” is friendly but chatty, and gives no reasons.'],
+          ['Which line suits a picture book for five-year-olds?', 'Kiwi was small, but Kiwi was brave.', ['The diminutive kiwi exhibited remarkable courage.', 'Kiwi’s bravery was statistically unusual.', 'Kiwi demonstrated resilience in adverse conditions.'],
+            'Five-year-olds need short, simple words they know. “Diminutive”, “statistically” and “resilience” are far too hard for them, however correct.'],
+          ['Which sentence suits a science report?', 'The temperature rose by 4 °C in ten minutes.', ['The water got super hot really fast.', 'It got heaps warmer, like, quickly.', 'The water became much warmer over a short period of time.'],
+            'A science report gives a measured number and a unit, not a feeling. “Much warmer over a short period of time” sounds formal, but it is still vague: how much warmer, and how fast?'],
+          ['Which message suits a text to a close friend?', 'Running late, save me a seat!', ['I regret to inform you that I shall be delayed.', 'Please be advised of my late arrival.', 'Kindly reserve a seat on my behalf.'],
+            'A text to a close friend is short and relaxed. The others are so formal that they would sound stiff, even cold, to a friend.'],
+          ['Which sentence suits a job application?', 'I am reliable and enjoy working with people.', ['I’m pretty chill and stuff.', 'I reckon I’d be heaps good at this.', 'Hi there! I just love books so much and this job would be fun!'],
+            'An employer you have never met needs a calm, formal claim about what you offer. Friendly excitement with “Hi there!” is polite, but too casual, and says nothing about your skills.']
+        ].map(([prompt, right, wrong, why]) => rng => C(rng, { prompt, right, wrong, explain: why })) },
       { name: 'Thesaurus sense', learn: 'thesaurus',
         items: [
-          rng => C(rng, { prompt: 'What does a thesaurus list?', right: 'Words with similar meanings (synonyms)', wrong: ['The meaning of every word', 'How to pronounce words', 'Where words come from'], explain: 'A dictionary gives meanings; a thesaurus gives synonyms.' }),
-          rng => C(rng, { prompt: 'Why should you check a word you found in a thesaurus before using it?', right: 'Synonyms differ in meaning, strength and tone, so it may not fit.', wrong: ['Thesauruses are often wrong.', 'Long words are always better.', 'You need permission to use new words.'], explain: 'A synonym is rarely an exact swap.' }),
+          rng => C(rng, { prompt: 'You have written “said” five times on one page of your story. What will a thesaurus give you?', right: 'Other words to use, such as replied or whispered', wrong: ['The exact meaning of “said” and how to use it', 'The correct spelling and pronunciation of “said”', 'The history of “said” and the words it came from'], explain: 'A thesaurus lists synonyms; a dictionary gives meaning, spelling, pronunciation and origin. Then choose the synonym that fits each moment: “whispered” and “replied” are not swaps for each other.' }),
+          rng => C(rng, { prompt: 'Why should you check a word you found in a thesaurus before using it?', right: 'Synonyms differ in meaning, strength and tone, so it may not fit.', wrong: ['Thesauruses are often wrong.', 'Long words are always better.', 'A thesaurus only lists words that are more formal than yours.'], explain: 'A synonym is rarely an exact swap: a thesaurus lists informal words as well as formal ones, and words of different strength and feeling.' }),
           rng => C(rng, { prompt: 'A thesaurus gives <em>scrawny</em> as a synonym for <em>slim</em>. Which sentence would suit a compliment?', right: 'She looks fit and slim.', wrong: ['She looks fit and scrawny.', 'She looks scrawny and weak.', 'Her scrawny arms were strong.'], explain: '“Scrawny” has a negative connotation, so it does not suit praise.' }),
           rng => C(rng, { prompt: 'A thesaurus suggests <em>stroll</em>, <em>march</em> and <em>stagger</em> for <em>walk</em>. Which suits a soldier on parade?', right: 'march', wrong: ['stroll', 'stagger', 'wander'], explain: 'Each synonym paints a different picture; choose the one that matches.' }),
           rng => C(rng, { prompt: 'A thesaurus gives <em>chilly</em> and <em>frigid</em> for <em>cold</em>. Which suits a polar winter?', right: 'frigid', wrong: ['chilly', 'cool', 'fresh'], explain: '“Frigid” is much stronger than “chilly”.' }),
-          rng => C(rng, { prompt: 'Which is the best way to choose between two synonyms?', right: 'Read each in your sentence and check which matches your exact meaning and tone.', wrong: ['Pick the longest one.', 'Pick the first one listed.', 'Pick the one you have never heard of.'], explain: 'Precision and tone matter more than length.' })
+          rng => C(rng, { prompt: 'Which is the best way to choose between two synonyms?', right: 'Read each in your sentence and check which matches your exact meaning and tone.', wrong: ['Pick the longest one.', 'Pick the first one listed.', 'Pick the one that sounds most impressive, since unusual words show a wide vocabulary.'], explain: 'An impressive-sounding word can carry the wrong meaning or tone. Precision and tone matter more than length or rarity.' })
         ] },
       { name: 'Replace the vague', learn: 'precise',
         items: VAGUE.map(([base, right, wrong]) => rng => C(rng, { prompt: `<em>${base}</em> Which version is most precise?`, right, wrong,
-          explain: 'Precise writing gives specific detail the reader can picture, rather than a stronger vague word.' })) },
+          explain: `“${right}” gives detail the reader can picture. Piling on “really” or “very”, or simply adding more words, still leaves it vague.` })) },
       { name: 'True or false', learn: 'shades',
         items: [
           rng => TF(rng, { statement: 'Synonyms always mean exactly the same thing.', answer: false, explain: 'They differ in intensity, feeling and formality.' }),
           rng => TF(rng, { statement: '“Furious” is stronger than “annoyed”.', answer: true, explain: 'annoyed → angry → furious' }),
           rng => TF(rng, { statement: '“Nosy” sounds more positive than “curious”.', answer: false, learn: 'connotation', explain: '“Nosy” is negative; “curious” is positive or neutral.' }),
-          rng => TF(rng, { statement: 'Formal language suits a letter to a school principal.', answer: true, learn: 'register', explain: 'The audience and purpose call for it.' }),
-          rng => TF(rng, { statement: 'A thesaurus is a useful tool for finding synonyms.', answer: true, learn: 'thesaurus', explain: 'But check each one fits your meaning.' }),
+          rng => TF(rng, { statement: 'Formal language suits a letter to a school principal.', answer: true, learn: 'register', explain: 'A principal is an adult in an official role you do not know well, so formal language fits.' }),
+          rng => TF(rng, { statement: 'Swapping “walked” for any synonym a thesaurus lists will improve a sentence.', answer: false, learn: 'thesaurus', explain: 'Synonyms are rarely exact swaps: “staggered”, “strolled” and “marched” each paint a different picture. Choose the one that fits.' }),
           rng => TF(rng, { statement: 'Replacing “good” with “very good” makes writing more precise.', answer: false, learn: 'precise', explain: 'It is still vague. Specific detail is more precise.' })
         ] },
       { name: 'Words that work against you', learn: 'connotation',
@@ -2263,10 +2539,10 @@
           cue: 'Click the line with the poor word choice.', explain: why })) },
       { name: 'Extension: what words carry', learn: 'connote-ext', challenge: 'also',
         items: [
-          rng => C(rng, { tag: EXT, prompt: '<em>Home</em> and <em>house</em> have the same denotation. What is different?', right: 'Their connotation: “home” suggests warmth and belonging.', wrong: ['Their spelling only.', 'Their denotation.', 'Nothing at all.'], explain: 'Denotation is the literal meaning; connotation is the feeling.' }),
+          rng => C(rng, { tag: EXT, prompt: '<em>Home</em> and <em>house</em> have the same denotation. What is different?', right: 'Their connotation: “home” suggests warmth and belonging.', wrong: ['Their spelling only.', 'Their denotation: “home” means a warm place, “house” a cold one.', 'Their register: “home” is informal and “house” is formal.'], explain: 'Denotation is the literal meaning, and that is the same: a place where people live. The warmth and belonging that “home” suggests is its connotation. Both words suit formal and informal writing.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which is a euphemism?', right: 'passed away', wrong: ['died', 'was killed', 'perished'], explain: 'A euphemism softens something hard to say.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which sentence uses emotive language?', right: 'Innocent animals are being cruelly dumped on our streets.', wrong: ['Some animals are left on streets.', 'The council reported 40 stray dogs last year.', 'Stray animals are a problem in some areas.'], explain: '“Innocent” and “cruelly dumped” are chosen to stir feeling.' }),
-          rng => C(rng, { tag: EXT, prompt: 'A real estate advert calls a small flat “cosy”. Why?', right: 'It gives a small space a positive connotation.', wrong: ['To describe its exact size.', 'Because cosy means large.', 'To warn buyers.'], explain: 'Word choice can make the same fact sound appealing.' }),
+          rng => C(rng, { tag: EXT, prompt: 'A real estate advert calls a small flat “cosy”. Why?', right: 'It gives a small space a positive connotation.', wrong: ['To describe its exact size.', 'It tells buyers the flat is warm and well heated.', 'It is the neutral word agents use for size.'], explain: '“Cosy” is not a measurement or a neutral word, and the advert is not promising heating. It makes “small” sound appealing: the same fact, with a positive feeling.' }),
           rng => C(rng, { tag: EXT, prompt: 'A news report calls a group “protesters”; another calls them “troublemakers”. What does the choice show?', right: 'The writers’ different attitudes to the group', wrong: ['That they were different groups', 'That one report is longer', 'Nothing: the words mean the same'], explain: 'Connotation can reveal a writer’s viewpoint.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which word gives a neutral description?', right: 'thin', wrong: ['scrawny', 'skeletal', 'svelte'], explain: '“Thin” is close to neutral; the others carry strong positive or negative feeling.' })
         ] },
@@ -2310,7 +2586,7 @@
             explain: '“Reduces” states the fact. “Slashes”, “guts” and “axes” are loaded words that make the cut sound brutal.' }),
           rng => C(rng, { prompt: 'Which sentence uses connotation to make a new building sound <strong>appealing</strong>?',
             right: 'The sleek new library is filled with light.', wrong: ['The stark new library is filled with glare.', 'The new library is made of glass.', 'The new library opened in March.'],
-            explain: '“Sleek” and “filled with light” carry positive feelings. “Stark” and “glare” are negative, and the last two are neutral facts.' }),
+            explain: '“Sleek” and “filled with light” carry positive feelings. “Stark” and “glare” are negative, and the plain sentences about glass and the March opening are neutral facts.' }),
           rng => C(rng, { prompt: '<em>Fragrance</em>, <em>scent</em> and <em>stench</em> all name a smell. Which is clearly negative?',
             right: 'stench', wrong: ['fragrance', 'scent', 'aroma'], wide: false,
             explain: '“Stench” is a strong, unpleasant smell. “Fragrance” and “aroma” are pleasant, and “scent” is neutral or pleasant.' })
@@ -2348,7 +2624,7 @@
             right: '“The new canteen is simple to run.”', wrong: ['“The new canteen is a walk in the park to run.”', '“The new canteen is easy peasy to run.”', '“The new canteen is a doddle to run.”'],
             explain: 'A formal report needs plain words. The other edits swap one informal idiom or phrase for another.' }),
           rng => C(rng, { prompt: 'Why might idioms confuse a reader who is still learning English?',
-            right: 'The meaning of an idiom cannot be worked out from the meanings of its words.', wrong: ['Idioms are usually spelt incorrectly.', 'Idioms are only used in poetry.', 'Idioms are much longer than ordinary sentences.'],
+            right: 'The meaning of an idiom cannot be worked out from the meanings of its words.', wrong: ['Idioms are usually spelt incorrectly.', 'Idioms are only used in poetry.', 'Idioms use old-fashioned words that are no longer in dictionaries.'],
             explain: 'A new learner may read “spill the beans” literally and picture spilt food.' })
         ]
       },
@@ -2383,13 +2659,13 @@
         name: 'Year 9: technical words and jargon', learn: 'jargon', challenge: 'only',
         items: [
           rng => C(rng, { prompt: 'A doctor tells a worried eight-year-old: <em>“You have a minor laceration on your patella.”</em> What is the problem?',
-            right: 'The medical terms are jargon for this audience; “a small cut on your kneecap” is clearer.', wrong: ['The sentence is too informal.', 'Doctors should never use medical words.', 'The sentence uses a euphemism.'],
-            explain: 'The terms are exact, but this listener will not understand them. Doctors use them with other doctors.' }),
+            right: 'The terms are jargon to a child; “a small cut on your kneecap” is clearer.', wrong: ['The sentence is too informal.', 'The doctor should have used a more formal register for a patient.', 'The sentence uses a euphemism.'],
+            explain: 'The terms are exact, but this listener will not understand them, and a worried child needs plainer, warmer words, not more formal ones. Doctors use these terms with other doctors.' }),
           rng => C(rng, { prompt: 'Which sentence uses subject-specific vocabulary well in a Year 9 science report?',
             right: 'Plants make glucose through photosynthesis.', wrong: ['Plants do a food-making thing with sunlight.', 'Plants cook their food using sun stuff.', 'Plants get hungry and eat light.'],
             explain: 'A science report should use the exact terms of the subject. The others are vague or inaccurate.' }),
           rng => C(rng, { prompt: 'When is a technical term the best choice?',
-            right: 'When the audience knows it and it is more precise than an everyday word', wrong: ['Whenever you want to sound clever', 'Only in speeches', 'When the audience is unlikely to know it'],
+            right: 'When the audience knows it and it is more precise than an everyday word', wrong: ['Whenever you want to sound clever', 'Whenever the writing is formal, whoever the audience is', 'When the audience is unlikely to know it'],
             explain: 'Technical words are precise, but only useful if the reader understands them, or if you explain them.' }),
           rng => C(rng, { prompt: 'A commentator says: <em>“The ruck was cleared and the halfback fed the backline.”</em> For which audience is this vocabulary right?',
             right: 'Rugby fans watching the game', wrong: ['Young children who have never seen rugby', 'Tourists who do not know the rules', 'Readers of a cooking magazine'],
@@ -2398,8 +2674,8 @@
             right: 'It is vague jargon that hides what is actually happening.', wrong: ['It is too informal for customers.', 'It uses precise technical terms that everyone understands.', 'It is written in the passive voice.'],
             explain: 'The words sound impressive but say almost nothing. Plain language would tell customers what is changing.' }),
           rng => C(rng, { prompt: 'You are writing about volcanoes for eight-year-olds and need the word “magma”. What should you do?',
-            right: 'Use it, and explain it: hot, melted rock under the ground.', wrong: ['Use it with no explanation.', 'Avoid writing about magma at all.', 'Replace it with “volcano juice”.'],
-            explain: 'Explaining a technical term teaches it and keeps the writing exact. Leaving it out or inventing a word loses accuracy.' })
+            right: 'Use it, and explain it: hot, melted rock under the ground.', wrong: ['Use it with no explanation.', 'Avoid writing about magma at all.', 'Replace it with “lava”, a word children are more likely to know.'],
+            explain: 'Explaining a technical term teaches it and keeps the writing exact. Lava is melted rock that has reached the surface, so swapping it in would be inaccurate, and leaving magma out loses the idea.' })
         ]
       },
 
@@ -2425,6 +2701,41 @@
         ].map(([prompt, lines, wrong, card, why]) => rng => Sci.spot(rng, {
           prompt, lines, wrong, learn: card, cue: 'Click the sentence that needs editing.', explain: why
         }))
+      },
+
+      // 18 · Name the term: typed recall, forgiving a small slip of spelling.
+      {
+        name: 'Name the term', learn: 'connote-ext',
+        items: [
+          rng => Sci.recall(rng, { prompt: '<em>Glad</em>, <em>happy</em> and <em>cheerful</em> have similar meanings. What do we call a word that means nearly the same as another word?',
+            answer: ['synonym', 'synonyms', 'a synonym'], near: ['antonym', 'homonym', 'homophone'], learn: 'thesaurus',
+            explain: 'A synonym. Synonyms are rarely exact swaps: they differ in strength, feeling and formality.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Slim</em> and <em>skinny</em> both mean thin, but <em>skinny</em> carries a negative feeling. What do we call the feeling a word carries, beyond its literal meaning?',
+            answer: ['connotation', 'connotations'], near: ['denotation'], learn: 'connote-ext',
+            explain: 'Connotation: the feelings a word carries. Its literal meaning is its denotation.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Home</em> and <em>house</em> both mean a place where people live. What do we call this literal, dictionary meaning of a word?',
+            answer: ['denotation', 'denotations'], near: ['connotation'], learn: 'connote-ext',
+            explain: 'Denotation: the literal meaning. “Home” and “house” share it, but “home” has warmer connotations.' }),
+          rng => Sci.recall(rng, { prompt: 'Saying “passed away” instead of “died” uses a gentler phrase in place of a harsh one. What is this kind of phrase called?',
+            answer: ['euphemism', 'euphemisms', 'a euphemism'], learn: 'connote-ext',
+            explain: 'A euphemism: a gentler way to say something hard.' })
+        ]
+      },
+
+      // 19 · Year 9: name the term.
+      {
+        name: 'Year 9: name the term', learn: 'jargon', challenge: 'only',
+        items: [
+          rng => Sci.recall(rng, { prompt: 'A company writes to customers: <em>“We are leveraging synergies to optimise your user journey.”</em> What do we call insider or technical language the audience will not understand?',
+            answer: ['jargon'], near: ['slang'], learn: 'jargon',
+            explain: 'Jargon: technical or insider words used where the audience will not follow them, or to sound impressive.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Spill the beans</em> means tell a secret, though nothing is spilt. What do we call a phrase whose meaning cannot be worked out from its words?',
+            answer: ['idiom', 'idioms', 'an idiom', 'idiomatic expression'], learn: 'idiom',
+            explain: 'An idiom. Idioms suit chatty writing; formal writing needs plain words.' }),
+          rng => Sci.recall(rng, { prompt: '“Commence”, “start” and “kick off” mean the same thing but suit different situations. What do we call how formal your language is?',
+            answer: ['register'], near: ['tone'], learn: 'register-9',
+            explain: 'Register: the level of formality, chosen to suit the audience and purpose.' })
+        ]
       }
     ]
   });
@@ -2465,6 +2776,9 @@
         text: '<ol class="learn-steps"><li><strong>Orientation:</strong> who, where, when</li><li><strong>Complication:</strong> a problem arises</li><li>Events build</li><li><strong>Resolution:</strong> closure that follows from the story</li></ol>' },
       { id: 'topic', title: 'Topic sentences',
         text: '<p>The first sentence of a paragraph tells the reader its <strong>main idea</strong>. The rest of the paragraph supports it with detail, evidence and examples.</p>' },
+      { id: 'paragraph', title: 'When to start a new paragraph',
+        text: '<p>Start a new paragraph when something changes:</p><ul><li>a new <strong>time</strong>: <em>The next morning, …</em></li><li>a new <strong>place</strong>: <em>At the marae, …</em></li>' +
+              '<li>a new <strong>topic</strong> or main idea</li><li>a new <strong>speaker</strong> in a story</li></ul>' },
       { id: 'transitions', title: 'Transition words',
         text: Sci.table(['Job', 'Transitions'], [['add', 'in addition, also, furthermore'], ['contrast', 'however, on the other hand, in contrast'],
                 ['example', 'for example, for instance'], ['result', 'as a result, therefore, consequently'], ['similarity', 'similarly, likewise'], ['sequence', 'first, next, finally']]) },
@@ -2540,14 +2854,25 @@
         ] },
       { name: 'The best topic sentence', learn: 'topic',
         items: [
-          ['▢ They help trees spread by carrying seeds far from the parent plant. Tūī and bellbirds pollinate flowers. Without birds, many forests would struggle to survive.', 'Native birds play an important role in our forests.', ['Birds are animals with feathers.', 'I saw a tūī yesterday.', 'Forests are big.']],
-          ['▢ Phones distract students during class. Studies show that people take time to refocus after checking a message. A phone-free school day would help everyone concentrate.', 'Phones should be put away during school hours.', ['Phones are expensive.', 'Many people own phones.', 'Some phones are bigger than others.']],
-          ['▢ It needs only flour, water and salt. You mix them, knead the dough, and let it rest. It is ready in under an hour.', 'Flatbread is one of the easiest breads to make.', ['Bread is food.', 'Ovens can be dangerous.', 'My nan likes bread.']],
-          ['▢ The rain fell for six days. Rivers burst their banks, and roads were washed away. Thousands of people had to leave their homes.', 'The storm caused widespread damage across the region.', ['Rain is wet.', 'Some people like storms.', 'Roads are made of tar.']],
-          ['▢ It is free, it keeps you fit, and you can do it almost anywhere. All you need is a pair of shoes.', 'Walking is one of the best ways to stay active.', ['Shoes come in many colours.', 'Some people walk to school.', 'Exercise is a word.']],
-          ['▢ Kākāpō are flightless, nocturnal and the heaviest parrots in the world. They even smell sweet, a little like honey.', 'The kākāpō is one of the world’s most unusual birds.', ['Parrots are birds.', 'Night is dark.', 'Honey is sweet.']]
-        ].map(([para, right, wrong]) => rng => C(rng, { prompt: `Which topic sentence best opens this paragraph? <em>${para}</em>`, right, wrong,
-          explain: 'A topic sentence states the main idea that the rest of the paragraph supports.' })) },
+          ['▢ They help trees spread by carrying seeds far from the parent plant. Tūī and bellbirds pollinate flowers. Without birds, many forests would struggle to survive.', 'Native birds play an important role in our forests.',
+            ['Tūī and bellbirds pollinate many native flowers.', 'New Zealand has many different kinds of native forest.', 'Some native birds, such as the kiwi, cannot fly.'],
+            'Every sentence shows what birds do for forests, so the topic sentence says that. Pollination is one supporting detail, “many kinds of forest” is too broad, and flightless birds are off the point.'],
+          ['▢ Phones distract students during class. Studies show that people take time to refocus after checking a message. A phone-free school day would help everyone concentrate.', 'Phones should be put away during school hours.',
+            ['People take time to refocus after a message.', 'Technology has changed the way we all live and learn.','Phones can be useful for research in class.'],
+            'The paragraph argues for a phone-free school day, so its topic sentence states that position. Refocusing is evidence for it, “Technology has changed the way we all live and learn” is far too broad, and useful phones argue the other way.'],
+          ['▢ It needs only flour, water and salt. You mix them, knead the dough, and let it rest. It is ready in under an hour.', 'Flatbread is one of the easiest breads to make.',
+            ['Kneading the dough takes about ten minutes.', 'People have baked bread for thousands of years.', 'Flatbread tastes best with butter and honey.'],
+            'Every sentence shows how easy flatbread is: few ingredients, simple steps, quick to make. Kneading time is one small detail, the history of bread is too broad, and taste is not what the paragraph is about.'],
+          ['▢ The rain fell for six days. Rivers burst their banks, and roads were washed away. Thousands of people had to leave their homes.', 'The storm caused widespread damage across the region.',
+            ['Rivers burst their banks after days of rain.', 'New Zealand weather can change very quickly from day to day.', 'Storms are measured by wind speed and rainfall.'],
+            'The details are all damage: floods, roads, homes. Rivers bursting is one of those details, changeable weather is too broad, and measuring storms is a different topic.'],
+          ['▢ It is free, it keeps you fit, and you can do it almost anywhere. All you need is a pair of shoes.', 'Walking is one of the best ways to stay active.',
+            ['Good walking shoes can last for about a year.', 'There are many different kinds of exercise to choose from.', 'Many people walk their dogs every morning.'],
+            'The paragraph gives reasons walking is a great way to stay active: free, keeps you fit, anywhere. “Many kinds of exercise” is too broad, and shoes and dog-walking are side details.'],
+          ['▢ Kākāpō are flightless, nocturnal and the heaviest parrots in the world. They even smell sweet, a little like honey.', 'The kākāpō is one of the world’s most unusual birds.',
+            ['Kākāpō are the heaviest parrots in the world.', 'New Zealand is home to a great many native birds.', 'Kākāpō are in danger from stoats and rats.'],
+            'Every detail is something odd about kākāpō, so the topic sentence calls it unusual. Its weight is one of those details, “many native birds” is too broad, and danger from predators is not what the paragraph is about.']
+        ].map(([para, right, wrong, why]) => rng => C(rng, { prompt: `Which topic sentence best opens this paragraph? <em>${para}</em>`, right, wrong, explain: why })) },
       { name: 'Choose the transition', learn: 'transitions',
         items: [Sci.gen(rng => {
           const [s, right, job] = rng.pick(TRANSITIONS);
@@ -2562,7 +2887,7 @@
       { name: 'Match transitions to jobs', learn: 'transitions',
         items: [Sci.gen(rng => {
           const four = rng.sample(['contrast', 'example', 'result', 'addition', 'comparison', 'sequence'], 4);
-          const word = { contrast: 'However', example: 'For example', result: 'As a result', addition: 'In addition', comparison: 'Similarly', sequence: 'Finally' };
+          const word = { contrast: 'However', example: 'For example', result: 'As a result', addition: 'In addition', comparison: 'Similarly', sequence: 'Next' };
           return Sci.match(rng, 'Match each transition to its job.', four.map(j => [word[j], TJOB[j].replace(/^\w/, c => c.toUpperCase())]),
             'Transitions tell the reader how the next idea connects to the last one.');
         })] },
@@ -2579,54 +2904,76 @@
             { text: 'Once upon a time, a taniwha guarded the harbour.', bin: 2 },
             { text: 'Hemi’s socks had a mind of their own, and today they wanted adventure.', bin: 2 }
           ], pick: 6,
-          explain: 'Informative texts give facts; persuasive texts push a view; texts to entertain tell a story or amuse.' })] },
+          explain: 'Informative texts give facts; persuasive texts push a view; texts to entertain tell a story or amuse. Instructions count as informing: they tell the reader how to do something, without arguing for anything.' })] },
       { name: 'The best conclusion', learn: 'conclude',
         items: [
-          ['A persuasive text arguing for a school garden', 'A garden would feed us, teach us and bring us together. Let’s start digging.', ['Gardens have plants in them.', 'Also, gardens can have ponds.', 'That is all I have to say about gardens.']],
-          ['A report on kākāpō recovery', 'Thanks to predator-free islands and careful monitoring, kākāpō numbers have more than tripled.', ['Kākāpō are green.', 'Another fact is that kākāpō smell sweet.', 'The end.']],
-          ['A story about a lost dog who finds its way home', 'As the gate clicked shut behind him, Rua curled up on his old blanket, home at last.', ['Rua was a dog.', 'Suddenly, a new problem appeared.', 'And then I woke up and it was all a dream.']],
-          ['A persuasive speech for a skate park', 'Give us a place to skate, and you give us a place to belong. Support the skate park.', ['Skating is a sport.', 'Another reason is that skateboards have wheels.', 'Okay, that’s my speech, I guess.']],
-          ['An explanation of how volcanoes erupt', 'In short, pressure from rising magma is what drives an eruption.', ['Volcanoes are mountains.', 'Did you know about earthquakes too?', 'Volcanoes are cool.']],
-          ['A recount of a school trip', 'It was a long day, but we came home with full notebooks and plenty of stories.', ['We went on a bus.', 'Then we went to another place.', 'Bye.']]
-        ].map(([kind, right, wrong]) => rng => C(rng, { prompt: `Which is the best concluding sentence for <strong>${kind.toLowerCase()}</strong>?`, right, wrong,
-          explain: 'A good conclusion ties back to the main idea, without adding new points, and leaves a clear final impression.' })) },
+          ['A persuasive text arguing for a school garden', 'A garden would feed us, teach us and bring us together. Let’s start digging.',
+            ['In conclusion, a garden would be a really good thing for our school to have.', 'Also, a garden could have a small pond for frogs, eels and native fish.', 'That is all I have to say about why we need gardens.'],
+            'The best ending gathers the reasons (food, learning, togetherness) and calls the reader to act. “A good thing to have” restates the position weakly, the pond is a brand-new point, and “That is all I have to say” just stops.'],
+          ['A report on kākāpō recovery', 'Predator-free islands and careful monitoring have given the kākāpō a real chance.',
+            ['In conclusion, the kākāpō is a very interesting and special native bird.', 'Another fact is that kākāpō can live for up to ninety years, longer than most birds.', 'Everyone should donate money to save the kākāpō today.'],
+            'An informative conclusion highlights the key points: predator-free islands, monitoring and recovery. “Interesting and special” restates weakly, the lifespan is a new fact, and a call to donate turns a report into persuasion.'],
+          ['A story about a lost dog who finds its way home', 'As the gate clicked shut, Rua curled up on his old blanket, home at last.',
+            ['Rua was a dog who got lost one day and then found his way back home again.', 'Suddenly, as Rua reached his gate, a strange new dog blocked the way.', 'And then I woke up and it was all a dream.'],
+            'A story’s ending gives closure that follows from the story: Rua is home and settled. Retelling the plot is a summary, not an ending; a new problem reopens the story; and “it was all a dream” throws away what happened.'],
+          ['A persuasive speech for a skate park', 'Give us a place to skate, and you give us a place to belong. Support the skate park.',
+            ['In conclusion, I think that a skate park would probably be quite a good idea for our town.', 'Another reason is that skateboarding is now an Olympic sport, like athletics.', 'Okay, that’s my speech about the skate park, I guess.'],
+            'A persuasive ending restates the position with force and asks the audience to act. “Quite a good idea” is a weak, hedged restatement, the Olympic sport is a new reason, and “I guess” trails off.'],
+          ['An explanation of how volcanoes erupt', 'In short, pressure from rising magma is what drives an eruption.',
+            ['In conclusion, volcanoes are very interesting mountains to learn about.', 'Earthquakes are also caused by movements deep underground.', 'So that is how volcanoes erupt, and now you know.'],
+            'An explanation ends by summing up the key cause: pressure from rising magma. “Interesting mountains” says nothing about how they erupt, earthquakes are a new topic, and “now you know” repeats nothing useful.'],
+          ['A recount of a school trip', 'It was a long day, but we came home with full notebooks and plenty of stories.',
+            ['In conclusion, the trip was really good and we all had a very good time.', 'After that, we went to the gift shop and bought pencils and postcards.', 'The museum is open every day from 10 am to 5 pm, and entry is free for schools.'],
+            'A recount ends by looking back on the whole experience. “The trip was good” is vague, the gift shop is just another event, and the opening hours are a fact for an information leaflet.']
+        ].map(([kind, right, wrong, why]) => rng => C(rng, { prompt: `Which is the best concluding sentence for <strong>${kind.toLowerCase()}</strong>?`, right, wrong, explain: why })) },
       { name: 'Revise for clarity', learn: 'topic',
         items: [
-          ['Our school needs a garden. It would help. Students could learn things. It would be good.', 'Our school needs a garden, because students could learn to grow their own food.', ['Our school needs a garden, it would help, students could learn things.', 'Our school needs a garden. It would be really, really good.', 'A garden. Our school. Needs one.']],
-          ['The storm was bad and the trees fell and the power went out and we were scared.', 'The storm brought down trees and cut the power. We were scared.', ['The storm was bad and trees fell and the power went out and we were scared and cold.', 'The storm was bad. Trees fell. Power went out. Scared.', 'The storm was very bad and we were very scared.']],
-          ['Kākāpō are birds. Kākāpō are parrots. Kākāpō cannot fly.', 'Kākāpō are parrots that cannot fly.', ['Kākāpō are birds, parrots, cannot fly.', 'Kākāpō, kākāpō, kākāpō: birds, parrots, flightless.', 'They are birds. They are parrots. They cannot fly.']],
-          ['In my opinion I think that maybe we should possibly have longer lunches.', 'We should have longer lunches.', ['In my opinion I think we should have longer lunches maybe.', 'I think that in my opinion we should possibly have longer lunches.', 'Maybe possibly longer lunches.']],
-          ['The thing is that the stuff in the river is bad for the things that live there.', 'Rubbish in the river harms the fish that live there.', ['The stuff in the river is bad for things.', 'The thing is that the river has stuff.', 'Things live in the river and stuff is bad.']],
-          ['Firstly we went to the museum. Firstly we saw the moa. Firstly we had lunch.', 'First we went to the museum. Next we saw the moa. Finally we had lunch.', ['Firstly we went to the museum, firstly the moa, firstly lunch.', 'We went to the museum. We saw the moa. We had lunch.', 'Museum, moa, lunch.']]
-        ].map(([draft, right, wrong]) => rng => C(rng, { prompt: `<em>${draft}</em> Which revision is clearest?`, right, wrong,
-          explain: 'Good revision cuts vague and repeated words, joins related ideas, and uses precise language.' })) },
+          ['Our school needs a garden. It would help. Students could learn things. It would be good.', 'Our school needs a garden, because students could learn to grow their own food.', ['Our school needs a garden, it would help us, students could learn lots of things.','Our school needs a garden. It would be really, really good.', 'A garden. Our school. Needs one.'],
+            '“Because” joins the claim to its reason, and “grow their own food” says what students would learn. Joining with commas only makes a comma splice, “really, really good” is still vague, and the fragments break the meaning up.'],
+          ['The storm was bad and the trees fell and the power went out and we were scared.', 'The storm brought down trees and cut the power. We were scared.', ['The storm was bad and trees fell and the power went out and we were scared and cold.', 'The storm was bad. Trees fell. Power went out. Scared.', 'The storm was very bad and we were very scared.'],
+            'Strong verbs (“brought down”, “cut”) replace the chain of “and”s. Adding “and cold” makes the chain longer, the fragments are choppy and incomplete, and “very bad” is still vague.'],
+          ['Kākāpō are birds. Kākāpō are parrots. Kākāpō cannot fly.', 'Kākāpō are parrots that cannot fly.', ['Kākāpō are birds, parrots, cannot fly.', 'Kākāpō, kākāpō, kākāpō: birds, parrots, flightless.', 'They are birds. They are parrots. They cannot fly.'],
+            'One sentence holds the facts without repeating “Kākāpō”, and “parrots” already tells us they are birds. The others still repeat, or list words without joining them into a sentence.'],
+          ['In my opinion I think that maybe we should possibly have longer lunches.', 'We should have longer lunches.', ['In my opinion I think we should have longer lunches maybe.', 'I think that in my opinion we should possibly have longer lunches.', 'Maybe possibly longer lunches.'],
+            '“In my opinion”, “I think”, “maybe” and “possibly” repeat or weaken each other. Cutting them leaves a clear claim; the other versions keep the clutter or lose the verb.'],
+          ['The thing is that the stuff in the river is bad for the things that live there.', 'Rubbish in the river harms the fish that live there.', ['The stuff in the river is really bad for the things in it.','The thing is that the river has stuff.', 'Things live in the river and stuff is bad.'],
+            'Precise nouns (“rubbish”, “fish”) and a precise verb (“harms”) replace “stuff”, “things” and “is bad”. The others keep the vague words.'],
+          ['Firstly we went to the museum. Firstly we saw the moa. Firstly we had lunch.', 'First we went to the museum. Next we saw the moa. Finally we had lunch.', ['Firstly we went to the museum, firstly the moa, firstly lunch.', 'We went to the museum. We saw the moa. We had lunch.', 'Museum, moa, lunch.'],
+            'Different sequence words (First, Next, Finally) show the order. Repeating “firstly” confuses it, and dropping the sequence words loses the links between events.']
+        ].map(([draft, right, wrong, why]) => rng => C(rng, { prompt: `<em>${draft}</em> Which revision is clearest?`, right, wrong, explain: why })) },
       { name: 'True or false', learn: 'conclude',
         items: [
           rng => TF(rng, { statement: 'A conclusion is a good place to add a brand-new argument.', answer: false, learn: 'conclude', explain: 'New points belong in the body; the conclusion ties things together.' }),
-          rng => TF(rng, { statement: 'A topic sentence states the main idea of a paragraph.', answer: true, learn: 'topic', explain: 'The rest of the paragraph supports it.' }),
-          rng => TF(rng, { statement: '“However” signals a contrast.', answer: true, learn: 'transitions', explain: 'It introduces an idea that pulls the other way.' }),
+          rng => TF(rng, { statement: 'In a paragraph about why kererū matter to forests, “Kererū are large green pigeons.” makes a strong topic sentence.', answer: false, learn: 'topic', explain: 'It is a fact about kererū, not the paragraph’s main idea. Better: “Kererū are vital to our forests, because they spread the seeds of big native trees.”' }),
+          rng => TF(rng, { statement: '“For example” fits the gap: <em>Kākāpō cannot fly. ▢, they are excellent climbers.</em>', answer: false, learn: 'transitions', explain: 'Climbing is not an example of not flying; it pulls the other way. A contrast word such as “However” fits.' }),
           rng => TF(rng, { statement: 'A narrative usually begins with an orientation.', answer: true, learn: 'entertain', explain: 'It introduces the characters, setting and situation.' }),
           rng => TF(rng, { statement: 'Persuasive writing should never mention the opposing view.', answer: false, learn: 'persuade', explain: 'In Year 8, acknowledging and answering it makes the argument stronger.' }),
-          rng => TF(rng, { statement: 'Informative writing can use headings and diagrams to help the reader.', answer: true, learn: 'inform', explain: 'Visual features organise and explain information.' })
+          rng => TF(rng, { statement: 'A report on caring for a pet rabbit could use headings such as Food, Housing and Health.', answer: true, learn: 'inform', explain: 'Headings organise informative writing, so the reader can find each part quickly.' })
         ] },
       { name: 'Year 8: answering the other side', learn: 'persuade',
         items: [
-          ['Some people say a skate park would be too noisy.', 'However, it would be built away from houses, next to the sports field.', ['Skate parks are cool.', 'Noise is a sound.', 'I really want a skate park.']],
-          ['Some argue that longer lunches mean less learning time.', 'Yet students who rest properly concentrate better in the afternoon.', ['Lunch is my favourite time.', 'Learning is important.', 'Longer lunches would be longer.']],
-          ['Critics say school uniforms are expensive.', 'However, second-hand uniforms can be bought cheaply through the school shop.', ['Uniforms are clothes.', 'Some uniforms are blue.', 'I like my uniform.']],
-          ['Some people believe homework is necessary for success.', 'Yet many students already have sport, jobs and family responsibilities after school.', ['Homework is given by teachers.', 'I do my homework at night.', 'Some homework is maths.']],
-          ['Opponents claim that a four-day week would reduce learning.', 'However, slightly longer days on the other four days would keep total learning time the same.', ['A week has seven days.', 'Fridays are fun.', 'Four is less than five.']],
-          ['Some say plastic bags are convenient.', 'Yet reusable bags are just as easy to carry, and do not end up in the sea.', ['Bags carry things.', 'Plastic is shiny.', 'I have a bag.']]
-        ].map(([claim, right, wrong]) => rng => C(rng, { tag: 'Year 8', prompt: `<em>${claim}</em> Which sentence best answers this opposing view?`, right, wrong,
-          explain: 'A rebuttal accepts that the view exists, then gives a reason or evidence showing why the writer’s position is stronger.' })) },
+          ['Some people say a skate park would be too noisy.', 'However, it would sit by the sports field, far from any houses.',
+            ['That is simply not true, because skate parks are not noisy at all.', 'Noise is a fair point, so maybe a skate park is a bad idea.', 'I really want a skate park, and so do all my friends.'], 'building it away from houses deals with the noise'],
+          ['Some argue that longer lunches mean less learning time.', 'Yet rested students concentrate better in the afternoon.',
+            ['That is wrong, because lunch has nothing to do with learning.', 'That is true, so perhaps lunch should stay the same length.', 'Lunch is my favourite part of the whole school day.'], 'better concentration makes up for the lost minutes'],
+          ['Critics say school uniforms are expensive.', 'However, the school shop sells cheap second-hand uniforms.',
+            ['That is not true, because uniforms are not expensive at all.', 'That is a fair point, so maybe uniforms should be scrapped.', 'I like my uniform, and I think it looks really smart.'], 'cheap second-hand uniforms answer the cost'],
+          ['Some people believe homework is necessary for success.', 'Yet studies of Year 7 and 8 students find homework makes little difference.',
+            ['That is wrong, because homework has never helped a single student anywhere.', 'That is true, so students should probably keep doing all of their homework every night.', 'I always do my homework at night after dinner, and it takes ages.'], 'evidence about homework and results answers the claim directly'],
+          ['Opponents claim that a four-day week would reduce learning.', 'However, slightly longer days would keep total learning time the same.',
+            ['That is not true, because a four-day week would be great for everyone.', 'That is a fair point, so five days is probably better after all.', 'Fridays are boring anyway, so nobody would miss them.'], 'longer days keep the total learning time the same'],
+          ['Some say plastic bags are convenient.', 'Yet reusable bags are just as easy to carry and never end up in the sea.',
+            ['That is not true, because plastic bags are not really convenient at all.', 'Fair enough, so plastic bags should probably stay in shops.', 'I have a reusable bag at home, and I really like it.'], 'reusable bags are just as convenient, without the harm']
+        ].map(([claim, right, wrong, reason]) => rng => C(rng, { tag: 'Year 8', prompt: `<em>${claim}</em> Which sentence best answers this opposing view?`, right, wrong,
+          explain: `A rebuttal answers the objection with a reason or evidence: here, ${reason}. Flatly denying the objection gives no evidence, agreeing and backing down gives up the argument, and a personal feeling is not a reason.` })) },
       { name: 'Extension: organising structures', learn: 'organise', challenge: 'also',
         items: [
           rng => C(rng, { tag: EXT, prompt: 'Which structure best suits an explanation of why the moa became extinct?', right: 'Cause and effect', wrong: ['Compare and contrast', 'Instructions', 'Orientation and resolution'], explain: 'It explains what led to what.' }),
-          rng => C(rng, { tag: EXT, prompt: 'Which structure best suits a piece on cats versus dogs as pets?', right: 'Compare and contrast', wrong: ['Cause and effect', 'Chronological', 'Instructions'], explain: 'It sets two things side by side.' }),
+          rng => C(rng, { tag: EXT, prompt: 'Which structure best suits a piece on cats versus dogs as pets?', right: 'Compare and contrast', wrong: ['Cause and effect', 'Chronological', 'Problem and solution'], explain: 'It sets two things side by side. Cats are not a problem that dogs solve, nor a cause of dogs.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which structure best suits a history of your town?', right: 'Chronological', wrong: ['Compare and contrast', 'Problem and solution', 'Cause and effect'], explain: 'Events are told in time order.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which structure best suits a proposal to fix litter at school?', right: 'Problem and solution', wrong: ['Chronological', 'Compare and contrast', 'Orientation and resolution'], explain: 'It describes the problem, then proposes a fix.' }),
-          rng => C(rng, { tag: EXT, prompt: 'A writer explores both sides of an issue without arguing for one. What kind of text is this?', right: 'A discussion (discursive text)', wrong: ['A persuasive text', 'A narrative', 'A set of instructions'], explain: 'Discursive texts explore several viewpoints.' }),
-          rng => C(rng, { tag: EXT, prompt: 'Which transition best signals a consequence in a formal essay?', right: 'Consequently', wrong: ['Anyway', 'Also', 'Like'], explain: '“Consequently” shows that one thing results from another, in a formal register.' })
+          rng => C(rng, { tag: EXT, prompt: 'A writer explores both sides of an issue without arguing for one. What kind of text is this?', right: 'A discursive text', wrong: ['A persuasive text', 'A narrative', 'A set of instructions'], explain: 'Discursive texts (also called discussions) explore several viewpoints. A persuasive text argues for one of them.' }),
+          rng => C(rng, { tag: EXT, prompt: 'Which transition best signals a consequence in a formal essay?', right: 'Consequently', wrong: ['In addition', 'For instance', 'On the other hand'], explain: '“Consequently” shows that one thing results from another. “In addition” adds a point, “for instance” gives an example, and “on the other hand” shows a contrast.' })
         ] },
 
       // ── Year 9 challenge: these positions appear only in the challenge set.
@@ -2657,28 +3004,28 @@
         name: 'Year 9: thesis and opening statements', learn: 'thesis', challenge: 'only',
         items: [
           rng => C(rng, { prompt: 'Which is the strongest thesis for a <strong>persuasive</strong> essay on school start times?',
-            right: 'School should start at 9.30 am, because teenagers need more sleep and concentrate better later in the morning.',
-            wrong: ['In this essay I will talk about school start times.', 'Most schools start at about 8.45 am.', 'School start times are an interesting topic that many people have opinions about.'],
-            explain: 'A thesis states a position and previews the reasons. The others announce the topic, state a bare fact, or say nothing arguable.' }),
+            right: 'School should start at 9.30 am, because teenagers need more sleep and learn better later.',
+            wrong: ['In this essay I will talk about school start times.', 'School should start later, and this essay will explain all of the many reasons why it should.', 'School start times are an interesting topic that many people have opinions about.'],
+            explain: 'A thesis states a position and previews the reasons. “This essay will explain all of the reasons” takes a side but names none of them; the others announce the topic or say nothing arguable.' }),
           rng => C(rng, { prompt: 'Which is the best opening statement for a <strong>discursive</strong> essay on whether teenagers should have part-time jobs?',
-            right: 'Part-time jobs can teach teenagers responsibility, but they can also eat into study and sleep; the question is where the balance lies.',
-            wrong: ['Teenagers must not be allowed part-time jobs, and here is why.', 'In this essay I am going to write about jobs.', 'Many teenagers work at supermarkets.'],
-            explain: 'A discursive opening frames the issue and signals more than one viewpoint. The first takes a side, which suits a persuasive essay; the others announce or state a fact.' }),
+            right: 'Part-time jobs teach responsibility but can eat into study and sleep; where does the balance lie?',
+            wrong: ['Teenagers must not be allowed part-time jobs, and here is why.', 'In this essay I am going to write about jobs.', 'Part-time jobs are a great way for teenagers to earn money, gain skills and become more independent.'],
+            explain: 'A discursive opening frames the issue and signals more than one viewpoint. “Teenagers must not be allowed…” and “Part-time jobs are a great way…” each take one side, which suits a persuasive essay, and “In this essay I am going to write about jobs” only announces.' }),
           rng => C(rng, { prompt: 'Which is the strongest thesis for a <strong>persuasive</strong> essay about predator-free reserves?',
-            right: 'New Zealand should fund more predator-free reserves, because they protect native birds and bring visitors to local communities.',
-            wrong: ['Predators such as stoats and rats live in New Zealand.', 'This essay is about predators and birds.', 'Some people like birds and some people do not.'],
-            explain: 'It takes a clear position and previews two reasons the essay will develop. The others are a fact, an announcement and a vague observation.' }),
+            right: 'New Zealand should fund more predator-free reserves, because they protect birds and bring visitors.',
+            wrong: ['Predators such as stoats and rats live in New Zealand.', 'This essay is about predators and birds.', 'Predator-free reserves are a topic that many New Zealanders feel very strongly about, for many reasons.'],
+            explain: 'It takes a clear position and previews two reasons the essay will develop. The others are a fact, an announcement, and a sentence that says people have strong feelings without taking a position.' }),
           rng => C(rng, { prompt: 'A thesis statement does two jobs. What are they?',
             right: 'It states the writer’s position and previews the main reasons.',
-            wrong: ['It tells a joke and lists every piece of evidence.', 'It summarises the opposing view and agrees with it.', 'It gives the essay’s title and the writer’s name.'],
+            wrong: ['It lists every piece of evidence the essay will use, in the order used.','It summarises the opposing view and agrees with it.', 'It gives the essay’s title and the writer’s name.'],
             explain: 'The thesis tells the reader what you will argue and how. Evidence comes later, in the body paragraphs.' }),
           rng => C(rng, { prompt: 'Why is this a weak thesis? <em>“Fast fashion is a thing that exists.”</em>',
-            right: 'It states a fact nobody would argue with, so it gives the essay no position to develop.',
-            wrong: ['It is far too long.', 'It takes too strong a position.', 'It should be written as a question.'],
+            right: 'It states a fact nobody would argue with, so there is no position to develop.',
+            wrong: ['It takes a side too strongly, so a reader who disagrees will simply stop reading.', 'It is too short: a thesis must be at least three sentences.', 'It should be written as a question.'],
             explain: 'A thesis must be arguable. Compare: “Fast fashion should be taxed, because its true cost is paid by workers and the environment.”' }),
           rng => C(rng, { prompt: 'Which opening suits a <strong>discursive</strong> essay rather than a persuasive one?',
-            right: 'Should Wellington build more cycleways? Cyclists, shop owners and drivers give very different answers.',
-            wrong: ['Wellington needs more cycleways, and it needs them now.', 'Cycleways are the only sensible way to cut traffic in Wellington.', 'Every reader should email the council today demanding more cycleways.'],
+            right: 'Should Wellington build more cycleways? Cyclists, shop owners and drivers disagree.',
+            wrong: ['Wellington needs more cycleways, and it needs them now.', 'Cycleways are the only sensible way to cut traffic and pollution in Wellington’s busy streets.', 'Every reader should email the council today demanding more cycleways.'],
             explain: 'It raises the question and points to several viewpoints without choosing one. The others take a side, as a persuasive text would.' })
         ]
       },
@@ -2708,27 +3055,27 @@
         items: [
           rng => C(rng, { prompt: 'A discursive essay has just given the supporters’ view of a new motorway. Which sentence best opens the next paragraph, on the opposing view?',
             right: 'Critics, however, see the motorway very differently.',
-            wrong: ['Also, the motorway will be very long.', 'In conclusion, the motorway is good.', 'For example, motorways have several lanes.'],
+            wrong: ['Also, the motorway will be very long and take years to build.','In conclusion, the motorway is good.', 'For example, motorways have several lanes.'],
             explain: '“Critics, however” signals a shift to a new viewpoint. The others add, conclude or give an example instead.' }),
           rng => C(rng, { prompt: '<em>Many residents fear the new dam would flood farmland. <strong>These concerns</strong> are shared by several local farmers.</em> What does “These concerns” do?',
             right: 'It points back to the fears in the previous sentence, linking the two sentences.',
-            wrong: ['It introduces a brand-new topic.', 'It signals that the essay is ending.', 'It gives an example.'],
-            explain: 'Words such as “this”, “these” and “such” refer back to an earlier idea, so the reader follows the thread.' }),
+            wrong: ['It introduces a brand-new topic.', 'It signals that the essay is ending.', 'It introduces the farmers’ own new worries, which are different from the residents’.'],
+            explain: 'Words such as “this”, “these” and “such” refer back to an earlier idea, so the reader follows the thread. The farmers share the same fears; “these” tells us so.' }),
           rng => C(rng, { prompt: 'Which topic sentence best links a paragraph about <strong>cost</strong> to a new paragraph about <strong>safety</strong>?',
             right: 'Cost is not the only concern, however; safety matters just as much.',
-            wrong: ['Safety.', 'Here is another paragraph about something else.', 'Cost is a big problem for the project.'],
-            explain: 'It looks back to cost and forward to safety in one sentence. The last option stays on cost, and the others give no link at all.' }),
+            wrong: ['Safety is the most important concern for any new project like this one.','Here is another paragraph about something else.', 'Cost is a big problem for the project.'],
+            explain: 'It looks back to cost and forward to safety in one sentence. “Cost is a big problem” stays on cost, “Safety is the most important concern” jumps to safety with no link back, and “Here is another paragraph” only announces.' }),
           rng => C(rng, { prompt: 'Which transition best fills the gap? <em>Supporters say the reserve protects kiwi. ▢, some hunters argue it limits their access to the bush.</em>',
-            right: 'On the other hand', wrong: ['Therefore', 'For instance', 'Similarly'],
-            explain: 'The second sentence gives a contrasting viewpoint. “Therefore” shows a result, “for instance” an example and “similarly” a likeness.' }),
+            right: 'However', wrong: ['As a consequence', 'For instance', 'In the same way'],
+            explain: 'The second sentence gives a contrasting viewpoint, so “However” fits. “As a consequence” shows a result, “for instance” an example and “in the same way” a likeness.' }),
           rng => C(rng, { prompt: 'Which pair of sentences is the most cohesive?',
             right: 'Plastic bags clog waterways. This damage costs councils millions of dollars each year.',
-            wrong: ['Plastic bags clog waterways. Councils have budgets.', 'Plastic bags clog waterways. Some bags are blue.', 'Plastic bags clog waterways. Rivers are found in many countries.'],
+            wrong: ['Plastic bags clog waterways. Councils have budgets.', 'Plastic bags clog waterways. Paper bags are made from trees and can be recycled at home.','Plastic bags clog waterways. Rivers are found in many countries.'],
             explain: '“This damage” points back to the clogged waterways and builds on the idea. The other second sentences drift to unconnected facts.' }),
           rng => C(rng, { prompt: 'A discursive essay has given the views of students and of parents. Which sentence best introduces a third viewpoint?',
             right: 'Seen from a teacher’s perspective, the issue looks different again.',
-            wrong: ['As a result, students are right.', 'In conclusion, everyone agrees.', 'For example, parents.'],
-            explain: 'It names the new viewpoint and signals that it differs. The others jump to a result or a conclusion, or are not a sentence.' })
+            wrong: ['As a result, students are right.', 'In conclusion, everyone agrees.', 'Parents, as well as students, have strong feelings about this issue.'],
+            explain: 'It names the new viewpoint and signals that it differs. The sentence about parents and students goes back over views already given, and the others jump to a result or a conclusion.' })
         ]
       },
 
@@ -2755,25 +3102,25 @@
         name: 'Year 9: synthesising conclusions', learn: 'synthesise', challenge: 'only',
         items: [
           rng => C(rng, { prompt: 'A <strong>discursive</strong> essay has weighed the views of students, parents and teachers on homework. Which conclusion synthesises best?',
-            right: 'Students, parents and teachers disagree about how much homework helps, but they agree on one thing: what matters is whether it is useful, not how long it takes.',
-            wrong: ['Students think one thing, parents think another, and teachers think something else.', 'Homework must be banned immediately. Sign our petition.', 'Another view comes from sports coaches, who say homework clashes with training.'],
+            right: 'They disagree on how much homework helps, but all agree usefulness matters more than length.',
+            wrong: ['Students think one thing, parents think another, and teachers think something else again.', 'Homework must be banned immediately. Sign our petition.', 'Another view comes from sports coaches, who say that homework often clashes with evening training.'],
             explain: 'It draws the views together into one new insight. The others only repeat, switch to a one-sided call to action, or add a new point.' }),
           rng => C(rng, { prompt: 'Which sentence best concludes a <strong>persuasive</strong> essay arguing for more cycleways?',
-            right: 'Safer streets, cleaner air and healthier people: cycleways deliver all three, and the council should start building them now.',
-            wrong: ['There are many views on cycleways, and each has merit.', 'In this essay I talked about cycleways.', 'A further reason is that bikes cost less than cars.'],
-            explain: 'It gathers the reasons into one strong statement and ends with a call to action. The first is balanced, which suits a discursive essay; the last adds a new reason.' }),
+            right: 'Safer streets, cleaner air, healthier people: build the cycleways now.',
+            wrong: ['There are many different views on cycleways, and each of them has some merit.', 'In this essay I talked about cycleways.', 'A further reason is that bikes cost far less than cars to buy and to run.'],
+            explain: 'It gathers the reasons into one strong statement and ends with a call to action. “Each has merit” is balanced, which suits a discursive essay; “In this essay I talked about…” only announces; and the cost of bikes is a new reason.' }),
           rng => C(rng, { prompt: 'What is the difference between summarising and synthesising in a conclusion?',
-            right: 'Summarising repeats the main points; synthesising draws them together into one overall insight.',
-            wrong: ['Summarising is for stories; synthesising is for poems.', 'They mean exactly the same thing.', 'Synthesising adds new evidence that was not in the essay.'],
+            right: 'Summarising repeats the points; synthesising draws them into one overall insight.',
+            wrong: ['Summarising is for stories; synthesising is for poems.', 'Summarising lists the points in order; synthesising lists them in a new order.', 'Synthesising adds new evidence that was not in the essay, to finish strongly.'],
             explain: 'A synthesis shows how the points fit together. It does not bring in new evidence.' }),
           rng => C(rng, { prompt: 'A discursive essay explored whether social media brings people together. Which ending is the most reflective and synthesising?',
-            right: 'Social media can connect us or isolate us; perhaps the real question is not whether we use it, but how.',
-            wrong: ['Social media is harmful, and everyone should delete it today.', 'Many people use social media every day.', 'In conclusion, there were good points and bad points.'],
-            explain: 'It holds both sides together and reframes the question. The others take a side, state a new fact, or just say that views differ.' }),
+            right: 'Social media can connect us or isolate us; perhaps the question is how we use it.',
+            wrong: ['Social media is harmful, and everyone should delete it today.', 'Social media connects friends and family, so on balance it brings people together.', 'In conclusion, there were good points and bad points.'],
+            explain: 'It holds both sides together and reframes the question. The others take one side or the other, or just say that views differ.' }),
           rng => C(rng, { prompt: 'Why might a discursive essay end by leaving a question open?',
-            right: 'The issue is complex, and the writer’s aim was to explore it rather than settle it.',
-            wrong: ['The writer ran out of time.', 'Every conclusion must end with a question.', 'Discursive texts do not have conclusions.'],
-            explain: 'Exploring an open question is one purpose of a discursive text, so an open, reflective ending can fit.' })
+            right: 'The issue is complex, and the aim was to explore it rather than settle it.',
+            wrong: ['A question at the end pushes the reader to agree with the writer’s position.', 'Every conclusion must end with a question.', 'Discursive texts do not have conclusions.'],
+            explain: 'Exploring an open question is one purpose of a discursive text, so an open, reflective ending can fit. A question that pushes the reader to agree is a persuasive move, not a discursive one.' })
         ]
       },
 
@@ -2789,6 +3136,47 @@
         ].map(([task, right, why]) => rng => C(rng, { prompt: `${task} Which planning technique suits this best?`, right,
           wrong: ['A storyboard', 'An outline', 'A flow chart', 'A brainstorm or mind map'].filter(t => t !== right),
           explain: why + ' Choose the plan that suits the form and purpose of the writing.' }))
+      },
+
+      // 18 · Paragraphing: where does the new paragraph start?
+      {
+        name: 'Where does the new paragraph start?', learn: 'paragraph',
+        items: [
+          [['On Saturday morning, our class met at the school gate at seven.', 'Everyone was half asleep, clutching bags of snacks.', 'The bus left late because Hemi had forgotten his lunch.',
+            'By midday, we were standing beside the bubbling mud pools at Te Puia.', 'Steam rose around us, and the air smelt of rotten eggs.'], 3,
+            'Line 4 jumps forward in time (“By midday”) and to a new place (Te Puia). A new time or place starts a new paragraph.'],
+          [['Mere had never been so nervous before a game.', 'She tied and retied her laces in the changing room.', 'Her coach told her to breathe slowly and trust her training.',
+            'The next morning, the team photo was on the front page of the local paper.', 'Mere was in the middle, holding the cup.'], 3,
+            'Line 4 jumps to the next morning, skipping the game itself. A jump in time starts a new paragraph.'],
+          [['Kererū are large native pigeons with green and white feathers.', 'They can weigh as much as a small bag of sugar.', 'Their wings make a loud whooshing sound as they fly.',
+            'Kererū also play a vital role in the forest, because they spread the seeds of big trees.', 'Some seeds, such as the taraire’s, are too large for any other bird to swallow.'], 3,
+            'Lines 1 to 3 describe what kererū look and sound like. Line 4 moves to a new main idea, their role in the forest, and it is written as a topic sentence for the new paragraph.'],
+          [['“Where have you been?” Mum asked as I came through the door.', 'She was standing by the stove with her arms folded.', 'The clock on the wall said half past nine.',
+            '“At Tama’s,” I said. “We lost track of time.”', 'I tried to slip past her to my room.'], 3,
+            'In a story, a new speaker starts a new paragraph. Line 4 is the narrator answering Mum.']
+        ].map(([lines, at, why]) => rng => Sci.spot(rng, {
+          prompt: 'This is written as one block, but it needs two paragraphs. Where should the new paragraph start?',
+          lines, wrong: at, cue: 'Click the sentence that should start the new paragraph.', find: 'starts the new paragraph', explain: why
+        }))
+      },
+
+      // 19 · Name the term: typed recall, forgiving a small slip of spelling.
+      {
+        name: 'Name the term', learn: 'topic',
+        items: [
+          rng => Sci.recall(rng, { prompt: 'What do we call the sentence, usually the first in a paragraph, that states the paragraph’s main idea?',
+            answer: ['topic sentence', 'topic sentences', 'a topic sentence'], learn: 'topic',
+            explain: 'The topic sentence. The rest of the paragraph supports it with detail, evidence and examples.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Some say a garden takes too much time. However, a shared roster would need only twenty minutes a week from each class.</em> What do we call the writer’s answer to the opposing view?',
+            answer: ['rebuttal', 'rebuttals', 'a rebuttal'], also: ['refutation'], near: ['counterargument'], learn: 'persuade',
+            explain: 'A rebuttal: it accepts that the opposing view exists, then gives a reason or evidence against it. (The opposing view itself is the counterargument.)' }),
+          rng => Sci.recall(rng, { prompt: 'The opening part of a narrative introduces who, where and when. What is this part called?',
+            answer: ['orientation', 'the orientation'], near: ['complication', 'resolution'], learn: 'entertain',
+            explain: 'The orientation. Then comes the complication, events that build, and the resolution.' }),
+          rng => Sci.recall(rng, { prompt: 'A text explores an issue from several viewpoints without arguing for one side. What kind of text is it? Type one word.',
+            answer: ['discursive', 'discursive text', 'a discursive text'], also: ['discussion', 'a discussion'], near: ['persuasive'], learn: 'organise',
+            explain: 'A discursive text, or discussion. A persuasive text argues for one position.' })
+        ]
       }
     ]
   });
@@ -2809,20 +3197,22 @@
 
   // Pairs of closely related independent clauses. Each pair joins correctly
   // with a semicolon or as two sentences, and neither half explains the other,
-  // so a colon is never the expected answer.
+  // so a colon is never the expected answer. The third word is the joining
+  // word that makes sense between them, so "comma plus joining word" is
+  // always logical: "but" for a contrast, "so" for a result, "and" otherwise.
   const PAIRS = [
-    ['The first half was slow', 'the second half was thrilling'],
-    ['Mere loves netball', 'her brother prefers rugby'],
-    ['The library was quiet', 'the playground was not'],
-    ['The lights went down', 'the audience fell silent'],
-    ['Tama finished his homework early', 'he spent the evening drawing'],
-    ['The power went out', 'we finished dinner by candlelight'],
-    ['It rained all morning', 'the field was too muddy for the game'],
-    ['The café was full', 'we bought our lunch from the dairy'],
-    ['Ana’s speech was short', 'it was the best of the day'],
-    ['Our kapa haka group practised all term', 'the performance was worth it'],
-    ['The tide went out', 'the rock pools appeared'],
-    ['The bus was late', 'we missed the start of the film']
+    ['The first half was slow', 'the second half was thrilling', 'but'],
+    ['Mere loves netball', 'her brother prefers rugby', 'but'],
+    ['The library was quiet', 'the playground was not', 'but'],
+    ['The lights went down', 'the audience fell silent', 'and'],
+    ['Tama finished his homework early', 'he spent the evening drawing', 'so'],
+    ['The power went out', 'we finished dinner by candlelight', 'so'],
+    ['It rained all morning', 'the field was too muddy for the game', 'so'],
+    ['The café was full', 'we bought our lunch from the dairy', 'so'],
+    ['Ana’s speech was short', 'it was the best of the day', 'but'],
+    ['Our kapa haka group practised all term', 'the performance was worth it', 'and'],
+    ['The tide went out', 'the rock pools appeared', 'and'],
+    ['The bus was late', 'we missed the start of the film', 'so']
   ];
   const cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -2851,7 +3241,7 @@
               '<p>Fix it with a full stop, a semicolon, or a comma plus a joining word:</p>' +
               '<ul><li><em>The bus was late. We missed the film.</em></li><li><em>The bus was late; we missed the film.</em></li><li><em>The bus was late, so we missed the film.</em></li></ul>' },
       { id: 'runon', title: 'Run-on sentence',
-        text: '<p>Two sentences jammed together with <strong>no punctuation</strong> at all.</p><p>✗ <em>The bus was late we missed the film.</em></p><p>The same fixes work as for a comma splice.</p>' },
+        text: '<p>Two sentences jammed together with <strong>no punctuation</strong> at all.</p><p>✗ <em>The bus was late we missed the film.</em></p><p>The same fixes work as for a comma splice. (Some books count a comma splice as one kind of run-on sentence too.)</p>' },
       { id: 'choose', title: 'Colon or semicolon?',
         text: Sci.table(['Use a', 'When'], [['<strong>Colon</strong>', 'a complete sentence introduces a list or an explanation'],
                 ['<strong>Semicolon</strong>', 'two complete sentences, closely related, sit side by side']]) },
@@ -2902,7 +3292,7 @@
         steps: [
           '<em>We packed everything we needed ▢ tents, sleeping bags, food and water.</em> A complete sentence, then a list: a <strong>colon</strong>.',
           '<em>Mere loves netball ▢ her brother prefers rugby.</em> Two complete, related sentences: a <strong>semicolon</strong>.',
-          '<em>There was only one thing left to do ▢ finish the project.</em> An explanation of what came before, and the second part is not a full sentence: a <strong>colon</strong>.'
+          '<em>There was only one thing left to do ▢ finish the project.</em> The first part sets up “one thing”, and the second part delivers it: a <strong>colon</strong>. (“Finish the project” is an instruction, which is a complete sentence, but it is not a separate statement of equal weight, so a semicolon does not fit.)'
         ]
       }
     ],
@@ -2921,7 +3311,7 @@
           ['Mere loves netball, her brother prefers rugby.', false, 'splice', 'Two sentences joined only by a comma: a comma splice. Use a semicolon or a full stop.'],
           ['We packed; tents, sleeping bags and food.', false, 'semicolon', 'A semicolon does not introduce a list. “We packed everything we needed: …” would work.'],
           ['Our favourite foods are: pizza, sushi and kūmara chips.', false, 'colon-list', '“Our favourite foods are” is not complete. Leave out the colon.'],
-          ['There was only one thing left to do; finish the project.', false, 'semicolon', '“Finish the project” is not a complete sentence, so a semicolon cannot go before it. A colon introduces the explanation.']
+          ['There was only one thing left to do; finish the project.', false, 'colon-explain', 'The first part sets up “one thing” and the second part delivers it, so a colon belongs here. A semicolon balances two separate statements of equal weight; this second part only finishes the first.']
         ].map(([s, ok, card, why]) => rng => ({
           prompt: `Is the punctuation in this sentence correct?<br><em>${s}</em>`,
           input: { kind: 'choice', options: [{ html: 'Correct', right: ok }, { html: 'Not correct', right: !ok }], correct: ok ? 0 : 1 },
@@ -2933,13 +3323,16 @@
       {
         name: 'Fix the comma splice', learn: 'splice',
         items: [Sci.gen(rng => {
-          const [a, b] = rng.pick(PAIRS);
-          const fixed = rng.chance() ? `${a}; ${b}.` : `${a}. ${cap(b)}.`;
+          const [a, b, join] = rng.pick(PAIRS);
+          const how = rng.int(0, 2);
+          const fixed = [`${a}; ${b}.`, `${a}. ${cap(b)}.`, `${a}, ${join} ${b}.`][how];
+          const adverb = join === 'but' ? 'however' : 'therefore';
           return C(rng, {
             prompt: `<em>${a}, ${b}.</em> This is a comma splice. Which version fixes it?`,
-            right: fixed, wrong: [`${a}, ${b}.`, `${a} ${b}.`, `${a}, ${cap(b)}.`], wide: true,
-            explain: 'Two complete sentences need more than a comma: a full stop, a semicolon, or a comma with a joining word such as “so” or “but”. ' +
-                     'Leaving out the punctuation makes a run-on sentence, and a capital letter after a comma is still a comma splice.'
+            right: fixed, wrong: [`${a} ${b}.`, `${a}, ${cap(b)}.`, `${a}, ${adverb} ${b}.`], wide: true,
+            explain: ['A semicolon can join two complete, closely related sentences.', 'A full stop makes them two separate sentences.',
+                      `A comma followed by the joining word “${join}” links the two sentences correctly.`][how] +
+                     ` “${cap(adverb)}” after only a comma is still a comma splice. Leaving out the punctuation makes a run-on sentence, and a capital letter after a comma does not turn the comma into a full stop.`
           });
         })]
       },
@@ -2951,15 +3344,17 @@
           const four = rng.sample(PAIRS, 4);
           const at = rng.int(0, 3);
           const joins = rng.shuffle(['semi', 'stop', 'so', 'semi']);
-          const lines = four.map(([a, b], i) => {
+          const lines = four.map(([a, b, w], i) => {
             if (i === at) return `${a}, ${b}.`;
             const j = joins[i];
-            return j === 'semi' ? `${a}; ${b}.` : j === 'stop' ? `${a}. ${cap(b)}.` : `${a}, so ${b}.`;
+            return j === 'semi' ? `${a}; ${b}.` : j === 'stop' ? `${a}. ${cap(b)}.` : `${a}, ${w} ${b}.`;
           });
+          const used = { semi: 'a semicolon', stop: 'a full stop', so: 'a comma with a joining word' };
+          const others = [...new Set(joins.filter((_, i) => i !== at))].map(j => used[j]);
           return Sci.spot(rng, {
             prompt: 'One of these has a comma splice.',
             lines, wrong: at, cue: 'Click the line with a comma splice.', find: 'is the comma splice',
-            explain: 'It joins two complete sentences with only a comma. The others use a semicolon, a full stop, or a comma with a joining word.'
+            explain: `It joins two complete sentences with only a comma. The others use ${others.length > 1 ? others.slice(0, -1).join(', ') + ' or ' + others[others.length - 1] : others[0]}.`
           });
         })]
       },
@@ -2973,6 +3368,7 @@
           ['There was only one thing left to do', 'finish the project.', 'colon', 'colon-explain'],
           ['The coach gave us one piece of advice', 'never stop running.', 'colon', 'colon-explain'],
           ['Our class has three pets', 'a goldfish, a stick insect and a very old axolotl.', 'colon', 'colon-list'],
+          ['The answer was obvious', 'we had left the gate open.', 'colon', 'colon-explain'],
           ['Mere loves netball', 'her brother prefers rugby.', 'semicolon', 'semicolon'],
           ['The first half was slow', 'the second half was thrilling.', 'semicolon', 'semicolon'],
           ['The library was quiet', 'the playground was not.', 'semicolon', 'semicolon'],
@@ -2981,9 +3377,11 @@
           prompt: `Which punctuation mark belongs in the gap?<br><em>${a} ▢ ${b}</em>`,
           input: { kind: 'choice', options: [{ html: 'Colon ( : )', right: mark === 'colon' }, { html: 'Semicolon ( ; )', right: mark === 'semicolon' }],
                    correct: mark === 'colon' ? 0 : 1 },
-          explain: mark === 'colon'
-            ? 'A complete sentence introduces what follows, and what follows is not a complete sentence: a colon.'
-            : 'Both sides are complete sentences, closely related: a semicolon.',
+          explain: mark === 'semicolon'
+            ? 'Two complete sentences of equal weight sit side by side, and neither sets up the other: a semicolon.'
+            : card === 'colon-list'
+              ? 'The first part sets something up and the second part delivers it as a list: a colon.'
+              : 'The first part sets something up and the second part delivers it as an explanation: a colon. It does not matter that the second part could stand alone; it finishes what the first part started.',
           learn: card
         }))
       },
@@ -3036,7 +3434,7 @@
           [['The netball final was close.', 'Our team led at half-time; the other team fought back.', 'With one minute left, the score was tied.', 'Hana took the last shot; and scored.'], 3, 'semicolon', '“And scored” is not a complete sentence, so a semicolon cannot go before it.'],
           [['Planting day began early.', 'We had three jobs: digging, planting and watering.', 'Some of us worked by the stream, others worked on the hill.', 'By lunchtime, two hundred harakeke were in the ground.'], 2, 'splice', 'Line 3 is a comma splice. A semicolon would join the two sentences correctly.'],
           [['The recipe was simple.', 'It needed only: flour, water and salt.', 'We mixed the dough; it was sticky at first.', 'After an hour, the bread was ready.'], 1, 'colon-list', '“It needed only” is not complete. Write “It needed only three things: …”, or drop the colon.'],
-          [['Tama practised his speech every night.', 'He knew one thing for sure: he would not read from his notes.', 'On the day his voice shook, he kept going anyway.', 'The class clapped loudly.'], 2, 'splice', 'Line 3 is a comma splice. Try “His voice shook, but he kept going anyway.”']
+          [['Tama practised his speech every night.', 'He knew one thing for sure: he would not read from his notes.', 'His voice shook on the day, he kept going anyway.', 'The class clapped loudly.'], 2, 'splice', 'Line 3 is a comma splice: “His voice shook on the day” and “he kept going anyway” are both complete sentences. Try “His voice shook on the day, but he kept going anyway.”']
         ].map(([lines, wrong, card, why]) => rng => Sci.spot(rng, {
           prompt: 'One line in this paragraph has a punctuation mistake.',
           lines, wrong, learn: card, cue: 'Click the line with the mistake.', explain: why
@@ -3049,11 +3447,11 @@
         items: [
           rng => TF(rng, { statement: 'A colon can introduce a list after a complete sentence.', answer: true, learn: 'colon-list', explain: 'For example: “We needed three tools: a spade, a rake and a bucket.”' }),
           rng => TF(rng, { statement: 'A colon can introduce an explanation or an example.', answer: true, learn: 'colon-explain', explain: '“There was only one thing left to do: finish the project.”' }),
-          rng => TF(rng, { statement: 'A semicolon joins two closely related complete sentences.', answer: true, learn: 'semicolon', explain: 'Both sides must be able to stand alone.' }),
+          rng => TF(rng, { statement: 'A semicolon joins two closely related complete sentences.', answer: true, learn: 'semicolon', explain: 'Cover one side: if what is left still makes a sentence, and so does the other side, a semicolon can join them.' }),
           rng => TF(rng, { statement: 'A comma splice is a correct way to join two sentences.', answer: false, learn: 'splice', explain: 'It is a mistake: two sentences joined by only a comma.' }),
-          rng => TF(rng, { statement: 'The words on each side of a semicolon should both make sense as sentences.', answer: true, learn: 'semicolon', explain: 'That is the test for using a semicolon.' }),
+          rng => TF(rng, { statement: 'A semicolon can join “The bus was late” and “because the traffic was heavy”.', answer: false, learn: 'semicolon', explain: 'Cover one side: if what is left still makes a sentence, and so does the other side, a semicolon can join them. “Because the traffic was heavy” leaves us waiting, so it cannot stand alone. Write “The bus was late because the traffic was heavy.”' }),
           rng => TF(rng, { statement: 'You should put a colon straight after “are” or “include” before a list.', answer: false, learn: 'colon-list', explain: '“Our foods include: …” is wrong, because what comes before the colon is not a complete sentence.' }),
-          rng => TF(rng, { statement: 'A run-on sentence joins two sentences with no punctuation at all.', answer: true, learn: 'runon', explain: 'For example: “The bus was late we missed the film.”' }),
+          rng => TF(rng, { statement: 'One kind of run-on sentence joins two sentences with no punctuation at all.', answer: true, learn: 'runon', explain: 'For example: “The bus was late we missed the film.”' }),
           rng => TF(rng, { statement: 'A semicolon is used to introduce a list after a complete sentence.', answer: false, learn: 'choose', explain: 'That is the job of a colon.' }),
           rng => TF(rng, { statement: 'Replacing the comma with a full stop is one way to fix a comma splice.', answer: true, learn: 'splice', explain: 'It makes two separate sentences.' }),
           rng => TF(rng, { statement: 'Adding a joining word such as “and”, “but” or “so” after the comma is another way to fix a comma splice.', answer: true, learn: 'splice', explain: '“The bus was late, so we missed the film.”' }),
@@ -3104,8 +3502,8 @@
             wrong: ['The tour visited Napier, in Hawke’s Bay, Nelson, in Tasman, and Dunedin, in Otago.', 'The tour visited: Napier, in Hawke’s Bay, Nelson, in Tasman and Dunedin, in Otago.', 'The tour visited Napier; in Hawke’s Bay, Nelson; in Tasman, and Dunedin; in Otago.'],
             explain: 'Each item already contains a comma, so semicolons separate the items and keep the list clear.' }),
           rng => C(rng, { tag: EXT, learn: 'semilist', prompt: 'Why are semicolons used in this list? <em>The prizes went to Ana, Year 7; Tom, Year 8; and Mei, Year 9.</em>',
-            right: 'Each item already contains a comma, so semicolons separate the items clearly.', wrong: ['Semicolons always separate items in a list.', 'The items are complete sentences.', 'Semicolons introduce lists.'],
-            explain: 'Without them, a reader could not tell where each item ends.' }),
+            right: 'Each item already contains a comma, so semicolons separate the items clearly.', wrong: ['Semicolons always separate items in a list.', 'Semicolons are used because each item is a complete sentence about a person.', 'Semicolons introduce lists.'],
+            explain: '“Ana, Year 7” is not a complete sentence, and most lists use commas. Here each item already contains a comma, so without semicolons a reader could not tell where each item ends.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which joining words need a semicolon before them when they join two complete sentences?',
             right: '“however” and “therefore”', wrong: ['“and” and “but”', '“so” and “or”', '“because” and “when”'],
             explain: '“And”, “but”, “so” and “or” can follow a comma. “However” and “therefore” cannot; “because” and “when” start dependent clauses.' })
@@ -3134,8 +3532,8 @@
             right: 're-sign', wrong: ['resign'],
             explain: '“Re-sign” means to sign again. “Resign” means to quit, which is the opposite of what the club wanted.' }),
           rng => C(rng, { prompt: 'A sign at an aquarium reads: <em>“See our man eating shark!”</em> Why does it need a hyphen?',
-            right: 'Without “man-eating”, it can mean a man who is eating shark.', wrong: ['Hyphens are needed in every sign.', 'Without a hyphen, “shark” would need a capital letter.', 'It does not need a hyphen; the meaning is already clear.'],
-            explain: 'The hyphen joins “man-eating” into one describing word for the shark.' })
+            right: 'Without “man-eating”, it can mean a man who is eating shark.', wrong: ['Every pair of words that comes before a noun must be joined by a hyphen.', 'Without a hyphen, “shark” would need a capital letter.', 'It does not need a hyphen; the meaning is already clear.'],
+            explain: 'The hyphen joins “man-eating” into one describing word for the shark. Not every pair of words before a noun needs one: “a big red bus” has none, because big and red each describe the bus on their own.' })
         ]
       },
 
@@ -3148,10 +3546,10 @@
             explain: 'Brackets play the aside down. Dashes would make it stand out; the colon and the missing punctuation are mistakes.' }),
           rng => C(rng, { learn: 'dash', prompt: 'The writer wants the extra information to <strong>stand out</strong>. Which version does that?',
             right: 'The final – a nail-biter from start to finish – ended in a draw.', wrong: ['The final (a nail-biter from start to finish) ended in a draw.', 'The final – a nail-biter from start to finish, ended in a draw.', 'The final a nail-biter from start to finish – ended in a draw.'],
-            explain: 'A pair of dashes emphasises the aside. Brackets would play it down, and the last two open the aside but never close it with a matching mark.' }),
+            explain: 'A pair of dashes emphasises the aside. Brackets would play it down, and the versions with only one dash open the aside but never close it with a matching mark.' }),
           rng => C(rng, { learn: 'dash', prompt: '<em>“We opened the box and found – nothing.”</em> What is the effect of the dash?',
-            right: 'It makes a dramatic pause, so the surprise ending lands harder.', wrong: ['It joins two words into one idea.', 'It shows words have been left out of a quotation.', 'It introduces a list.'],
-            explain: 'A single dash creates a pause before what follows. Joining words is a hyphen’s job, and missing words are shown with an ellipsis.' }),
+            right: 'It makes a dramatic pause, so the surprise ending lands harder.', wrong: ['It joins “found” and “nothing” into a single describing word.', 'It shows the speaker’s voice trailing off before the end.', 'It introduces a list.'],
+            explain: 'A single dash creates a pause before what follows. Joining words into one describing word is a hyphen’s job, and a voice trailing off is shown with an ellipsis.' }),
           rng => C(rng, { learn: 'brackets', prompt: 'Which sentence uses brackets correctly?',
             right: 'The tūī (a native honeyeater) sang in the kōwhai.', wrong: ['The tūī (a native honeyeater sang) in the kōwhai.', 'The (tūī a native honeyeater) sang in the kōwhai.', 'The tūī (a native honeyeater) (sang) in the kōwhai.'],
             explain: 'Take out the brackets and what is inside them: “The tūī sang in the kōwhai.” Only the correct version still works.' }),
@@ -3159,7 +3557,7 @@
             right: 'We stayed in Rotorua (my favourite town).', wrong: ['We stayed in Rotorua (my favourite town.)', 'We stayed in Rotorua. (my favourite town)', 'We stayed in Rotorua (my favourite town'],
             explain: 'The bracket is part of the sentence, so the full stop goes after the closing bracket. Brackets always come in pairs.' }),
           rng => C(rng, { learn: 'dash', prompt: 'What is the difference between a hyphen and a dash?',
-            right: 'A hyphen joins words together; a dash separates parts of a sentence.', wrong: ['A hyphen separates parts of a sentence; a dash joins words together.', 'They are the same mark, used in the same ways.', 'A dash is only used in numbers.'],
+            right: 'A hyphen joins words together; a dash separates parts of a sentence.', wrong: ['A hyphen separates parts of a sentence; a dash joins words together.', 'They are the same mark, used in the same ways.', 'A dash is a hyphen with spaces around it, so they do the same job.'],
             explain: '“Well-known” uses a hyphen to join. “We found – nothing” uses a dash to separate.' }),
           rng => C(rng, { prompt: 'Which version builds the most suspense before the reveal?',
             right: 'When I opened the door, I saw – my old teacher.', wrong: ['When I opened the door, I saw my old teacher.', 'When I opened the door, I saw (my old teacher).', 'When I opened the door; I saw my old teacher.'],
@@ -3186,11 +3584,11 @@
             right: 'The speaker trails off and changes their mind.', wrong: ['Words have been left out of a quotation.', 'The speaker is shouting.', 'A list is about to follow.'],
             explain: 'In dialogue, an ellipsis shows a voice trailing off or hesitating.' }),
           rng => C(rng, { prompt: 'Why must you be careful when shortening a quotation with an ellipsis?',
-            right: 'The shortened quotation must not change what the writer meant.', wrong: ['An ellipsis can only be used once in any essay.', 'An ellipsis must always come at the end of a sentence.', 'You must always remove at least half the words.'],
+            right: 'The shortened quotation must not change what the writer meant.', wrong: ['An ellipsis can only be used once in any essay.', 'An ellipsis must always come at the end of a sentence.', 'The shortened quotation must still be at least one full sentence long.'],
             explain: 'Cutting “not” from “the plan will not work” would reverse the meaning. That misquotes the writer.' }),
           rng => C(rng, { prompt: 'Which is an ellipsis written correctly?',
             right: 'three dots: …', wrong: ['two dots: ..', 'four dashes: ––––', 'a colon and a full stop: :.'],
-            explain: 'An ellipsis is always three dots.' })
+            explain: 'An ellipsis is three dots.' })
         ]
       },
 
@@ -3199,16 +3597,16 @@
         name: 'Year 9: the Oxford comma', learn: 'oxford', challenge: 'only',
         items: [
           rng => C(rng, { prompt: '<em>“I’d like to thank my parents, Aunty Mere and the principal.”</em> Without an Oxford comma, how else could this be read?',
-            right: 'As if Aunty Mere and the principal are the speaker’s parents', wrong: ['As if the speaker has no parents', 'As if Aunty Mere is the principal’s parent', 'It can only be read one way.'],
+            right: 'As if Aunty Mere and the principal are the speaker’s parents', wrong: ['As if the speaker is thanking four people, not three','As if Aunty Mere is the principal’s parent', 'It can only be read one way.'],
             explain: 'With no comma before “and”, “Aunty Mere and the principal” can look like a description of “my parents”. An Oxford comma, “Aunty Mere, and the principal”, makes it a list of three.' }),
           rng => C(rng, { prompt: 'The writer thanked four people: two parents, Ana and Tom. Which version makes that clear?',
             right: 'I thanked my parents, Ana, and Tom.', wrong: ['I thanked my parents, Ana and Tom.', 'I thanked my parents Ana, and Tom.', 'I thanked, my parents, Ana and Tom.'],
             explain: 'The Oxford comma before “and Tom” makes “my parents”, “Ana” and “Tom” three separate items.' }),
           rng => C(rng, { prompt: '<em>“My favourite sandwiches are cheese, ham, and peanut butter and jam.”</em> Why is the comma before the last “and” useful?',
-            right: 'The last item already contains “and”, so the comma shows where it starts.', wrong: ['Every list must have a comma before “and”.', 'It shows that cheese and ham are one sandwich.', 'It turns the list into two sentences.'],
+            right: 'The last item already contains “and”, so the comma shows where it starts.', wrong: ['Every list must have a comma before “and”.', 'It shows that cheese and ham are one sandwich.', 'It shows that peanut butter and jam are two separate sandwiches.'],
             explain: '“Peanut butter and jam” is one sandwich. The Oxford comma keeps it from blurring into “ham and peanut butter”.' }),
           rng => C(rng, { prompt: 'What is the usual rule for the Oxford comma in New Zealand writing?',
-            right: 'It is usually left out, but used when it prevents confusion.', wrong: ['It must always be used.', 'It is never allowed.', 'It is used only in lists of numbers.'],
+            right: 'It is usually left out, but used when it prevents confusion.', wrong: ['It must always be used.', 'It is never allowed.', 'It is always used in formal writing, but left out in emails and texts.'],
             explain: 'Clarity decides: add it when a list could be misread.' })
         ]
       },
@@ -3216,15 +3614,18 @@
       // 15 · Choosing punctuation for effect.
       {
         name: 'Year 9: punctuation for effect', learn: 'punct-effect', challenge: 'only',
-        items: [Sci.gen(rng => Sci.match(rng, 'Match each punctuation mark to the effect it usually has.',
-          rng.sample([
-            ['Brackets', 'Plays an aside down, like a quiet comment'],
-            ['A pair of dashes', 'Makes an aside stand out'],
-            ['A colon', 'Says “here it is”: a list or an explanation follows'],
-            ['A semicolon', 'Balances two closely related sentences'],
-            ['An ellipsis in dialogue', 'Shows a voice trailing off']
-          ], 4),
-          'Brackets quieten, dashes emphasise, a colon introduces, a semicolon balances, and an ellipsis trails off.'))
+        items: [Sci.gen(rng => {
+          const rows = rng.sample([
+            ['Brackets', 'Plays an aside down, like a quiet comment', 'brackets quieten'],
+            ['A pair of dashes', 'Makes an aside stand out', 'dashes emphasise'],
+            ['A colon', 'Says “here it is”: a list or an explanation follows', 'a colon introduces'],
+            ['A semicolon', 'Balances two closely related sentences', 'a semicolon balances'],
+            ['An ellipsis in dialogue', 'Shows a voice trailing off', 'an ellipsis trails off']
+          ], 4);
+          const said = rows.map(r => r[2]);
+          const why = said.slice(0, -1).join(', ') + ' and ' + said[said.length - 1] + '.';
+          return Sci.match(rng, 'Match each punctuation mark to the effect it usually has.', rows.map(r => [r[0], r[1]]), why[0].toUpperCase() + why.slice(1));
+        })
         ]
       },
 
@@ -3254,7 +3655,26 @@
           rng => TF(rng, { statement: '“A well-known author” and “the author is well known” are both punctuated correctly.', answer: true, learn: 'hyphen', explain: 'The hyphen is used before the noun, and usually not after it.' }),
           rng => TF(rng, { statement: 'The Oxford comma is the comma before the final “and” in a list.', answer: true, learn: 'oxford', explain: '“Apples, bread, and milk.”' }),
           rng => TF(rng, { statement: 'A single dash can create a dramatic pause before the end of a sentence.', answer: true, learn: 'dash', explain: '“We opened the box and found – nothing.”' }),
-          rng => TF(rng, { statement: 'An ellipsis is written with four dots.', answer: false, learn: 'ellipsis', explain: 'Three dots: …' })
+          rng => TF(rng, { statement: 'An ellipsis is written with two dots.', answer: false, learn: 'ellipsis', explain: 'Three dots: …' })
+        ]
+      },
+
+      // 18 · Name it: typed recall, forgiving a small slip of spelling.
+      {
+        name: 'Name the term', learn: 'splice',
+        items: [
+          rng => Sci.recall(rng, { prompt: '<em>The bus was late, we missed the film.</em> Two complete sentences are joined by only a comma. What is this mistake called?',
+            answer: ['comma splice', 'a comma splice'], near: ['run-on sentence', 'run-on'], learn: 'splice',
+            explain: 'A comma splice: a comma alone cannot hold two sentences together. Fix it with a full stop, a semicolon, or a comma plus a joining word.' }),
+          rng => Sci.recall(rng, { prompt: '<em>The bus was late we missed the film.</em> Two complete sentences run together with no punctuation at all. What is this mistake called?',
+            answer: ['run-on sentence', 'run-on', 'run on sentence', 'run on', 'a run-on sentence', 'runon'], near: ['comma splice'], learn: 'runon',
+            explain: 'A run-on sentence. The same fixes work as for a comma splice: a full stop, a semicolon, or a comma plus a joining word.' }),
+          rng => Sci.recall(rng, { prompt: '<em>The first half was slow ▢ the second half was thrilling.</em> Which punctuation mark joins these two closely related sentences without a joining word? Type its name.',
+            answer: ['semicolon', 'semi-colon', 'semi colon'], near: ['colon'], learn: 'semicolon',
+            explain: 'A semicolon: both sides are complete sentences of equal weight, and neither sets up the other.' }),
+          rng => Sci.recall(rng, { prompt: '<em>We needed three tools ▢ a spade, a rake and a bucket.</em> Which punctuation mark introduces the list? Type its name.',
+            answer: ['colon'], near: ['semicolon'], learn: 'colon-list',
+            explain: 'A colon: the first part sets up “three tools” and the list delivers them.' })
         ]
       }
     ]
@@ -3367,28 +3787,34 @@
         name: 'The strongest thesis', learn: 'thesis',
         items: [
           rng => onText(BIKE, C(rng, { prompt: 'Which is the strongest thesis for an essay on “The Bike”?',
-            right: 'In “The Bike”, the writer uses the red bike as a symbol to show that growing up can mean giving up what you want for the people you love.',
-            wrong: ['“The Bike” is about a girl called Losa who wants a red bike.', '“The Bike” is a really good story with an interesting ending.', 'In “The Bike”, the bike costs two hundred and ten dollars.'],
-            explain: 'It argues what the story shows (growing up can mean putting others first) and how (the bike as a symbol). The others summarise, give an opinion with no argument, or state a fact.' })),
+            right: 'In “The Bike”, the red bike is a symbol that shows growing up can mean putting family first.',
+            wrong: ['“The Bike” is about a girl called Losa who wants a red bike.', '“The Bike” is a really good story with an interesting ending.', 'In “The Bike”, the writer uses the red bike to show that money matters more than family does.'],
+            explain: 'It argues what the story shows (growing up can mean putting others first) and how (the bike as a symbol). “Money matters more than family” has the right shape, but the story does not support it: Losa lets the bike go for her family. The others summarise, or give an opinion with no argument.' })),
           rng => onText(TIDE, C(rng, { prompt: 'Which is the strongest thesis for an essay on “Low Tide”?',
-            right: 'In “Low Tide”, the poet uses the image of footprints to show how knowledge and identity pass from one generation to the next.',
-            wrong: ['“Low Tide” is a poem about a grandfather and a child at the beach.', '“Low Tide” is about life.', '“Low Tide” uses a simile, repetition and a metaphor.'],
-            explain: 'The strongest thesis makes a specific, arguable claim and names how the poet makes it. Listing techniques is not an argument, and “about life” is too vague to prove.' })),
+            right: 'In “Low Tide”, the image of footprints shows how knowledge passes from one generation to the next.',
+            wrong: ['“Low Tide” is a poem about a grandfather and a child at the beach.', 'In “Low Tide”, the poet uses the image of the sea to show that the grandfather is afraid of growing old.', '“Low Tide” uses a simile, repetition and a metaphor.'],
+            explain: 'The strongest thesis makes a specific, arguable claim and names how the poet makes it. The claim about the grandfather’s fear has the right shape, but nothing in the poem supports it: he walks the shore calmly, “slow as breath”. Listing techniques is not an argument, and the first sentence only summarises.' })),
           rng => C(rng, { prompt: 'What makes a thesis statement different from a plot summary?',
-            right: 'A thesis makes an arguable claim about what the text means and how; a summary only says what happens.',
-            wrong: ['A thesis is longer than a summary.', 'A thesis always begins with “In this essay”.', 'A thesis retells the ending; a summary retells the beginning.'],
-            explain: 'A reader could disagree with a thesis, which is why the essay needs evidence to support it.' }),
+            right: 'A thesis argues what the text means and how; a summary says what happens.',
+            wrong: ['A thesis is longer than a summary.', 'A thesis always begins with “In this essay”.', 'A thesis lists the writer’s techniques; a summary lists the events in order.'],
+            explain: 'A reader could disagree with a thesis, which is why the essay needs evidence to support it. A list of techniques is no more arguable than a list of events.' }),
           rng => C(rng, { prompt: 'A student writes: <em>“In this essay I will talk about the poem ‘Low Tide’.”</em> What is the main problem?',
-            right: 'It announces the topic but makes no argument about the poem.', wrong: ['It is too long.', 'It names the poem.', 'It is written in the present tense.'],
-            explain: 'A thesis states your argument. Announcing what you will write about does not.' }),
+            right: 'It announces the topic but makes no argument about the poem.', wrong: ['It should name the poet too, so the reader knows who wrote the poem.', 'It names the poem.', 'It is written in the present tense.'],
+            explain: 'A thesis states your argument. Announcing what you will write about does not, and adding the poet’s name would not fix that.' }),
           rng => C(rng, { prompt: 'Which thesis is too <strong>broad</strong> to be proved in a short essay?',
             right: 'Stories show everything about being human.',
             wrong: ['In “The Bike”, Sione’s silence shows that love can be expressed through actions rather than words.', 'In “Low Tide”, the returning sea suggests that time moves on but leaves something behind.', 'In “The Bike”, the final image shows Losa’s new maturity.'],
             explain: 'A good thesis is specific to the text, so it can be supported with evidence from it.' }),
           rng => onText(TIDE, C(rng, { prompt: 'Which thesis is the most <strong>arguable</strong>?',
-            right: 'In “Low Tide”, the poet suggests that growing up means learning to make your own way, not just following in someone else’s footsteps.',
-            wrong: ['“Low Tide” has two stanzas.', '“Low Tide” mentions pipi.', '“Low Tide” is set at the beach.'],
-            explain: 'The others are facts that nobody would dispute. A thesis must be a claim you have to prove.' }))
+            right: 'In “Low Tide”, the poet suggests that growing up means learning to make your own way.',
+            wrong: ['“Low Tide” has two stanzas of four lines, each set on the shore.', 'In “Low Tide”, the poet shows that families are important to everyone, young and old.', '“Low Tide” is set at the beach.'],
+            explain: 'A thesis must be a claim you have to prove. The stanzas and the beach are facts nobody would dispute, and “families are important” is too vague for anyone to disagree with or for the poem to prove.' })),
+          rng => onText(BIKE, C(rng, { learn: 'shape', prompt: 'Which is the best <strong>introduction</strong> for an essay on “The Bike”?',
+            right: '“The Bike” follows a girl who longs for a bike her family cannot afford. Through it, the writer shows that growing up can mean putting family first.',
+            wrong: ['Have you ever wanted something so much you could think of nothing else? Most of us have, and that feeling is what this story is all about, from start to finish.',
+                    '“The Bike” begins with Losa looking at a bike every afternoon. Then her brother brings home his pay, Mum cries, and on Monday Losa walks past the shop.',
+                    'In this essay I am going to write about “The Bike”, a short story with a red bike, a brother, a mother and a very quiet ending.'],
+            explain: 'An introduction names the text, gives a little context, and ends with the thesis. The question hooks the reader but never states an argument, the retelling is a plot summary, and “In this essay I am going to write about” only announces.' }))
         ]
       },
 
@@ -3420,23 +3846,23 @@
         name: 'Topic sentences', learn: 'topic',
         items: [
           rng => onText(BIKE, C(rng, { prompt: 'Thesis: <em>In “The Bike”, the writer shows that growing up can mean putting your family first.</em> Which is the best topic sentence for a body paragraph?',
-            right: 'The writer first shows Losa’s longing for the bike, so that her later choice to let it go carries real weight.',
-            wrong: ['Losa looks at a bike every afternoon.', 'Henderson’s Cycles is a bike shop.', 'I really liked the part about the bike.'],
-            explain: 'A topic sentence states the paragraph’s point and links it to the thesis. The others retell, state a fact, or give a personal reaction.' })),
+            right: 'The writer first shows Losa’s longing for the bike, so that letting it go carries weight.',
+            wrong: ['Losa looks at a bike every afternoon.', 'The writer first shows Losa’s anger at her brother, so that her final choice feels like a punishment.', 'I really liked the part about the bike.'],
+            explain: 'A topic sentence states the paragraph’s point and links it to the thesis. The sentence about Losa’s anger sounds like analysis, but the story never shows her angry with Sione. The others retell or give a personal reaction.' })),
           rng => onText(BIKE, C(rng, { prompt: 'Thesis: <em>In “The Bike”, the writer shows that love can be shown through actions rather than words.</em> Which is the best topic sentence?',
-            right: 'Sione’s silence is central to this idea, because his care for the family is shown entirely by what he does.',
-            wrong: ['Sione works at a packhouse.', 'Sione comes home on a Saturday.', 'This story has a brother in it.'],
-            explain: 'It makes a point about Sione that supports the thesis, rather than retelling a detail.' })),
+            right: 'Sione’s silence is central to this idea: his care is shown entirely by what he does.',
+            wrong: ['Sione works at a packhouse.', 'Sione’s silence is central to this idea, because it shows he does not care about his sister.', 'This story has a brother in it.'],
+            explain: 'It makes a point about Sione that supports the thesis. Reading his silence as not caring has the right shape, but it contradicts the thesis and the envelope he leaves. The others retell a detail.' })),
           rng => onText(TIDE, C(rng, { prompt: 'Thesis: <em>In “Low Tide”, the poet shows how knowledge passes between generations.</em> Which is the best topic sentence?',
-            right: 'In the first stanza, the poet presents the grandfather as someone whose knowledge comes from a lifetime of close attention to the sea.',
-            wrong: ['The first stanza has four lines.', 'The grandfather carries a bucket.', 'There are pipi in the poem.'],
-            explain: 'It makes an arguable point that supports the thesis. The others are facts with no argument.' })),
-          rng => C(rng, { prompt: 'Which connective best opens a paragraph that gives a <strong>different side</strong> of the same idea?',
+            right: 'In the first stanza, the grandfather’s knowledge comes from a lifetime of watching the sea.',
+            wrong: ['The first stanza has four lines.', 'The grandfather carries a bucket.', 'In the first stanza, the poet presents the grandfather as a lonely man who would rather be left alone on the shore.'],
+            explain: 'It makes an arguable point that supports the thesis. The “lonely man” sentence sounds like analysis, but the poem never suggests he wants to be alone, and it says nothing about passing knowledge on. The others are facts with no argument.' })),
+          rng => C(rng, { prompt: 'Which connective best opens a paragraph that <strong>contrasts</strong> with the one before?',
             right: 'In contrast,', wrong: ['Furthermore,', 'In addition,', 'Similarly,'],
             explain: '“In contrast” signals a difference. The others add a similar point.' }),
-          rng => C(rng, { prompt: 'Where does the topic sentence usually go?',
-            right: 'At the start of the body paragraph', wrong: ['At the end of the essay', 'In the middle of the quotation', 'Only in the introduction'],
-            explain: 'Opening with the point tells the reader what the paragraph will prove.' })
+          rng => C(rng, { prompt: 'A student’s body paragraph opens with the quotation “counting nothing at all” and ends: “This shows that Losa has grown up.” What should they change?',
+            right: 'Open with the point as a topic sentence, then give the quotation', wrong: ['Move the quotation to the very end of the paragraph, after the comment','Add a second quotation before the first one', 'Start the paragraph with a question to the reader'],
+            explain: 'Opening with the point tells the reader what the paragraph will prove. Moving or adding quotations still leaves the paragraph without a clear point, and a question is not a claim.' })
         ]
       },
 
@@ -3445,10 +3871,10 @@
         name: 'The best quotation', learn: 'quote',
         items: [
           rng => onText(BIKE, C(rng, { prompt: 'Point: <em>Losa wants the bike very much.</em> Which quotation is the best evidence?',
-            right: '“Every afternoon for a month, Losa stopped outside Henderson’s Cycles”', wrong: ['“The bike cost two hundred and ten.”', '“He did not say much.”', '“That night Losa heard Mum crying quietly”'],
+            right: '“Every afternoon for a month”', wrong: ['“The bike cost two hundred and ten.”', '“He did not say much.”', '“That night Losa heard Mum crying quietly”'],
             explain: 'Stopping every afternoon for a month shows how strongly she longs for it. The others are not about her wanting the bike.' })),
           rng => onText(BIKE, C(rng, { prompt: 'Point: <em>Sione shows his love through actions, not words.</em> Which quotation is the best evidence?',
-            right: '“He did not say much. He never did. He put an envelope on the kitchen table”', wrong: ['“smelling of apples and cold air”', '“The red bike was still there, shining.”', '“forty-three dollars and twenty cents”'],
+            right: '“He did not say much. He never did. He put an envelope on the kitchen table”', wrong: ['“came home from his first week at the packhouse, smelling of apples and cold air”', '“The red bike was still there, shining.”', '“forty-three dollars and twenty cents”'],
             explain: 'It sets his silence against his action, which is exactly the point. The apple detail shows hard work, not how he expresses love.' })),
           rng => onText(BIKE, C(rng, { prompt: 'Point: <em>Losa has let the wish go by the end.</em> Which quotation is the best evidence?',
             right: '“counting nothing at all”', wrong: ['“a bell that, she imagined, would sound like a small church”', '“beside the bills that Mum kept under the sugar tin”', '“his first week at the packhouse”'],
@@ -3457,7 +3883,7 @@
             right: '“the bills that Mum kept under the sugar tin”', wrong: ['“a bell that, she imagined, would sound like a small church”', '“She looked at it for one second”', '“It was not the bad kind of crying.”'],
             explain: 'Bills tucked away under the sugar tin hint at money worries the family keeps out of sight.' })),
           rng => onText(TIDE, C(rng, { prompt: 'Point: <em>The grandfather has deep knowledge of the natural world.</em> Which quotation is the best evidence?',
-            right: '“which stars mean wind, which clouds mean rain”', wrong: ['“his bucket swinging”', '“I follow, stepping in his prints”', '“The sea comes back.”'],
+            right: '“which stars mean wind, which clouds mean rain”', wrong: ['“My grandfather walks the low-tide line, his bucket swinging”', '“I follow, stepping in his prints”', '“The sea comes back.”'],
             explain: 'It shows him reading the sky to predict the weather, and the repeated “which” builds up how much he knows.' })),
           rng => onText(TIDE, C(rng, { prompt: 'Point: <em>The speaker is not yet ready to take the grandfather’s place.</em> Which quotation is the best evidence?',
             right: '“my feet too small to fill them yet”', wrong: ['“slow as breath”', '“He knows which rocks the pipi hide beneath”', '“My grandfather walks the low-tide line”'],
@@ -3471,21 +3897,25 @@
         items: [
           rng => C(rng, { prompt: 'Which sentence embeds the quotation correctly?',
             right: 'Sione comes home “smelling of apples and cold air”, a detail that shows how hard he has worked.',
-            wrong: ['Sione comes home smelling of apples and cold air, a detail that shows how hard he has worked.', '“Smelling of apples and cold air.” Sione has worked hard.', 'Sione comes home. “Smelling of apples and cold air”. A detail that shows hard work.'],
+            wrong: ['Sione comes home smelling of apples and cold air, a detail that clearly shows how hard he has worked.', '“Smelling of apples and cold air.” Sione has worked hard.', 'Sione comes home. “Smelling of apples and cold air”. A detail that shows hard work.'],
             explain: 'The writer’s exact words are in quotation marks, and the sentence reads smoothly around them. Without marks, the words look like your own; the others drop the quotation in as a fragment.' }),
           rng => C(rng, { prompt: 'Which sentence embeds the quotation correctly?',
-            right: 'The grandfather moves “slow as breath”, which suggests he is calm and completely at home on the shore.',
-            wrong: ['The grandfather moves. “Slow as breath.” He is calm.', 'The grandfather moves slow as breath which suggests he is calm.', '“slow as breath” the grandfather is calm.'],
+            right: 'The grandfather moves “slow as breath”, which suggests he is calm on the shore.',
+            wrong: ['The grandfather moves. “Slow as breath.” He is calm.', 'The grandfather moves slow as breath, which suggests he is calm and at home on the shore.', '“slow as breath” the grandfather is calm.'],
             explain: 'Quotation marks show the poet’s words, and the sentence around them is complete and smooth.' }),
           rng => C(rng, { prompt: 'Which is the best way to quote from “The Bike”?',
             right: 'Losa walks past “without stopping”, which shows her decision is firm.',
             wrong: ['Losa walks past without stopping, which shows her decision is firm.', 'On Monday, Losa walked past Henderson’s without stopping. The red bike was still there, shining. This shows her decision.', 'Losa walks past “without stopping, which shows her decision is firm.”'],
-            explain: 'A short, exact quotation in quotation marks. The second copies whole sentences without marks, and the third puts the student’s own words inside the quotation marks.' }),
+            explain: 'A short, exact quotation in quotation marks. Without the marks, the story’s words look like the student’s own; copying whole sentences of the story, unmarked, retells it instead of picking out a phrase; and closing the marks after “firm” puts the student’s own words inside the quotation.' }),
+          rng => onText(BIKE, C(rng, { learn: 'quote', prompt: 'Which sentence <strong>misrepresents</strong> the story, even though the quoted words are exact?',
+            right: 'On Monday, Losa “stopped outside Henderson’s Cycles” one last time.',
+            wrong: ['Every afternoon for a month, Losa “stopped outside Henderson’s Cycles”.', 'On Monday, Losa walks past Henderson’s “without stopping”.', 'Sione comes home from the packhouse “smelling of apples and cold air”.'],
+            explain: 'The words “stopped outside Henderson’s Cycles” come from the first paragraph, about the month of longing. On Monday she walks past “without stopping”. A quotation must be used where it belongs, or it twists the text.' })),
           rng => C(rng, { prompt: 'Why is a short quotation often better than a long one?',
             right: 'It keeps the focus on the key words you are going to analyse.', wrong: ['Long quotations are not allowed.', 'Short quotations do not need quotation marks.', 'It makes the essay shorter, which always earns more marks.'],
             explain: 'If you quote a whole paragraph, the reader cannot tell which words matter. A precise phrase shows exactly what you are analysing.' }),
           rng => C(rng, { prompt: 'What is wrong with this? <em>The poem uses a simile. “His bucket swinging, slow as breath.” This is effective.</em>',
-            right: 'The quotation is dropped in on its own, and the comment does not explain the effect.', wrong: ['Similes should never be quoted.', 'The quotation is too short.', 'It should be written in the past tense.'],
+            right: 'The quotation stands alone, and “effective” explains nothing.', wrong: ['Similes should never be quoted.', 'The quotation is too short to show that it is really a simile.', 'It should be written in the past tense.'],
             explain: 'Build the quotation into a sentence, then explain how it works: “The simile ‘slow as breath’ suggests the grandfather’s calm, unhurried rhythm.”' })
         ]
       },
@@ -3495,28 +3925,28 @@
         name: 'Explaining the evidence', learn: 'analyse',
         items: [
           rng => onText(BIKE, C(rng, { prompt: 'Evidence: <em>“It was not the bad kind of crying.”</em> Which explanation is the strongest?',
-            right: 'By telling us what the crying is not, the writer hints that Mum is moved by Sione’s gift rather than upset, leaving the reader to sense her relief and gratitude.',
-            wrong: ['This shows that Mum is crying.', 'This is a quotation from the story.', 'Mum is sad because the family has no money.'],
-            explain: 'The strongest explanation zooms in on how the words work and what they suggest. The last option misreads the line: it says the crying is not the bad kind.' })),
+            right: 'By saying what the crying is not, the writer hints that Mum is moved by Sione’s gift, not upset.',
+            wrong: ['This shows that Mum is crying.', 'The words “not the bad kind” show that Mum is relieved because Losa has stopped asking for the bike.', 'Mum is sad because the family has no money.'],
+            explain: 'The strongest explanation zooms in on how the words work and what they suggest. “Mum is sad because the family has no money” misreads the line, which says the crying is not the bad kind. The relief comes after Sione’s envelope; Losa never asks for the bike. “This shows that Mum is crying” only restates.' })),
           rng => onText(BIKE, C(rng, { prompt: 'Evidence: <em>“a bell that, she imagined, would sound like a small church”</em>. Which explanation is the strongest?',
-            right: 'The simile links the bike to something special and almost sacred, showing how precious the bike has become in Losa’s imagination.',
-            wrong: ['This is a simile because it uses “like”.', 'The bike has a bell.', 'Churches have bells, and so does the bike.'],
-            explain: 'Naming the simile is not enough. The strongest answer says what the comparison suggests about Losa’s feelings.' })),
+            right: 'The simile links the bike to something almost sacred, showing how precious it is to Losa.',
+            wrong: ['This is a simile because it uses “like”.', 'The simile links the bike to a church, which shows that Losa’s family is very religious.', 'Churches have bells, and so does the bike.'],
+            explain: 'Naming the simile is not enough, and the comparison is about the bike, not the family’s beliefs. The strongest answer says what the comparison suggests about Losa’s feelings.' })),
           rng => onText(BIKE, C(rng, { prompt: 'Evidence: <em>“counting nothing at all”</em>. Which explanation is the strongest?',
-            right: 'The phrase echoes Losa counting her savings earlier; now she counts “nothing”, which suggests she has stopped measuring what she wants and let the wish go.',
-            wrong: ['Losa is not counting anything.', 'This shows Losa cannot count.', 'This is a good ending because it is short.'],
-            explain: 'Strong analysis notices how a detail connects to another part of the text, and what that connection means.' })),
+            right: 'It echoes her counting her savings; counting “nothing” suggests she has let the wish go.',
+            wrong: ['Losa is not counting anything.', 'The phrase shows that Losa has spent all her savings and now has nothing left to count.', 'This is a good ending because it is short.'],
+            explain: 'Strong analysis notices how a detail connects to another part of the text, and what that connection means. Nothing in the story says she spent her savings; she has stopped counting because she has let the wish go.' })),
           rng => onText(TIDE, C(rng, { prompt: 'Evidence: <em>“It takes his footprints. Leaves me mine.”</em> Which explanation is the strongest?',
-            right: 'The sea erases the grandfather’s footprints but leaves the speaker’s, suggesting that time moves on and the speaker must now make their own way.',
-            wrong: ['The sea washes away footprints on a beach.', 'These are two short sentences.', 'The speaker is sad that the sea is coming in.'],
-            explain: 'The literal event (footprints washed away) carries a bigger meaning about generations and growing up. Saying what happens is not analysis.' })),
+            right: 'The sea erases his prints but leaves the speaker’s: now the speaker must make their own way.',
+            wrong: ['The sea washes away footprints on a beach.', 'These are two short sentences.', 'The sea erases the grandfather’s footprints, suggesting that the speaker wants to forget him.'],
+            explain: 'The literal event (footprints washed away) carries a bigger meaning about generations and growing up. Saying what happens is not analysis, and the speaker follows him “stepping in his prints”, which is the opposite of wanting to forget.' })),
           rng => onText(TIDE, C(rng, { prompt: 'Evidence: <em>“The sea comes back. It always does.”</em> Which explanation is the strongest?',
-            right: 'The short, certain sentences present the tide as unstoppable, like time itself, which nobody can hold back.',
-            wrong: ['The tide comes in twice a day.', 'There is a full stop in the middle of the line.', 'The poet likes the sea.'],
-            explain: 'The strongest answer connects the form (short, certain sentences) to the meaning (time cannot be stopped).' })),
+            right: 'The short, certain sentences make the tide unstoppable, like time itself.',
+            wrong: ['The tide comes in twice a day.', 'There is a full stop in the middle of the line.', 'The short sentences suggest the speaker is bored of waiting for the tide.'],
+            explain: 'The strongest answer connects the form (short, certain sentences) to the meaning (time cannot be stopped). Nothing in the poem suggests boredom; the speaker is calm and watchful.' })),
           rng => C(rng, { prompt: 'A student writes: <em>“This quotation shows that Losa is mature.”</em> What would make the explanation stronger?',
-            right: 'Saying how particular words in the quotation show her maturity, and linking it to the thesis', wrong: ['Adding a second quotation straight after it', 'Retelling what happens next', 'Writing it in capital letters'],
-            explain: 'A quotation only “shows” something once you explain how. Zoom in on the words.' })
+            right: 'Saying how particular words show her maturity, and linking it to the thesis', wrong: ['Adding a second quotation straight after it, so there is more evidence', 'Retelling what happens next', 'Naming the technique used in the quotation, such as a symbol'],
+            explain: 'A quotation only “shows” something once you explain how. More evidence or a technique’s name still leaves the “how” unexplained: zoom in on the words.' })
         ]
       },
 
@@ -3535,19 +3965,19 @@
             'She walks past the shop “counting nothing at all”.',
             'This echoes her counting her savings earlier, so “nothing” shows she has let the wish go.',
             'Her quiet change shows that growing up can mean putting others first.'],
-            'Point, evidence, explanation, link.'),
+            'Point first: the final image shows change. “This echoes” must follow the quotation it refers to, and the link back to growing up comes last.'),
           rng => Sci.order(rng, 'Put this body paragraph in order.', [
             'The poet presents the grandfather as someone deeply connected to the shore.',
             'He knows “which stars mean wind, which clouds mean rain”.',
             'The repeated “which” builds a list of hard-won knowledge, as if he can read the sky like a book.',
             'This knowledge is what the speaker hopes to inherit, which is the heart of the poem.'],
-            'Point, evidence, explanation, link.'),
+            'Point first: the grandfather is connected to the shore. “The repeated ‘which’” can only come after the quotation that contains it, and “This knowledge” links back to the poem’s message last.'),
           rng => Sci.order(rng, 'Put this essay outline in order.', [
             'Introduction: the text, the writer, and the thesis',
             'Body paragraph 1: the first idea that supports the thesis',
             'Body paragraph 2: a further idea, opened with a connective',
             'Conclusion: the thesis restated and a final insight'],
-            'Introduction with thesis, then body paragraphs, then a conclusion.')
+            'The thesis must come first, in the introduction, because everything after it proves it. “A further idea” must follow the first body paragraph, and the conclusion restates the thesis at the end.')
         ]
       },
 
@@ -3572,21 +4002,21 @@
         name: 'The conclusion', learn: 'conclusion',
         items: [
           rng => onText(BIKE, C(rng, { prompt: 'Which is the strongest conclusion for an essay arguing that “The Bike” shows growing up can mean putting your family first?',
-            right: 'Through the symbol of the red bike and Sione’s silent gift, the writer shows that growing up is less about getting what we want than about seeing what others need.',
-            wrong: ['In conclusion, that is my essay about “The Bike”.', 'In conclusion, Losa wants a bike, Sione gives Mum an envelope, and Losa walks past the shop.', 'Another important point is that the shop is called Henderson’s Cycles.'],
-            explain: 'It restates the thesis in fresh words, gathers the main points, and ends with an insight. The others announce, retell, or add a new point.' })),
+            right: 'Through the red bike and Sione’s silent gift, the writer shows that growing up means seeing what others need.',
+            wrong: ['Through the red bike and Sione’s envelope, the writer shows that money is what really holds a family together.', 'In conclusion, Losa wants a bike, Sione gives Mum an envelope, and Losa walks past the shop.', 'Another important point is that the shop is called Henderson’s Cycles.'],
+            explain: 'It restates the thesis in fresh words, gathers the main points, and ends with an insight. The “money holds a family together” ending sounds like a conclusion but changes the argument: the essay was about putting family first, not about money. The others retell, or add a new point.' })),
           rng => C(rng, { prompt: 'Which of these should a conclusion <strong>not</strong> do?',
             right: 'Bring in a new quotation for a new point', wrong: ['Restate the thesis in fresh words', 'Sum up the main points', 'Leave the reader with a final insight'],
             explain: 'New evidence belongs in a body paragraph. The conclusion pulls together what you have already shown.' }),
           rng => C(rng, { prompt: 'Why should a conclusion restate the thesis in <strong>fresh words</strong> rather than copy it?',
-            right: 'Copying it word for word sounds repetitive; rephrasing shows how the essay has developed the idea.', wrong: ['Copying the thesis is not allowed in any essay.', 'The conclusion should argue the opposite.', 'Fresh words make the essay longer.'],
+            right: 'Copying sounds repetitive; rephrasing shows how the essay has developed the idea.', wrong: ['Copying the thesis is not allowed in any essay.', 'The conclusion should argue the opposite, to show both sides.', 'Fresh words make the conclusion longer, which shows more effort.'],
             explain: 'By the end, you have proved the thesis, so you can state it with more depth.' }),
           rng => onText(TIDE, C(rng, { prompt: 'Which is the strongest final sentence for an essay on “Low Tide”?',
-            right: 'In the end, the poem suggests that we honour those before us not by standing in their footprints, but by learning to make our own.',
-            wrong: ['That is why I liked the poem.', 'The poem has two stanzas and eight lines.', 'In conclusion, the poem is about a beach.'],
-            explain: 'A strong ending leaves an insight about the text and what it says about life.' })),
+            right: 'In the end, the poem suggests we honour those before us by making our own footprints.',
+            wrong: ['That is why I liked the poem.', 'In the end, the poem suggests that the speaker will never be as wise as the grandfather.', 'In conclusion, the poem is about a beach.'],
+            explain: 'A strong ending leaves an insight about the text and what it says about life. “Never be as wise” sounds insightful, but the poem says the speaker’s feet are too small “yet”, and the sea leaves the speaker’s own footprints.' })),
           rng => C(rng, { prompt: 'A student’s conclusion begins: <em>“In conclusion, the poem is about a grandfather.”</em> What is the problem?',
-            right: 'It summarises the subject instead of restating the argument.', wrong: ['It uses the word “conclusion”.', 'It mentions the grandfather.', 'It is in the present tense.'],
+            right: 'It summarises the subject instead of restating the argument.', wrong: ['It uses the words “In conclusion”, which are banned in essays.', 'It mentions the grandfather.', 'It is in the present tense.'],
             explain: 'The conclusion should return to the thesis: what the poem shows, and how.' })
         ]
       },
@@ -3598,13 +4028,32 @@
           rng => TF(rng, { statement: 'The thesis statement usually comes at the end of the introduction.', answer: true, learn: 'thesis', explain: 'The introduction leads up to it, and the body paragraphs then prove it.' }),
           rng => TF(rng, { statement: 'A good literary essay retells the plot in detail.', answer: false, learn: 'style', explain: 'Assume the reader knows the text. Analyse it instead.' }),
           rng => TF(rng, { statement: 'Each body paragraph should develop one main idea that supports the thesis.', answer: true, learn: 'shape', explain: 'One idea per paragraph keeps the argument clear.' }),
-          rng => TF(rng, { statement: 'Literary essays are usually written in the present tense when describing what happens in a text.', answer: true, learn: 'style', explain: '“Losa walks past the shop”, not “walked”.' }),
           rng => TF(rng, { statement: 'Naming a technique, such as “this is a simile”, is enough analysis.', answer: false, learn: 'analyse', explain: 'You must explain what the technique suggests and how it affects the reader.' }),
           rng => TF(rng, { statement: 'A quotation should be in quotation marks and built into your own sentence.', answer: true, learn: 'embed', explain: 'That is called embedding the quotation.' }),
           rng => TF(rng, { statement: 'A conclusion is a good place to introduce a brand-new piece of evidence.', answer: false, learn: 'conclusion', explain: 'New evidence belongs in a body paragraph.' }),
           rng => TF(rng, { statement: 'A thesis should be something a reader could disagree with.', answer: true, learn: 'thesis', explain: 'If nobody could disagree, there is nothing to argue.' }),
           rng => TF(rng, { statement: 'In a literary essay, you should refer to the author by their first name.', answer: false, learn: 'style', explain: 'Use their surname, or “the writer”.' }),
           rng => TF(rng, { statement: 'Asking why a writer made a particular choice can help you analyse a text.', answer: true, learn: 'purpose', explain: 'Every detail in a well-crafted text is a choice with a purpose.' })
+        ]
+      },
+
+      // 11 · Type it: the present tense, and the names of the parts.
+      {
+        name: 'Type it', learn: 'style',
+        items: [
+          ...[['This image <u>showed</u> that the speaker wanted to be like him.', 'showed', 'shows'],
+              ['On Monday, Losa <u>walked</u> past Henderson’s without stopping.', 'walked', 'walks'],
+              ['Sione <u>put</u> an envelope on the kitchen table.', 'put', 'puts'],
+              ['The poet <u>described</u> the grandfather as “slow as breath”.', 'described', 'describes']
+          ].map(([s, was, now]) => rng => Sci.word(rng, { prompt: `Literary essays use the present tense for what happens in a text. Rewrite the underlined verb in the present tense.<br><em>${s}</em>`,
+            answer: now, placeholder: 'type the verb', learn: 'style',
+            explain: `“${now}”, not “${was}”. The events of a text happen again each time someone reads it, so an essay describes them in the present tense.` })),
+          rng => Sci.recall(rng, { prompt: 'What do we call the one- or two-sentence argument, at the end of the introduction, that the whole essay sets out to prove?',
+            answer: ['thesis', 'thesis statement', 'a thesis'], learn: 'thesis',
+            explain: 'The thesis: an arguable claim about what the text shows and how the writer shows it.' }),
+          rng => Sci.recall(rng, { prompt: 'Building a short quotation into your own sentence, so that it still reads smoothly, is called ▢ the quotation. Type the missing word.',
+            answer: ['embedding', 'embed'], learn: 'embed',
+            explain: 'Embedding: the writer’s exact words sit in quotation marks inside your own sentence.' })
         ]
       }
     ]
@@ -3709,41 +4158,41 @@
       { name: 'The strongest evidence', learn: 'specific',
         items: [
           ['Gymnastics builds strength.', 'After six months of training, I could do ten chin-ups instead of two.',
-           ['Gymnastics is really, really good for you.', 'Lots of people do gymnastics.', 'Gymnastics is my favourite sport.'],
-           'It shows a specific, measurable change. The others repeat the opinion, give a fact about popularity that says nothing about strength, or state a preference.'],
-          ['The library should open before school.', 'Twenty students already wait outside the library doors every morning before 8.30.',
-           ['Libraries are important places.', 'I think the library should definitely open earlier.', 'The library has more than 5,000 books.'],
-           'It shows that students would use it. The others are vague, repeat the claim more strongly, or give a fact that does not bear on opening times.'],
-          ['Our class should go to camp this year.', 'Last year’s class said camp was where they made friends outside their usual group, and 25 of 27 wanted to go again.',
-           ['Camp is awesome.', 'Camps usually have bunk beds.', 'We really, really want to go to camp.'],
-           'It gives a specific benefit and a number. The others are an opinion, an irrelevant fact and the claim said louder.'],
-          ['Young players should try more than one sport.', 'Our netball coach noticed that players who also did athletics were quicker to the ball.',
-           ['Sport is good for you.', 'There are hundreds of sports in the world.', 'I play three sports and I love all of them.'],
-           'It is an observation from someone who watches players closely, and it links a second sport to a real improvement. Loving your sports is a feeling, not proof.'],
-          ['Phones should stay in bags during class.', 'In the week our class kept phones in bags, our teacher counted half as many interruptions.',
-           ['Phones are distracting, and that is a fact.', 'Most phones have cameras.', 'I find phones annoying.'],
-           'It measures what changed. Calling something a fact does not make it evidence.'],
+           ['Gymnastics is really, really good for you.', 'Competition gymnasts train on a balance beam only ten centimetres wide.', 'Gymnastics is my favourite sport.'],
+           'It shows a specific, measurable change in strength. The beam’s width is specific too, but it says nothing about strength. The others repeat the opinion or state a preference.'],
+          ['The library should open before school.', 'Twenty students already wait outside the library every morning before 8.30.',
+           ['Libraries are important places.', 'I think the library should definitely open earlier, because it really matters.', 'The library has more than 5,000 books.'],
+           'It shows that students would use it. The number of books is specific, but it does not bear on opening times; the others are vague or repeat the claim more strongly.'],
+          ['Our class should go to camp this year.', 'Last year, 25 of 27 students said camp was where they made new friends.',
+           ['Camp is awesome.', 'Last year’s camp was four hours away by bus, beside a lake in the hills.', 'We really, really want to go to camp.'],
+           'It gives a specific benefit and a number. The bus trip and the lake are specific, but they give no reason to go. The others are an opinion and the claim said louder.'],
+          ['Young players should try more than one sport.', 'Our netball coach says players who also do athletics reach the ball faster.',
+           ['Sport is good for you.', 'A netball court is 30.5 metres long and 15.25 metres wide.', 'I play three sports and I love all of them.'],
+           'It is an observation from someone who watches players closely, and it links a second sport to a real improvement. The court’s size is exact but irrelevant, and loving your sports is a feeling, not proof.'],
+          ['Phones should stay in bags during class.', 'With phones in bags for a week, our teacher counted half as many interruptions.',
+           ['Phones are very distracting in class, and that is simply a fact everyone knows.', 'Our class of 28 students owns 26 phones between them, most of them smartphones.', 'I find phones annoying.'],
+           'It measures what changed when phones were put away. Counting the phones is specific, but it does not show they disrupt learning, and calling something a fact does not make it evidence.'],
           ['Swimming lessons should be part of every school year.', 'In a check last term, 9 of our 28 Year 7 students could not swim 25 metres.',
-           ['Swimming is fun in summer.', 'Everyone should learn to swim because it matters.', 'Our local pool has a hydroslide.'],
-           'It shows the need with a number. The others are a feeling, the claim repeated and an irrelevant fact.']
+           ['Swimming is fun in summer.', 'Everyone should learn to swim, because swimming really matters in New Zealand.', 'Our local pool is 25 metres long and has six lanes.'],
+           'It shows the need with a number. The pool’s size is specific but irrelevant; the others are a feeling and the claim repeated.']
         ].map(([claim, right, wrong, why]) => rng => C(rng, { prompt: `Which sentence is the best evidence for this claim? <em>${claim}</em>`, right, wrong, explain: why })) },
 
       { name: 'Vague or specific?', learn: 'specific',
         items: [
           ['gymnastics teaches you to keep going', 'I fell off the beam more than fifty times before I landed my first cartwheel on it.',
-           ['Gymnastics teaches you lots of life lessons.', 'You learn things in gymnastics that help you in life.', 'Gymnastics teaches you stuff like never giving up and that.']],
+           ['Our club has more than 120 members, and the beam is only ten centimetres wide at the top.', 'You learn things in gymnastics that help you in life.', 'Gymnastics teaches you stuff like never giving up and that.']],
           ['the playground is unsafe', 'Two students sprained their ankles last month on the cracked asphalt beside the bike shed.',
-           ['The playground has some problems.', 'The playground is really not safe at all.', 'Some things about the playground could be better.']],
-          ['the club makes new members welcome', 'On my first night, an older gymnast showed me where to put my bag and partnered me for the warm-up.',
-           ['The club is a friendly place to be.', 'Everyone at the club is really nice.', 'The club has a great community.']],
-          ['canteen food costs too much', 'A sandwich at the canteen costs $7.50, but the same sandwich costs $4 at the dairy across the road.',
-           ['Canteen food costs a lot.', 'The canteen is way too expensive.', 'Prices at the canteen are quite high, honestly.']],
-          ['reading helps your writing', 'After reading twelve novels last term, I started writing dialogue the way real authors do.',
-           ['Reading is good for your writing.', 'Reading helps with lots of things.', 'People who read a lot are better at writing.']],
+           ['The playground has some problems.', 'The playground is really not safe at all.', 'The playground was built in 1998 and covers about half a hectare between the hall and the field.']],
+          ['the club makes new members welcome', 'On my first night, an older gymnast showed me where to put my bag and warmed up with me.',
+           ['The club is a friendly place to be.', 'Everyone at the club is really nice.', 'The club was founded in 1985 and now has more than two hundred members in four age groups.']],
+          ['canteen food costs too much', 'A canteen sandwich costs $7.50; the same sandwich is $4 at the dairy.',
+           ['Canteen food costs a lot.', 'The canteen is way too expensive.', 'The canteen sells 120 sandwiches every lunchtime, most of them before 12.45.']],
+          ['reading helps your writing', 'After twelve novels last term, I started writing dialogue the way real authors do.',
+           ['Reading is good for your writing.', 'Our school library lends about 300 books a week, mostly novels and graphic novels.', 'People who read a lot are better at writing.']],
           ['the bus is unreliable', 'This term, the 7.45 bus has been more than ten minutes late on eight mornings.',
-           ['The bus is always late.', 'The bus is unreliable.', 'The bus has a lot of problems with time.']]
+           ['The bus is always late.', 'The bus is unreliable.', 'The 7.45 bus carries about forty students and stops at nine places on the way.']]
         ].map(([point, right, wrong]) => rng => C(rng, { prompt: `A writer wants to show that <strong>${point}</strong>. Which sentence proves it best?`, right, wrong,
-          explain: 'Specific details (numbers, names, real moments) give the reader something to believe. The vague versions only say the point again.' })) },
+          explain: `Specific details (numbers, names, real moments) give the reader something to believe, but they must prove this point. “${wrong.find(w => /\d/.test(w))}” is specific, yet it says nothing about whether ${point}. The vague versions only say the point again.` })) },
 
       { name: 'What kind of evidence?', learn: 'kinds',
         items: [Sci.gen(rng => {
@@ -3751,7 +4200,7 @@
             ['A fact or number', ['Our pool is open 70 hours a week, but students can use it for only 3 of them.', 'Nine out of ten families in our survey said sport fees had gone up this year.']],
             ['An expert’s view', ['Our school nurse says most playground injuries happen on the hard courts.', 'A physiotherapist told our class that stretching after sport reduces soreness.']],
             ['A personal experience', ['When I started gymnastics, I could not touch my toes; now I can do the splits.', 'On my first club night I was nervous, until the coach learned my name.']],
-            ['An example', ['For example, the school down the road turned its old tennis court into a garden.', 'Take the Year 8 market day, where students ran stalls and kept a budget.']]
+            ['An example', ['The school down the road turned its old tennis court into a garden.', 'Take the Year 8 market day, where students ran stalls and kept a budget.']]
           ];
           return Sci.match(rng, 'Match each piece of evidence to its kind.', pool.map(([kind, lines]) => [rng.pick(lines), kind]),
             'Facts and numbers can be checked; an expert knows the field; personal experience is your own story; an example is one particular case that stands for the point.');
@@ -3816,20 +4265,20 @@
         items: [
           ['You are persuading <strong>parents</strong> to enrol their child in a gymnastics club.',
            'Your child will be coached in small groups, on safe equipment, by qualified coaches.',
-           ['Gymnastics is so fun, you have to try it, bro.', 'Parents never understand how cool gymnastics is.', 'Gymnastics has the best flips of any sport.'],
-           'Parents care about safety and good teaching, and the sentence speaks to both in a respectful tone.'],
+           ['Gymnastics is so fun, you have to try it, bro.', 'Parents never understand how cool gymnastics is.', 'Gymnastics is an Olympic sport with a long and proud history in countries around the world.'],
+           'Parents care about safety and good teaching, and the sentence speaks to both in a respectful tone. The Olympic history is polite, but it does not touch what a parent worries about.'],
           ['You are persuading your <strong>principal</strong> to open the pool at lunchtime.',
            'Opening the pool at lunch would need one supervising teacher, and two have already volunteered.',
-           ['The pool is sitting there doing nothing, which is honestly ridiculous.', 'Everyone wants the pool open, so just open it.', 'Swimming at lunch would be epic.'],
-           'A principal’s first question is who would supervise. The sentence answers it, politely.'],
+           ['The pool is sitting there doing nothing, which is honestly ridiculous.', 'Everyone wants the pool open, so just open it.', 'Swimming is an excellent form of exercise that students of all ages and abilities enjoy all year.'],
+           'A principal’s first question is who would supervise. The sentence answers it, politely. Praising swimming as exercise is polite too, but it leaves the supervision question unanswered.'],
           ['You are persuading <strong>classmates</strong> to join the kapa haka group.',
            'Practice is on Thursdays at lunch, and you will learn your first waiata in week one.',
-           ['Group performance is associated with improved wellbeing in adolescents.', 'Parents, please support your children to join.', 'The board of trustees values cultural participation.'],
+           ['Group cultural performance is strongly associated with improved wellbeing in adolescents.', 'Parents, please support your children to join.', 'The board of trustees values cultural participation.'],
            'Classmates want to know when it is and what they will do. The others are written for researchers, parents or the board.'],
           ['You are persuading the <strong>town council</strong> to build a skate park.',
            'A skate park would give young people a safe place to skate, away from the supermarket car park.',
-           ['Skating is sick and everyone knows it.', 'If you don’t build it, you’re just old and boring.', 'I want somewhere to do kickflips.'],
-           'A council cares about safety and the whole town, and expects a respectful tone.'],
+           ['Skating is sick and everyone knows it.', 'If you don’t build it, you’re just old and boring.', 'Skateboarding has become very popular with young people in towns and cities right across the world today.'],
+           'A council cares about safety and the whole town, and expects a respectful tone. Skating’s worldwide popularity is polite, but it gives the council no local reason to act.'],
           ['You are persuading <strong>Year 4 students</strong> to join a lunchtime reading club.',
            'Every week we read a funny book together, and there are snacks!',
            ['Literacy outcomes improve markedly with regular sustained reading.', 'Teachers should ensure that students attend.', 'Reading clubs are associated with achievement gains.'],
@@ -3849,13 +4298,18 @@
 
       { name: 'Extension: claim only what you can prove', learn: 'overclaim', challenge: 'also',
         items: [
-          ['Gymnastics builds strength in the arms, legs and core.', ['Gymnastics gives you everything you could ever need.', 'Gymnastics is the best sport in the entire world.', 'Every child who does gymnastics becomes a champion.']],
-          ['Most students in our survey wanted a longer lunch.', ['Every single student wants a longer lunch.', 'A longer lunch would solve all of the school’s problems.', 'Nobody has ever liked short lunches.']],
-          ['Regular swimming can improve your fitness.', ['Swimming will keep you healthy forever.', 'Swimming is always better than any other exercise.', 'Everyone who swims is fit.']],
-          ['Many players find that a second sport improves their balance.', ['Playing two sports guarantees you will turn professional.', 'Nobody who plays only one sport ever improves.', 'A second sport fixes every weakness.']],
-          ['Learning an instrument can help you concentrate.', ['Learning an instrument makes you a genius.', 'Musicians never lose concentration.', 'Every musician gets top marks at school.']]
-        ].map(([right, wrong]) => rng => C(rng, { tag: EXT, prompt: 'Which claim could a writer actually back up?', right, wrong,
-          explain: 'Words such as always, never, every, everything and nobody make a claim impossible to prove. Can, many and most make claims you can support, and a careful claim makes you more believable.' })) },
+          ['Gymnastics can build strength in the arms, legs and core.', ['Gymnastics gives you everything you could ever need.', 'Gymnastics is the best sport in the entire world.', 'Every child who does gymnastics becomes a champion.'],
+           '“Can build strength” is a claim a coach or a training record could back up. “Everything”, “the best in the entire world” and “every child … becomes a champion” fall to a single exception.'],
+          ['Most students in our survey wanted a longer lunch.', ['Every single student wants a longer lunch.', 'A longer lunch would solve all of the school’s problems.', 'Nobody has ever liked short lunches.'],
+           '“Most students in our survey” can be checked against the survey itself. “Every single”, “all of the school’s problems” and “nobody has ever” are each broken by one counter-example.'],
+          ['Regular swimming can improve your fitness.', ['Swimming will keep you healthy forever.', 'Swimming is always better than any other exercise.', 'Everyone who swims is fit.'],
+           '“Can improve” allows for exceptions, so the evidence only has to show that it often does. “Forever”, “always” and “everyone” cannot be proved.'],
+          ['Many players find that a second sport improves their balance.', ['Playing two sports guarantees you will turn professional.', 'Nobody who plays only one sport ever improves.', 'A second sport fixes every weakness.'],
+           '“Many players find” can be backed up by asking players or coaches. “Guarantees”, “nobody … ever” and “every weakness” promise more than any evidence could show.'],
+          ['Learning an instrument can help you concentrate.', ['Learning an instrument makes you a genius.', 'Musicians never lose concentration.', 'Every musician gets top marks at school.'],
+           '“Can help you concentrate” is modest enough to support with evidence. “Makes you a genius”, “never” and “every musician” are broken by a single example.']
+        ].map(([right, wrong, why]) => rng => C(rng, { tag: EXT, prompt: 'Which claim could a writer actually back up?', right, wrong,
+          explain: why + ' Words such as can, many and most make claims you can support, and a careful claim makes you more believable.' })) },
 
       { name: 'Write it: prove one reason', learn: 'pee',
         items: [
@@ -3866,18 +4320,18 @@
                     'Write four sentences: the point, the evidence, how the evidence proves the point, and a link back to the parent’s decision.'],
             checklist: ['My first sentence states one clear reason.', 'I give <strong>specific</strong> evidence: a number, an example, an expert or my own experience.',
                         'I explain <em>how</em> the evidence proves the point.', 'My last sentence links back to the parent’s decision.',
-                        'Every sentence ends with a full stop, not a comma.'],
+                        'Every sentence ends with end punctuation, not a comma.'],
             model: '<p>Gymnastics teaches children to keep trying when something is hard. When I began on the beam, I fell off more than fifty times before I landed my first cartwheel on it. ' +
                    'Each fall taught me to adjust a little, and my coaches cheered the attempts as loudly as the successes. A child who learns that lesson in the gym carries it into the classroom, ' +
                    'which makes gymnastics worth far more than the cost of a leotard.</p>',
-            explain: 'Read your paragraph aloud once. Wherever you run out of breath, or the sense runs on, you probably need a full stop.' }),
+            explain: 'Underline your evidence, then point to the sentence that explains how it proves your reason.' }),
           rng => Sci.write(rng, {
             key: 'w16-worry', title: 'W16 Write it: answering a worry', minWords: 50,
-            prompt: '<strong>Write a paragraph that answers a parent’s worry</strong> about a sport or activity you know well: that it is dangerous, too expensive, or takes too much time. Name the worry fairly, then answer it.',
+            prompt: '<strong>Write a paragraph that answers a parent’s worry</strong> about a sport or activity you know well: that it is dangerous, too expensive, or takes too much time. Name the worry fairly, admit what is true in it, then answer it.',
             hints: ['Start by naming the worry the way a sensible parent would put it: “Some parents worry that …”.',
                     'Admit what is true in the worry, then answer it with something specific: how the risk is managed, what it really costs, how long it really takes.'],
             checklist: ['I name the worry fairly, without mocking it.', 'I admit what is true in it.', 'I answer it with a specific fact, example or experience.',
-                        'My last sentence links back to why the activity is still worth it.', 'Every sentence ends with a full stop, not a comma.'],
+                        'My last sentence links back to why the activity is still worth it.', 'Every sentence ends with end punctuation, not a comma.'],
             model: '<p>Some parents worry that gymnastics is dangerous, and it is true that falls happen. However, beginners train on thick mats, and a coach stands beside them for every new skill. ' +
                    'Skills are learned in small steps, so a child learns to roll long before they learn to flip. In three years at my club, the worst injury I have seen was a sprained wrist, which healed in a fortnight. ' +
                    'With that much care, gymnastics is safer than most parents expect.</p>',
@@ -3888,7 +4342,7 @@
             hints: ['Think about what a principal worries about: supervision, cost and safety. Your evidence should help with at least one of these.',
                     'A small survey of your class, or something you have seen happen at lunch, makes good evidence.'],
             checklist: ['My first sentence states one clear reason.', 'I give <strong>specific</strong> evidence, such as a number or something I have seen.',
-                        'I explain how the evidence proves the point.', 'My tone is polite and suits a principal.', 'Every sentence ends with a full stop, not a comma.'],
+                        'I explain how the evidence proves the point.', 'My tone is polite and suits a principal.', 'Every sentence ends with end punctuation, not a comma.'],
             model: '<p>The school should open the gym at lunchtime for a climbing club. At the moment, more than thirty students sit on the steps outside the gym every lunchtime with nothing to do. ' +
                    'When Room 9 ran a trial climbing session last term, twenty of them came, and the duty teacher reported no behaviour problems at all. ' +
                    'A climbing club would turn bored students into busy ones, and it would cost the school only one teacher’s lunchtime a week.</p>',
@@ -3923,31 +4377,35 @@
             { text: 'Lessons cost $4 a session, so a full year costs less than one school trip.', bin: 2 },
             { text: 'Fewer cars at the gate would mean less traffic, and so fewer near misses.', bin: 2 }
           ], pick: 6,
-          explain: 'Ethos builds trust in the speaker; pathos stirs the reader’s feelings; logos gives reasons, facts and logic.' })]
+          explain: 'Ethos builds trust in the speaker, including trust borrowed from an expert, such as a school nurse or a coach of twenty years; pathos stirs the reader’s feelings; logos gives reasons, facts and logic.' })]
       },
 
       {
         name: 'Year 9: how reliable is it?', learn: 'reliable', challenge: 'only',
         items: [
           rng => C(rng, { prompt: 'Which evidence is most reliable for the claim that a later school start improves concentration?',
-            right: 'A study that compared students’ test results before and after their schools changed start times.',
-            wrong: ['A post online from someone who says they feel sleepy in the mornings.', 'An energy drink advert that says students are always tired.', 'A friend who says “everyone knows” teenagers are sleepy.'],
+            right: 'A study comparing test results before and after schools changed their start times.',
+            wrong: ['A post online from someone who says they feel sleepy in the mornings.', 'An energy drink advert that says students are always tired.', 'A friend who says “everyone knows” teenagers are sleepy and cannot concentrate early.'],
             explain: 'The study measures many students carefully, and its authors gain nothing from the answer. The others are one person, a biased seller and a rumour.' }),
           rng => C(rng, { prompt: 'Why is this weak evidence? <em>“My cousin did gymnastics and broke her arm, so gymnastics is too dangerous.”</em>',
             right: 'One case cannot show how common injuries are across all gymnasts.',
-            wrong: ['It is too short.', 'It uses an example.', 'It mentions a relative.'],
+            wrong: ['It is too short to count as evidence; evidence needs several sentences.', 'It uses an example.', 'It mentions a relative, and family members cannot be used as evidence.'],
             explain: 'A single story can be true and still mislead. To judge how dangerous a sport is, you need many cases, counted.' }),
           rng => C(rng, { prompt: 'A website that sells trampolines says trampolining is the safest sport. Why should a reader be cautious?',
             right: 'The seller gains if readers believe it, so the claim may be biased.',
-            wrong: ['Websites are never correct.', 'Trampolining is not a real sport.', 'The claim is too short to be true.'],
+            wrong: ['Websites are never correct, so nothing online should be trusted at all.', 'Trampolining is not a real sport.', 'The claim is too short to be true.'],
             explain: 'Ask whether the source gains from the claim. That does not prove it false, but it is a reason to look for an independent source.' }),
+          rng => C(rng, { prompt: 'Why is this argument weak? <em>“Students who eat breakfast get higher marks, so breakfast makes you smarter.”</em>',
+            right: 'Something else, such as a settled home routine, could explain both the breakfast and the marks.',
+            wrong: ['It uses a comparison between two groups of students.', 'Breakfast and marks have nothing to do with each other.', 'It would only count if every single student who eats breakfast got higher marks than those who do not.'],
+            explain: 'Two things happening together does not prove one causes the other. A third cause, such as more sleep or a calmer morning, could produce both. The link may be real; it just does not prove that breakfast is the cause.' }),
           rng => C(rng, { prompt: 'Which evidence would best support the claim that the town needs a skate park?',
-            right: 'Council records of how many complaints about skaters in the supermarket car park were made this year.',
-            wrong: ['A skater’s opinion that skating is the best sport.', 'A photo of a skate park in another country.', 'A list of famous skaters.'],
+            right: 'Council records of complaints about skaters in the supermarket car park this year.',
+            wrong: ['A well-known skater’s opinion that skating is the best sport there is for young people.', 'A photo of a skate park in another country.', 'A list of famous skaters.'],
             explain: 'Official records show the size of the problem a skate park would solve. The others show enthusiasm, not need.' }),
           rng => C(rng, { prompt: 'Which questions best test whether evidence is reliable?',
             right: 'Who produced it, how did they find it out, and do they gain from it?',
-            wrong: ['Is it written in a nice font?', 'Does it agree with what I already think?', 'Was it the first result in my search?'],
+            wrong: ['Is it written in a nice font?', 'Does it agree with what I already think, and with what my friends think?', 'Was it the first result in my search?'],
             explain: 'Who, how and who gains: these test the source, not how convenient the evidence is.' })
         ]
       },
@@ -3957,15 +4415,15 @@
         items: [
           rng => C(rng, { prompt: 'A writer argues for a later school start. Which version of the opposing view should they answer?',
             right: 'A later start would push after-school sport and part-time jobs later into the evening.',
-            wrong: ['Opponents just want students to suffer.', 'Some people hate change for no reason.', 'Critics have obviously never been teenagers.'],
+            wrong: ['Opponents just want students to suffer.', 'Opponents simply do not care how tired students are, so their view is not worth answering.', 'Critics have obviously never been teenagers.'],
             explain: 'It is the fairest and strongest form of the objection. The others insult opponents, so answering them proves nothing.' }),
           rng => C(rng, { prompt: 'Which sentence is a <strong>straw man</strong>?',
             right: 'People who oppose the skate park think young people should sit at home all day.',
-            wrong: ['Some residents worry that the skate park would be noisy at night.', 'It is true that a skate park would cost money to build.', 'Critics point out that the proposed site floods in winter.'],
+            wrong: ['Some residents worry that the skate park would be noisy late at night, near their homes.', 'It is true that a skate park would cost money to build.', 'Critics point out that the proposed site near the river floods every winter.'],
             explain: 'It twists the other side into something nobody actually believes. The others state real concerns fairly.' }),
           rng => C(rng, { prompt: 'A writer argues that children should start gymnastics young. Which objection is the strongest one to answer?',
-            right: 'Heavy training at a young age can cause overuse injuries if it is not managed carefully.',
-            wrong: ['Leotards come in ugly colours.', 'Some people just do not like gymnastics.', 'Gymnastics is not on TV very often.'],
+            right: 'Heavy training at a young age can cause overuse injuries if not managed.',
+            wrong: ['Leotards come in ugly colours, so many children feel embarrassed wearing one.', 'Some people just do not like gymnastics, and nothing will ever change their minds.', 'Gymnastics is not on TV very often.'],
             explain: 'It is a serious concern a careful parent might raise. Answering it, for example by describing how beginner training is limited, builds trust.' }),
           rng => C(rng, { prompt: 'What makes a rebuttal convincing?',
             right: 'It concedes what is true in the objection, then answers it with evidence.',
@@ -3978,17 +4436,17 @@
         name: 'Year 9: explaining the evidence', learn: 'pee', challenge: 'only',
         items: [
           ['Gymnastics teaches persistence.', 'I fell off the beam more than fifty times before I landed a cartwheel on it.',
-           'Each fall was a small failure to recover from, so the skill was built out of fifty decisions to keep going.',
-           ['This shows that gymnastics teaches persistence.', 'The beam is only ten centimetres wide.', 'Falling off the beam hurts.']],
+           'Every fall meant choosing to get back up, so the skill was built from fifty choices to keep going.',
+           ['This shows that gymnastics teaches persistence.', 'The beam is only ten centimetres wide.', 'This shows that falling off the beam fifty times is what teaches gymnasts persistence.']],
           ['The library should open at lunch.', 'In our survey, 31 students said they had nowhere quiet to read at lunch.',
            'Thirty-one students is more than a full class, so a lunchtime library would be used, not wasted.',
-           ['This proves that the library should open.', 'Surveys are a kind of research.', 'Libraries are quiet places.']],
+           ['This proves that thirty-one students want the library open, so the library should open at lunch.', 'Surveys are a kind of research.', 'Libraries are quiet places.']],
           ['Walking to school builds fitness.', 'For most of our class, the walk to school takes about fifteen minutes each way.',
-           'Thirty minutes a day, five days a week, adds up to two and a half hours of exercise without a single training session.',
-           ['So walking is good for you.', 'Fifteen minutes is a quarter of an hour.', 'Some students ride bikes instead.']],
+           'Thirty minutes a day, five days a week, is two and a half hours of exercise without any training.',
+           ['So walking to school each way is a good way of building up your fitness.', 'Fifteen minutes is a quarter of an hour.', 'Some students ride bikes instead.']],
           ['Swimming lessons are affordable.', 'Lessons at the local pool cost $4 per student per session.',
            'Ten sessions would cost $40 a student, less than a single school trip, so the cost is no barrier.',
-           ['That is why lessons are affordable.', 'Four dollars is a lot for some people.', 'Swimming pools are expensive to heat.']]
+           ['That is why swimming lessons at the local pool are affordable.', 'Four dollars is a lot for some people.', 'Swimming pools are expensive to heat.']]
         ].map(([point, ev, right, wrong]) => rng => C(rng, {
           prompt: `<strong>Point:</strong> <em>${point}</em> <strong>Evidence:</strong> <em>${ev}</em> Which sentence best explains how the evidence proves the point?`, right, wrong,
           explain: '“This shows that …” followed by the point only repeats it. A real explanation says <em>how</em> the evidence leads to the point.' }))
@@ -4009,6 +4467,24 @@
                    'However, a school that moves its start by thirty minutes can move its whole day by the same amount, so trainings would shift by half an hour, not more. ' +
                    'Players who sleep enough also tend to learn skills faster and recover better. A later start, then, would not cost students their sport or their jobs; it would help them do both well.</p>',
             explain: 'Read the objection as your opponent would. Would they say you described their view fairly?' })
+        ]
+      },
+
+      {
+        name: 'Year 9: name the term', learn: 'appeals', challenge: 'only',
+        items: [
+          rng => Sci.recall(rng, { prompt: '<em>“As a surf lifeguard for ten years, I can tell you that floating saves lives.”</em> This persuades through trust in the speaker. Which appeal is it?',
+            answer: ['ethos'], near: ['pathos', 'logos'], learn: 'appeals',
+            explain: 'Ethos: trust in the speaker’s knowledge or character, or trust borrowed from an expert.' }),
+          rng => Sci.recall(rng, { prompt: '<em>“Imagine your child’s face the first time they stick a landing.”</em> This persuades through the reader’s feelings. Which appeal is it?',
+            answer: ['pathos'], near: ['ethos', 'logos'], learn: 'appeals',
+            explain: 'Pathos: an appeal to the reader’s feelings.' }),
+          rng => Sci.recall(rng, { prompt: '<em>“Lessons cost $4 a session, so a full year costs less than one school trip.”</em> This persuades through reasons and facts. Which appeal is it?',
+            answer: ['logos'], near: ['ethos', 'pathos'], learn: 'appeals',
+            explain: 'Logos: an appeal to reason, facts and logic.' }),
+          rng => Sci.recall(rng, { prompt: '<em>“People against the skate park want teenagers to sit at home all day.”</em> What do we call twisting the other side’s view into something silly, then knocking that down?',
+            answer: ['straw man', 'strawman', 'a straw man', 'straw-man', 'straw man argument'], learn: 'strongest',
+            explain: 'A straw man. Answer the strongest form of the objection instead, in words its supporters would accept.' })
         ]
       }
     ]
@@ -4037,7 +4513,7 @@
         text: '<p><strong>Telling</strong> names the feeling or quality. <strong>Showing</strong> gives the details, and lets the reader work it out.</p>' +
               Sci.table(['Telling', 'Showing'], [['Ana was nervous.', 'Ana retied her laces three times and could not keep still on the line.'],
                 ['The gym was noisy.', 'Coaches shouted over the thud of landings and the squeak of shoes.'],
-                ['The giant is amazing.', 'At the top, she passes through a handstand, still for a heartbeat, above the bar.']]) },
+                ['The dive was amazing.', 'She sliced into the water with barely a ripple, toes pointed.']]) },
       { id: 'verbs', title: 'Strong verbs',
         text: '<p>One precise verb beats a weak verb with an adverb.</p>' +
               Sci.table(['Weak', 'Strong'], [['ran quickly', 'sprinted, raced'], ['went round', 'swung, whipped, circled'], ['fell down', 'crashed, collapsed, slumped'], ['said loudly', 'shouted, bellowed']]) },
@@ -4049,12 +4525,17 @@
               '<p>Replace them with a detail: not <em>really amazing</em>, but what made it so.</p>' },
       { id: 'simile', title: 'Comparisons that fit',
         text: '<p>A <strong>simile</strong> compares using <em>like</em> or <em>as</em>; a <strong>metaphor</strong> says one thing <em>is</em> another.</p>' +
-              '<p>A comparison works when both things share the quality you mean: a body <em>straight as a ruler</em>.</p>' },
+              '<p>A comparison works when both things share the quality you mean: a body <em>straight as a ruler</em>.</p>' +
+              '<p>A <strong>cliché</strong> is a comparison used so often that it no longer makes a picture (<em>as quiet as a mouse</em>). A fresh one surprises the reader.</p>' },
+      { id: 'sound', title: 'Sound and life',
+        text: '<ul><li><strong>Onomatopoeia:</strong> a word that sounds like its meaning: <em>thud, splash, crack</em>.</li>' +
+              '<li><strong>Alliteration:</strong> nearby words that start with the same sound: <em>swift, strong strokes</em>.</li>' +
+              '<li><strong>Personification:</strong> a thing given human actions or feelings: <em>the wind shoved us back</em>.</li></ul>' },
       { id: 'slow', title: 'Slow it down',
         text: '<p>A fast movement needs slow writing. Break it into stages, one sentence each, and carry the reader through with time words: <em>then, as, at the top, just before</em>.</p>' },
       { id: 'pace', title: 'Extension: sentence length and pace',
-        text: '<p><strong>Short sentences</strong> speed the reader up and build tension. <em>She stepped up. Breathed. Went.</em></p>' +
-              '<p><strong>Long, flowing sentences</strong> slow the reader down, or carry a smooth movement from start to finish.</p>' },
+        text: '<p><strong>Short sentences</strong> give a choppy, jolting rhythm: the reader stops at every full stop, and tension builds. <em>She stepped up. Breathed. Went.</em></p>' +
+              '<p><strong>Long, flowing sentences</strong> stretch a moment out, or carry a smooth movement from start to finish.</p>' },
       { id: 'imagery', title: 'Naming the devices', years: '9', wide: true,
         text: Sci.table(['Device', 'What it does', 'Example'], [
                 ['<strong>Simile</strong>', 'compares using like or as', '<em>She spun like a top.</em>'],
@@ -4080,11 +4561,11 @@
                 '<strong>Show:</strong> <em>At the end of the ten-metre board, Mere curled her toes over the edge and looked anywhere but down.</em>']
       },
       {
-        title: 'Example 2: slowing down a giant',
-        steps: ['<strong>Too fast:</strong> <em>She went round the bar.</em>',
-                '<strong>Stage by stage:</strong> <em>She kicks her legs back, then drives them forward. Her body stretches long as it sweeps beneath the bar. ' +
-                'At the top, she passes through a handstand, still for a heartbeat, before she drops into the next swing.</em>',
-                'Strong verbs (kicks, drives, sweeps) and time words (then, at the top, before) carry the reader through the movement.']
+        title: 'Example 2: slowing down a cartwheel',
+        steps: ['<strong>Too fast:</strong> <em>She did a cartwheel.</em>',
+                '<strong>Stage by stage:</strong> <em>She raises her arms and steps forward into a lunge. Her first hand reaches for the grass, then her second. ' +
+                'For a moment her legs pass over the top, straight and wide, before she lands one foot, then the other, and rises to stand tall.</em>',
+                'Strong verbs (steps, reaches, lands, rises) and time words (then, for a moment, before) carry the reader through the movement.']
       }
     ],
 
@@ -4109,18 +4590,19 @@
 
       { name: 'The stronger verb', learn: 'verbs',
         items: [Sci.gen(rng => {
-          const [s, right] = rng.pick([
-            ['The sprinter ▢ out of the blocks.', 'exploded'],
-            ['The gymnast ▢ around the high bar.', 'whipped'],
-            ['The diver ▢ into the pool with barely a splash.', 'sliced'],
-            ['The ball ▢ off the rim and out of the court.', 'ricocheted'],
-            ['After the final whistle, the team ▢ onto the grass.', 'collapsed'],
-            ['The runner ▢ across the finish line, barely able to stand.', 'staggered'],
-            ['The skateboarder ▢ down the ramp.', 'hurtled'],
-            ['The trampoline ▢ her high into the air.', 'flung']
+          // Each sentence, the verb that fits, three strong verbs that paint the wrong picture, and why.
+          const [s, right, wrong, why] = rng.pick([
+            ['The sprinter ▢ out of the blocks.', 'exploded', ['drifted', 'tiptoed', 'wandered'], 'A sprint start is sudden and powerful. The others are vivid verbs too, but they paint a slow, gentle start.'],
+            ['The gymnast ▢ around the high bar.', 'whipped', ['crept', 'plodded', 'drooped'], 'A swing round a bar is fast and powerful. “Crept”, “plodded” and “drooped” are slow and heavy.'],
+            ['The diver ▢ into the pool with barely a splash.', 'sliced', ['crashed', 'belly-flopped', 'tumbled'], '“Barely a splash” needs a clean, sharp entry. Crashing, belly-flopping and tumbling would all make a big splash.'],
+            ['The ball ▢ off the rim and out of the court.', 'ricocheted', ['floated', 'drifted', 'crept'], 'A ball bouncing hard off a metal rim flies off at an angle. “Floated”, “drifted” and “crept” are far too slow and soft.'],
+            ['After the gruelling final, the exhausted team ▢ onto the grass.', 'collapsed', ['leapt', 'sprang', 'marched'], 'An exhausted team falls down, worn out. Leaping, springing and marching all take energy they do not have.'],
+            ['The runner ▢ across the finish line, barely able to stand.', 'staggered', ['sprinted', 'bounded', 'strode'], '“Barely able to stand” means unsteady, wobbling steps. The others are strong, confident movements.'],
+            ['The skateboarder ▢ down the steep ramp at top speed.', 'hurtled', ['crept', 'inched', 'strolled'], '“At top speed” needs a fast, almost out-of-control verb. Creeping, inching and strolling are slow.'],
+            ['The trampoline ▢ her high into the air.', 'flung', ['dropped', 'lowered', 'nudged'], '“High into the air” needs a strong throw upward. Dropping and lowering go down, and a nudge is too gentle.']
           ]);
-          return C(rng, { prompt: `Which verb paints the clearest picture? <em>${s}</em>`, right, wrong: ['went', 'moved', 'got'], wide: false,
-            explain: `“${right}” shows exactly how it happened. Weak verbs such as “went”, “moved” and “got” leave the reader to guess.` });
+          return C(rng, { prompt: `Which verb paints the clearest picture? <em>${s}</em>`, right, wrong, wide: false,
+            explain: `“${right}”. ${why}` });
         })] },
 
       { name: 'Which sense?', learn: 'senses',
@@ -4138,67 +4620,91 @@
 
       { name: 'Cut the empty words', learn: 'empty',
         items: [
-          ['The giant is a really amazing skill that is kind of hard.', 'The giant looks effortless, but it takes months to learn.',
-           ['The giant is a very, very amazing skill.', 'The giant is an amazing and really hard skill, kind of.', 'The giant is really amazing.']],
+          ['Riding a bike is a really amazing skill that is kind of hard.', 'Riding a bike looks effortless, but it takes weeks of wobbling to learn.',
+           ['Riding a bike is a very, very amazing skill.', 'Riding a bike is an incredibly impressive skill that takes a really long time to learn properly.', 'Riding a bike is really amazing.']],
           ['The view from the top was very nice and really good.', 'From the top, we could see three bays and snow on the far ranges.',
-           ['The view from the top was really, really nice.', 'The view was very nice and good and amazing.', 'The view from the top was kind of nice.']],
+           ['The view from the top was really, really nice.', 'The view from the top was incredibly beautiful, one of the best views I have ever seen.', 'The view from the top was kind of nice.']],
           ['The race was really hard and I was very tired.', 'By the last lap, my legs burned and every breath scraped my throat.',
-           ['The race was very, very hard and I was really tired.', 'The race was hard. I was tired. It was hard.', 'The race was kind of really hard.']],
+           ['The race was very, very hard and I was really tired.', 'The race was extremely difficult, and by the end I was more tired than I have ever been.', 'The race was kind of really hard.']],
           ['The food at camp was good and stuff.', 'At camp we ate sausages charred on the barbecue and drank hot chocolate by the fire.',
-           ['The food at camp was really good and stuff.', 'The food was good, things like that.', 'Camp food was nice and good.']],
+           ['The food at camp was really good and stuff.', 'The food at camp was absolutely delicious and probably the best food I have ever eaten.', 'Camp food was nice and good.']],
           ['Our new gym is very big and really cool.', 'Our new gym has a sprung floor, a foam pit and a ceiling high enough for the rings.',
-           ['Our new gym is really, really big and very cool.', 'Our new gym is big and cool and stuff.', 'Our gym is very new and big.']]
+           ['Our new gym is really, really big and very cool.', 'Our new gym is extremely big and really impressive, much better than the old one was.', 'Our gym is very new and big.']]
         ].map(([draft, right, wrong]) => rng => C(rng, { prompt: `<em>${draft}</em> Which revision cuts the empty words and says the most?`, right, wrong,
-          explain: 'Words such as very, really, amazing, nice, kind of and stuff tell the reader nothing. The best revision replaces them with details the reader can see or feel.' })) },
+          explain: 'Words such as very, really, amazing, nice, kind of and stuff tell the reader nothing, and bigger words such as incredibly, extremely and absolutely are just as empty. The best revision replaces them with details the reader can see or feel.' })) },
 
       { name: 'The simile that fits', learn: 'simile',
         items: [
-          ['At the top of the giant, her body was as straight ▢.', 'as a ruler', ['as a wet noodle', 'as a pile of laundry', 'as a sleepy cat'], 'a ruler and her body are both perfectly straight'],
-          ['The swimmer cut through the water ▢.', 'like a blade', ['like a brick', 'like a beach ball', 'like a sleeping seal'], 'a blade cuts cleanly, as the swimmer does'],
-          ['The roar of the crowd rolled around the stadium ▢.', 'like thunder', ['like a whisper', 'like a feather', 'like a tiptoe'], 'thunder is loud and rolls, like the roar'],
-          ['Before the race, my legs were shaking ▢.', 'like jelly on a plate', ['like a rock', 'like a statue', 'like a steel post'], 'jelly wobbles, like nervous legs'],
-          ['The trampoline flung me upward ▢.', 'like a stone from a slingshot', ['like a stone dropped in a pond', 'like a leaf settling on the ground', 'like a snail on a wall'], 'a slingshot launches fast and high'],
-          ['After the loss, the changing room was as quiet ▢.', 'as a library', ['as a fireworks display', 'as a rock concert', 'as a playground at lunch'], 'a library is known for its silence']
+          ['In the handstand, her body was as straight ▢.', 'as a ruler', ['as a wet noodle', 'as a pile of laundry', 'as a statue'], 'a ruler and her body are both perfectly straight. A statue is still, but not necessarily straight'],
+          ['The swimmer cut through the water ▢.', 'like a blade', ['like a brick', 'like a beach ball', 'like a seal'], 'a blade cuts cleanly, as the swimmer does. A seal swims gracefully, but “cut” needs something sharp'],
+          ['The roar of the crowd rolled around the stadium ▢.', 'like thunder', ['like a whisper', 'like a feather', 'like a whistle'], 'thunder is loud and rolls, like the roar. A whistle is loud too, but shrill and short, not rolling'],
+          ['Before the race, my legs were shaking ▢.', 'like jelly on a plate', ['like a rock', 'like a statue', 'like a rocket'], 'jelly wobbles, like nervous legs. A rocket is full of energy, but it does not wobble'],
+          ['The trampoline flung me upward ▢.', 'like a stone from a slingshot', ['like a stone dropped in a pond', 'like a leaf settling on the ground', 'like a balloon let go'], 'a slingshot launches fast and high. A balloon rises, but slowly, drifting'],
+          ['During the exam, the hall was as quiet ▢.', 'as a library', ['as a fireworks display', 'as a rock concert', 'as a grey sky'], 'a library is known for its silence. A grey sky is dull and gloomy, not quiet']
         ].map(([s, right, wrong, why]) => rng => C(rng, { prompt: `Which comparison fits best? <em>${s}</em>`, right, wrong, wide: false,
-          explain: `A comparison works when both things share the quality you mean: ${why}.` })) },
+          explain: `A comparison works when both things share the quality you mean: ${why}.` })).concat([
+          rng => C(rng, { prompt: 'Every option fits, but three are clichés, used so often that they no longer make a picture. Which simile is <strong>fresh</strong>? <em>After the loss, the changing room was as quiet ▢.</em>',
+            right: 'as a church after the funeral has left', wrong: ['as a mouse', 'as the grave', 'as a library'], wide: false,
+            explain: '“As a mouse”, “as the grave” and “as a library” are clichés: the reader has heard them so often that they see nothing. The church after a funeral is unexpected, and it carries the sadness of the loss as well as the silence.' })
+        ]) },
 
       { name: 'Slow it down', learn: 'slow',
         items: [
-          ['She swings her legs back to build momentum.', 'Her body stretches long as it sweeps beneath the bar.',
-           'Rising up the far side, she pulls her hips towards the bar.', 'At the top, she passes through a handstand above the bar.'],
-          ['She walks to the end of the board and stops.', 'Her arms swing up as she springs into the air.',
-           'At the peak, she folds in half to touch her toes.', 'She straightens and slices into the water.'],
-          ['On “marks”, he settles his feet against the blocks.', 'On “set”, he lifts his hips and holds still.',
-           'At the gun, he drives off both blocks.', 'His first strides are short and low, then he rises to full speed.'],
-          ['She runs a curved path towards the bar.', 'She plants her outside foot and drives her knee upward.',
-           'Turning her back to the bar, she arches over it.', 'She tucks her chin and lands on her shoulders in the mat.'],
-          ['He raises his arms and steps forward into a lunge.', 'His first hand reaches for the mat, then his second.',
-           'His legs pass over the top, straight and wide.', 'He lands one foot, then the other, and rises to stand tall.']
-        ].map(seq => rng => Sci.order(rng, 'Put the stages of this movement in order.', seq,
-          'Describing a movement in stages, with strong verbs and time words, lets the reader see it happen.')) },
+          [['She walks to the edge of the pool and curls her toes over the side.', 'Then she bends her knees and swings her arms back.',
+            'As she leaves the edge, she hugs her knees to her chest.', 'A moment later, she hits the water with a huge splash.'],
+           '“Then”, “As she leaves the edge” and “A moment later” carry the reader from the edge of the pool to the splash.'],
+          [['He watches the ball leave the thrower’s hand.', 'As it climbs, he backs up two steps to get under it.',
+            'Just before it lands, he cups his hands together.', 'Then the ball smacks into his palms, and he pulls it to his chest.'],
+           'The ball has to leave the hand before it climbs, and “Just before it lands” must come before “Then the ball smacks into his palms”.'],
+          [['On “marks”, he settles his feet against the blocks.', 'On “set”, he lifts his hips and holds still.',
+            'At the gun, he drives off both blocks.', 'His first strides are short and low, then he rises to full speed.'],
+           'The starter’s calls give the order: “marks”, then “set”, then the gun, then the first strides.'],
+          [['She grips the top rail of the fence with both hands.', 'Next, she lifts one foot onto the middle rail.',
+            'At the top, she swings her other leg over.', 'Finally, she drops down on the far side and dusts off her hands.'],
+           'The time words “Next”, “At the top” and “Finally” mark each stage of the climb.'],
+          [['He raises his arms and steps forward into a lunge.', 'His first hand reaches for the grass, then his second.',
+            'His legs pass over the top, straight and wide.', 'He lands one foot, then the other, and rises to stand tall.'],
+           'A cartwheel goes hands first, then legs over the top, then feet down: “first hand … then his second”, and “one foot, then the other”.']
+        ].map(([seq, why]) => rng => Sci.order(rng, 'Put the stages of this movement in order.', seq,
+          why + ' Describing a movement in stages, with strong verbs and time words, lets the reader see it happen.')) },
 
       { name: 'The most vivid version', learn: 'show',
         items: [
-          ['landing a vault', 'Her feet hit the mat together and stuck, and the gym erupted.', ['She did the vault and it was good.', 'The vault was landed by her well.', 'She landed and it was really amazing.']],
-          ['the start of a swimming race', 'The hooter blared, and eight swimmers stretched out over the water.', ['The race started and everyone went.', 'Then the swimming race began.', 'It was the start and it was exciting.']],
-          ['a cold morning at training', 'Our breath hung in clouds as we jogged laps of the frosty field.', ['It was really cold at training.', 'Training was cold that morning.', 'The morning was very cold and not warm.']],
-          ['scoring the winning goal', 'The ball skimmed off my boot, curled past the keeper’s fingertips and rippled the net.', ['I scored and we won.', 'The goal was scored by me.', 'I kicked it and it was a really good goal.']],
-          ['falling off the beam', 'My foot slid off the edge, and the mat rushed up to meet me.', ['I fell off the beam.', 'I fell off, which was bad.', 'Falling happened to me on the beam.']]
-        ].map(([moment, right, wrong]) => rng => C(rng, { prompt: `Which sentence brings <strong>${moment}</strong> most vividly to life?`, right, wrong,
-          explain: 'Vivid writing uses precise verbs and concrete details, so the reader sees the moment instead of being told about it.' })) },
+          ['landing a jump', 'Her feet hit the mat together and stuck, and the gym erupted.', ['She did the jump and it was good.', 'She landed the jump really well and it was one of the most amazing landings of the day.', 'She landed and it was really amazing.'],
+            '“Hit the mat together and stuck” lets us see the landing, and “the gym erupted” lets us hear it.'],
+          ['the start of a swimming race', 'The hooter blared, and eight swimmers stretched out over the water.', ['The race started and everyone went.', 'The swimming race started, and it was a really exciting and very fast start for everyone.', 'It was the start and it was exciting.'],
+            '“The hooter blared” is a sound, and “stretched out over the water” is a picture.'],
+          ['a cold morning at training', 'Our breath hung in clouds as we jogged laps of the frosty field.', ['It was really cold at training.', 'It was an extremely cold morning at training, and everyone was freezing the whole time.', 'The morning was very cold and not warm.'],
+            'Breath hanging in clouds and a frosty field prove the cold without naming it.'],
+          ['scoring the winning goal', 'The ball skimmed off my boot, curled past the keeper’s fingertips and rippled the net.', ['I scored and we won.', 'I scored an incredible goal that won the game, and it was the best feeling in the world.', 'I kicked it and it was a really good goal.'],
+            '“Skimmed”, “curled” and “rippled” follow the ball all the way into the net.'],
+          ['falling off a wall', 'My foot slid off the edge, and the ground rushed up to meet me.', ['I fell off the wall.', 'I fell off the wall, which was really scary and one of the worst things that has happened.', 'Falling happened to me on the wall.'],
+            '“Slid off the edge” and the ground rushing up put us inside the fall.']
+        ].map(([moment, right, wrong, why]) => rng => C(rng, { prompt: `Which sentence brings <strong>${moment}</strong> most vividly to life?`, right, wrong,
+          explain: why + ' The long sentences tell us how amazing or exciting it was, with big empty words, instead of showing it.' })) },
 
       { name: 'Show the feeling', learn: 'show',
         items: [
-          ['nervous', 'Sam', 'Sam wiped his palms on his shorts for the third time and stared at the beam.'],
-          ['proud', 'Aroha', 'Aroha held her medal up to the light and could not stop grinning.'],
-          ['exhausted', 'Leo', 'Leo dragged himself up the stairs, one heavy step at a time.'],
-          ['disappointed', 'Jess', 'Jess stared at the scoreboard, then slowly unpinned her number.'],
-          ['excited', 'The twins', 'The twins bounced on their toes, talking over each other, while they waited for the doors to open.']
-        ].map(([feel, who, right]) => rng => {
+          ['nervous', 'Sam', 'Sam wiped his palms on his shorts again and stared at the beam.',
+           ['Sam grinned and waved to his family high up in the crowded stands.', 'Sam yawned, stretched and leaned back against the cool changing-room wall.'],
+           'Wiping his palms again and again, and staring at the beam, show nerves. The grin and wave show happiness, and the yawn shows boredom'],
+          ['proud', 'Aroha', 'Aroha held her medal up to the light and could not stop grinning.',
+           ['Aroha stuffed the medal in her bag without looking at it.', 'Aroha’s hands shook as she waited for her name to be called.'],
+           'Holding the medal up to the light and grinning show pride. Stuffing it away unseen suggests disappointment, and shaking hands suggest nerves'],
+          ['exhausted', 'Leo', 'Leo dragged himself up the stairs, one heavy step at a time.',
+           ['Leo took the stairs two at a time.', 'Leo slammed his bag down and kicked the door shut.'],
+           'Dragging himself, one heavy step at a time, shows exhaustion. Taking the stairs two at a time shows energy, and slamming and kicking show anger'],
+          ['disappointed', 'Jess', 'Jess stared at the scoreboard, then slowly unpinned her number.',
+           ['Jess punched the air and ran to hug her coach.', 'Jess chewed her nails and stared at the start line.'],
+           '“Slowly unpinned her number”: she is giving up on the day. Punching the air shows joy, and chewing her nails before the start shows nerves'],
+          ['excited', 'The twins', 'The twins bounced on their toes, talking over each other, while they waited for the doors to open.',
+           ['The twins slumped on the bench, yawning, while they waited for the doors to open.', 'The twins stood apart, arms folded, not looking at each other.'],
+           'Bouncing on their toes and talking over each other show excitement. Slumping and yawning show boredom, and folded arms show a sulk']
+        ].map(([feel, who, right, others, why]) => rng => {
           const was = who === 'The twins' ? 'were' : 'was';
           return C(rng, { prompt: `Which sentence <strong>shows</strong> that ${who === 'The twins' ? 'the twins are' : who + ' is'} ${feel}, without naming the feeling?`, right,
-            wrong: [`${who} ${was} really ${feel}.`, `${who} ${was} very, very ${feel} that day.`, `${who} felt ${feel}, and it showed.`],
-            explain: 'Showing gives the actions and details that let the reader work out the feeling. The other sentences simply name it.' });
+            wrong: [...others, `${who} ${was} really ${feel}.`],
+            explain: `${why}. “${who} ${was} really ${feel}” names the feeling instead of showing it.` });
         }) },
 
       { name: 'True or false', learn: 'show',
@@ -4208,7 +4714,7 @@
           rng => TF(rng, { statement: 'Words such as “amazing” and “very” make description more precise.', answer: false, learn: 'empty', explain: 'They are empty: they tell the reader that something is impressive without saying how.' }),
           rng => TF(rng, { statement: 'Good description can use sounds, smells and feelings in the body, not only sight.', answer: true, learn: 'senses', explain: 'Several senses put the reader inside the moment.' }),
           rng => TF(rng, { statement: 'A simile works best when the two things share the quality you mean.', answer: true, learn: 'simile', explain: '“Straight as a ruler” works because rulers are straight.' }),
-          rng => TF(rng, { statement: 'A fast movement is best described in one quick sentence.', answer: false, learn: 'slow', explain: 'Slow it down: one stage per sentence lets the reader see what happens.' })
+          rng => TF(rng, { statement: 'The key moment of a movement is best described in one quick sentence.', answer: false, learn: 'slow', explain: 'Slow it down: break the moment into stages, so the reader sees what happens. A longer sentence can stretch the key moment out.' })
         ] },
 
       { name: 'Extension: sentence length and pace', learn: 'pace', challenge: 'also',
@@ -4216,10 +4722,10 @@
           rng => C(rng, { tag: EXT, prompt: 'Which version builds the most tension?',
             right: 'She chalked her hands. Stepped up. Breathed. Went.',
             wrong: ['She chalked her hands and stepped up and breathed and then she went.', 'After chalking her hands and stepping up, she breathed, and then she went for it.', 'She chalked up, which she always did, and after a breath she stepped up and went.'],
-            explain: 'Short sentences, even fragments, make the reader pause at every step, which builds tension.' }),
+            explain: 'Short sentences, even fragments, give a choppy, jolting rhythm: the reader stops at every full stop, and the tension builds.' }),
           rng => C(rng, { tag: EXT, prompt: 'Why might a writer describe a long swim in one long, flowing sentence?',
             right: 'Its rhythm can mirror the smooth, unbroken movement through the water.',
-            wrong: ['Long sentences are always better than short ones.', 'It makes the swim feel jerky and sudden.', 'Short sentences are not allowed in description.'],
+            wrong: ['Long sentences always sound more grown-up and impressive than short ones.', 'It makes the swim feel jerky and sudden.', 'Short sentences are not allowed in description.'],
             explain: 'Sentence length is a choice: a flowing sentence can feel like flowing movement.' }),
           rng => C(rng, { tag: EXT, prompt: 'Which version uses a short sentence for the greatest impact?',
             right: 'For three weeks I fell off the beam every single day. Then, one Tuesday, I didn’t.',
@@ -4227,19 +4733,19 @@
             explain: 'The long first sentence builds up the struggle; the short second one lands the change. The fragments lose the meaning, and the others bury the moment.' }),
           rng => C(rng, { tag: EXT, prompt: 'A writer uses six short sentences in a row to describe a calm, lazy afternoon. What is the likely effect?',
             right: 'The writing feels choppy and tense, which fights against the calm mood.',
-            wrong: ['The scene feels more peaceful.', 'The reader slows down and relaxes.', 'Sentence length has no effect on mood.'],
-            explain: 'Short sentences speed the reader up. A calm scene suits longer, flowing sentences.' }),
-          rng => C(rng, { tag: EXT, prompt: 'Which version best slows down the moment at the top of a giant?',
-            right: 'For one long heartbeat she hung upside down above the bar, perfectly still, while the whole gym seemed to hold its breath.',
-            wrong: ['She went over the top.', 'Top. Over. Down.', 'At the top she was upside down and then she came down.'],
-            explain: 'A longer sentence, with detail, stretches the moment out, as time seems to stretch for the gymnast.' })
+            wrong: ['The scene feels more peaceful.', 'The reader slows down at every full stop and relaxes into the calm scene.', 'Sentence length has no effect on mood; only the choice of words matters.'],
+            explain: 'Short sentences give a choppy, jolting rhythm that builds tension. A calm scene suits longer, flowing sentences.' }),
+          rng => C(rng, { tag: EXT, prompt: 'Which version best slows down the moment at the top of a swing?',
+            right: 'For one long heartbeat she hung at the top of the swing, weightless, while the whole playground seemed to hold its breath.',
+            wrong: ['She swung up to the top.', 'Top. Stop. Down.', 'At the top she stopped for a second and then she came back down.'],
+            explain: 'A longer sentence, with detail, stretches the moment out, as time seems to stretch for her. The fragments are choppy, which jolts the reader past the moment.' })
         ] },
 
       { name: 'Write it: describe a moment', learn: 'slow',
         items: [
           rng => Sci.write(rng, {
             key: 'w17-skill', title: 'W17 Write it: my favourite skill', minWords: 60, rows: 9,
-            prompt: '<strong>Describe your favourite skill</strong> from a sport or activity you know well, for a reader who has never seen it. Slow it down: one stage at a time, with strong verbs and at least two senses.',
+            prompt: '<strong>Describe your favourite skill</strong> from a sport or activity you know well, for a reader who has never seen it. Slow it down: one stage at a time, with strong verbs, at least two senses, and at least one comparison that fits.',
             hints: ['Before you write, list the stages of the skill in order: three or four of them.',
                     'For each stage, choose one strong verb and one detail you would see, hear or feel. Then add a comparison for the moment that is hardest to picture.'],
             checklist: ['I describe the skill in stages, in order.', 'I use strong verbs instead of “went”, “did” or “moved”.', 'I use at least two senses, or a feeling in the body.',
@@ -4251,7 +4757,7 @@
             explain: 'Read it to someone who has never seen the skill. Could they picture each stage?' }),
           rng => Sci.write(rng, {
             key: 'w17-before', title: 'W17 Write it: the moment before', minWords: 50,
-            prompt: '<strong>Describe the moment before</strong> a race, game or performance begins. Show how you feel without naming the feeling.',
+            prompt: '<strong>Describe the moment before</strong> a race, game or performance begins. Show how you feel without naming the feeling, and end on the moment it begins.',
             hints: ['Think about what your body does when you are waiting: your hands, your feet, your breathing, your heart.',
                     'Add one sound from the room around you, and end on the moment it all begins.'],
             checklist: ['I never name the feeling (nervous, excited, scared).', 'I show it through actions and the body.', 'I include at least one sound or other sense.',
@@ -4261,11 +4767,11 @@
             explain: 'Underline any feeling word you used. Can you replace it with an action?' }),
           rng => Sci.write(rng, {
             key: 'w17-place', title: 'W17 Write it: a place I train', minWords: 50,
-            prompt: '<strong>Describe a place where you train or play</strong> (a gym, a pool, a field, a court) so that a reader could picture it with their eyes shut. Use at least three senses.',
+            prompt: '<strong>Describe a place where you train or play</strong> (a gym, a pool, a field, a court) so that a reader could picture it with their eyes shut. Use at least three senses, and move the reader through the place in a clear order.',
             hints: ['Start with the first thing that hits you as you walk in: a smell, a sound, the temperature.',
                     'Move through the space as you would: the door, the middle, your favourite corner. One detail at each stop.'],
             checklist: ['I use at least three senses.', 'Each detail is specific, not “nice” or “big”.', 'I use strong verbs.', 'The reader moves through the place in a clear order.',
-                        'Every sentence ends with a full stop, not a comma.'],
+                        'Every sentence ends with end punctuation, not a comma.'],
             model: '<p>The pool hall hits you before you are through the door: warm, wet air, thick with chlorine. Inside, light ripples across the ceiling in shifting nets of white. ' +
                    'Whistles shriek, and every shout bounces off the tiles and comes back twice as loud. ' +
                    'The lane ropes clack together as a swimmer turns, and the tiles at the edge are slippery and cool under bare feet.</p>',
@@ -4303,19 +4809,19 @@
         name: 'Year 9: what the image suggests', learn: 'imagery', challenge: 'only',
         items: [
           rng => C(rng, { prompt: '<em>The beam was a tightrope over a canyon.</em> What does this metaphor suggest?',
-            right: 'The beam felt dangerously narrow, and a mistake felt enormous.', wrong: ['The beam was outdoors.', 'The gymnast enjoyed the beam.', 'The beam was made of rope.'],
+            right: 'The beam felt dangerously narrow, and a mistake felt enormous.', wrong: ['The beam was outdoors.', 'The beam was set up dangerously high, far above the floor.', 'The beam was made of rope.'],
             explain: 'A tightrope is thin and a canyon is a long drop: together they make the beam feel narrow and the stakes high.' }),
           rng => C(rng, { prompt: '<em>The wind shoved the runners back down the straight.</em> What does the verb “shoved” suggest?',
-            right: 'The wind was strong, almost hostile, working against them.', wrong: ['The wind was gentle.', 'The runners were pushing each other.', 'The runners were cheating.'],
-            explain: '“Shoved” is rough and deliberate. Personifying the wind turns it into an opponent.' }),
+            right: 'The wind was strong, almost hostile, working against them.', wrong: ['The wind blew the runners over, so the race had to start again.', 'The runners were pushing each other.', 'The runners were cheating.'],
+            explain: '“Shoved” is rough and deliberate. Personifying the wind turns it into an opponent; it does not mean the runners were literally knocked over.' }),
           rng => C(rng, { prompt: '<em>Her final routine was a firework.</em> What does this metaphor suggest?',
-            right: 'It was explosive and dazzling, and over quickly, leaving a lasting impression.', wrong: ['It was dangerous and should be banned.', 'It took place at night.', 'It was slow and calm.'],
-            explain: 'A firework is bright, sudden and brief, and people remember it after it is gone.' }),
+            right: 'It was explosive and dazzling, over quickly but long remembered.', wrong: ['There were real fireworks set off in the stadium at the end of her routine.', 'It took place at night.', 'It was slow and calm.'],
+            explain: 'A firework is bright, sudden and brief, and people remember it after it is gone. A metaphor is not literal: there were no real fireworks.' }),
           rng => C(rng, { prompt: '<em>The stadium held its breath.</em> What is the effect of this personification?',
-            right: 'It shows the whole crowd falling silent together, in suspense.', wrong: ['It shows that the stadium was empty.', 'It suggests the air was polluted.', 'It shows that the stadium was old.'],
+            right: 'It shows the whole crowd falling silent together, in suspense.', wrong: ['It shows that the stadium was empty.', 'It suggests the air was polluted.', 'The wind dropped, so the air in the stadium went completely still.'],
             explain: 'People hold their breath in suspense. Giving that action to the stadium makes thousands of people act as one.' }),
           rng => C(rng, { prompt: '<em>The pool was a sheet of glass.</em> What does this suggest about the water?',
-            right: 'It was perfectly still and smooth, not yet disturbed.', wrong: ['It was sharp and dangerous.', 'It was frozen solid.', 'It was full of swimmers.'],
+            right: 'It was perfectly still and smooth, not yet disturbed.', wrong: ['It was sharp and dangerous.', 'It was frozen solid.', 'The pool had a glass cover over it to keep it clean.'],
             explain: 'Glass is flat, smooth and clear. The image also hints that the stillness is about to be broken.' })
         ]
       },
@@ -4323,12 +4829,16 @@
       {
         name: 'Year 9: the telling detail', learn: 'detail', challenge: 'only',
         items: [
-          ['a gymnast waiting to compete', 'She rubs the old tape on her wrist with her thumb, over and over.', ['She waits for her turn.', 'She is wearing a leotard.', 'She looks at the other gymnasts.']],
-          ['an old sports club', 'The honours board stops at 1987, the gold paint flaking off the last name.', ['The club is quite old.', 'There are some old things on the walls.', 'The club has been there a long time.']],
-          ['a team after a loss', 'Nobody turns the music on in the van home.', ['The team is sad.', 'The team lost the game.', 'Everyone is disappointed.']],
-          ['a coach who cares', 'She learns every child’s name on their first night, and the name of their dog.', ['She is a kind coach.', 'She is good at coaching.', 'She likes the children.']]
-        ].map(([scene, right, wrong]) => rng => C(rng, { prompt: `Which detail does the most to bring <strong>${scene}</strong> to life?`, right, wrong,
-          explain: 'A telling detail is small, specific and suggestive: it lets the reader feel far more than it states.' }))
+          ['a gymnast waiting to compete', 'She rubs the old tape on her wrist with her thumb, over and over.', ['She waits for her turn.', 'She is wearing a blue leotard with silver stripes and the number 14.', 'She looks at the other gymnasts.'],
+            'Rubbing the old tape over and over suggests nerves and habit. The leotard is specific, but it tells us nothing about her'],
+          ['an old sports club', 'The honours board stops at 1987, the gold paint flaking off the last name.', ['The club is quite old.', 'The club has a car park with room for forty cars beside the field.', 'The club has been there a long time.'],
+            'An honours board that stops at 1987, paint flaking, suggests better days long gone. The car park is specific, but suggests nothing'],
+          ['a team after a loss', 'Nobody turns the music on in the van home.', ['The team is sad.', 'The van home took forty minutes along the motorway.', 'Everyone is disappointed.'],
+            'Silence where there is usually music suggests how flat everyone feels. The length of the drive is specific, but carries no feeling'],
+          ['a coach who cares', 'She learns every child’s name on their first night, and the name of their dog.', ['She is a kind coach.', 'She has coached at the club for twelve years, on Tuesdays and Thursdays.', 'She likes the children.'],
+            'Learning even the dog’s name shows she cares about each child’s whole life. Twelve years of coaching is specific, but says nothing about caring']
+        ].map(([scene, right, wrong, why]) => rng => C(rng, { prompt: `Which detail does the most to bring <strong>${scene}</strong> to life?`, right, wrong,
+          explain: why + '. A telling detail is small, specific and suggestive: it lets the reader feel far more than it states.' }))
       },
 
       {
@@ -4336,15 +4846,15 @@
         items: [
           rng => C(rng, { prompt: 'Which sentence mixes its metaphors?',
             right: 'The team was a well-oiled machine that blossomed into a roaring lion.',
-            wrong: ['The team was a well-oiled machine, every part turning in time.', 'The team was a wave, building and then breaking over the defence.', 'The team was one creature with fifteen legs and a single mind.'],
+            wrong: ['The team was a well-oiled machine, every part turning in time.', 'The team was a wave, building and then breaking over the defence.', 'The team was one creature with fifteen bodies and a single mind.'],
             explain: 'A machine cannot blossom, and a flower does not roar: three clashing images in one sentence. The others keep to one image each.' }),
           rng => C(rng, { prompt: 'A writer begins: <em>The race was a storm.</em> Which sentence continues the image best?',
             right: 'The runners broke from the line in a single gust, and thunder rolled from the stands.',
-            wrong: ['The runners were like ants at a picnic.', 'The race was also a long book with many chapters.', 'The runners ran round the track quickly.'],
+            wrong: ['The runners were like ants swarming over a picnic blanket on a summer day.', 'The race was also a long book, with each lap another chapter of the story.', 'The runners ran round the track quickly.'],
             explain: 'Gust and thunder belong to the storm, so the image grows. The others switch to new images or drop it altogether.' }),
           rng => C(rng, { prompt: 'Why do careful writers avoid mixed metaphors?',
             right: 'Clashing images confuse the reader instead of sharpening the picture.',
-            wrong: ['Metaphors are not allowed in description.', 'Only one metaphor is allowed in a whole text.', 'Mixed metaphors are too short.'],
+            wrong: ['Metaphors are not allowed in description.', 'Only one metaphor is allowed in a whole text.', 'Mixed metaphors use too many words, so the sentence becomes too long to read.'],
             explain: 'Each image asks the reader to picture something. Two that clash cancel each other out.' }),
           rng => C(rng, { prompt: 'Which ending keeps the extended metaphor going? <em>Her routine was a story. The opening tumble was a bold first line; the leaps built the middle chapters …</em>',
             right: '… and the dismount was the final full stop.',
@@ -4367,6 +4877,28 @@
                    'When the gun cracked, the runners broke from their blocks in a single gust. Down the back straight they swept as one front, hard and relentless, until the bend tore them apart. ' +
                    'By the line it had blown itself out: eight runners scattered like leaves, and the stands still rumbling with thunder.</p>',
             explain: 'Highlight every word that belongs to your image. Anything left over may be a crack in the metaphor.' })
+        ]
+      },
+
+      // Name the device: typed recall, forgiving a small slip of spelling.
+      {
+        name: 'Name the device', learn: 'simile',
+        items: [
+          rng => Sci.recall(rng, { prompt: '<em>The swimmer cut through the water like a blade.</em> What do we call a comparison that uses “like” or “as”?',
+            answer: ['simile', 'similes', 'a simile'], near: ['metaphor'], learn: 'simile',
+            explain: 'A simile compares using “like” or “as”. A metaphor says one thing is another.' }),
+          rng => Sci.recall(rng, { prompt: '<em>The beam was a tightrope over a canyon.</em> What do we call a comparison that says one thing <strong>is</strong> another?',
+            answer: ['metaphor', 'metaphors', 'a metaphor'], near: ['simile'], learn: 'simile',
+            explain: 'A metaphor. With “like” or “as” it would be a simile.' }),
+          rng => Sci.recall(rng, { prompt: '<em>The wind shoved the runners back down the straight.</em> What do we call giving a thing human actions or feelings?',
+            answer: ['personification'], learn: 'sound',
+            explain: 'Personification: the wind is given a person’s rough, deliberate shove.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Thud. Splash. Crack.</em> What do we call words that sound like what they mean?',
+            answer: ['onomatopoeia'], near: ['alliteration'], learn: 'sound',
+            explain: 'Onomatopoeia: the word imitates the sound.' }),
+          rng => Sci.recall(rng, { prompt: '<em>Swift, strong strokes sent her surging ahead.</em> What do we call nearby words that start with the same sound?',
+            answer: ['alliteration'], near: ['onomatopoeia', 'assonance'], learn: 'sound',
+            explain: 'Alliteration: the repeated “s” sound.' })
         ]
       }
     ]
