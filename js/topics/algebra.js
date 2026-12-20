@@ -60,26 +60,32 @@
         return c;
       };
 
-      // Q1–2: one letter only.
+      // Q1–2: one letter only. Core Q1 sometimes, and core Q2 always,
+      // subtracts one term; hard uses negatives anywhere.
       for (let i = 0; i < 2; i++) {
         const [v] = twoVars(rng);
-        const parts = pickCoefs(hard ? 4 : 3, i === 1 || hard);
-        const total = parts.reduce((s, c) => s + c, 0);
-        if (total === 0) parts[0] += 1;
-        const sumNow = parts.reduce((s, c) => s + c, 0);
+        const minus = !hard && (i === 1 || rng.chance());
+        let parts, sumNow;
+        do {
+          parts = pickCoefs(hard ? 4 : 3, hard);
+          if (minus) { const j = rng.int(1, parts.length - 1); parts[j] = -parts[j]; }
+          sumNow = parts.reduce((s, c) => s + c, 0);
+        } while (sumNow === 0 || (!hard && sumNow < 0));
         out.push({
           prompt: 'Simplify ' + m(S(parts.map(c => [c, v]))),
           input: { kind: 'fill', parts: [{ text: '=' }, { input: { answer: sumNow, width: 68 } }, { text: m(v) }] },
-          explain: `<span class="work">${parts.map(c => Fmt.signed(c)).join(' ')} = ${Fmt.num(sumNow)}</span>`
+          explain: `<span class="work">Every term has the same letter, \\(${v}\\), so they are all like terms: add the numbers in front, each with its sign. ${parts.map(c => Fmt.signed(c)).join(' ')} = ${Fmt.num(sumNow)}, so the answer is \\(${T(sumNow, v)}\\).</span>`
         });
       }
 
       // Q3–4: two letters, coefficients only.
       for (let i = 0; i < 2; i++) {
         const [u, v] = twoVars(rng);
-        const cu = pickCoefs(2, hard), cv = pickCoefs(2, hard || i === 1);
-        const su = cu.reduce((a, b) => a + b, 0) || 1;
-        const sv = cv.reduce((a, b) => a + b, 0) || 1;
+        let cu, cv, su, sv;
+        do {
+          cu = pickCoefs(2, hard); cv = pickCoefs(2, hard || i === 1);
+          su = cu[0] + cu[1]; sv = cv[0] + cv[1];
+        } while (su === 0 || sv === 0);
         const order = rng.shuffle([[cu[0], u], [cv[0], v], [cu[1], u], [cv[1], v]]);
         out.push({
           prompt: 'Simplify ' + m(S(order)),
@@ -92,7 +98,7 @@
           },
           // Shown on every one, so it never hints that this answer is negative.
           note: 'If a coefficient is negative, type its minus sign in the box, as in <code>-3</code>. Leave the + sign as it is.',
-          explain: `<span class="work">\\(${u}\\): ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(su)}; \\(${v}\\): ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(sv)}</span>`
+          explain: `<span class="work">Collect like terms: the \\(${u}\\) terms give ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(su)}, and the \\(${v}\\) terms give ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(sv)}. The answer is \\(${S([[su, u], [sv, v]])}\\).</span>`
         });
       }
 
@@ -116,7 +122,8 @@
       // Q6: spot the mistake.
       (() => {
         const [u, v] = twoVars(rng);
-        const a = rng.int(4, 9), b = rng.int(2, a - 1), c = rng.int(2, 7), e = rng.int(2, 7);
+        // e differs from c, so the second letter never cancels out of the answer.
+        const a = rng.int(4, 9), b = rng.int(2, a - 1), c = rng.int(2, 7), e = rng.intExcept(2, 7, [c]);
         const lines = [
           m(`${T(a, u)} - ${T(c, v)} - ${T(b, u)} + ${T(e, v)}`),
           m(`= (${T(a, u)} - ${T(b, u)}) + (-${T(c, v)} + ${T(e, v)})`),
@@ -133,28 +140,34 @@
       // Q7: type the simplified expression.
       (() => {
         const [u, v] = twoVars(rng);
-        const cu = [rng.int(2, 9), rng.nonZero(-7, 7)];
-        const cv = [rng.int(2, 9), rng.nonZero(-7, 7)];
-        if (cu[0] + cu[1] === 0) cu[1] += 2;
-        if (cv[0] + cv[1] === 0) cv[1] += 3;
+        let cu, cv;
+        do {
+          cu = [rng.int(2, 9), rng.nonZero(-7, 7)];
+          cv = [rng.int(2, 9), rng.nonZero(-7, 7)];
+        } while (cu[0] + cu[1] === 0 || cv[0] + cv[1] === 0);
         const ansU = cu[0] + cu[1], ansV = cv[0] + cv[1];
         const order = rng.shuffle([[cu[0], u], [cv[0], v], [cu[1], u], [cv[1], v]]);
         const answer = S([[ansU, u], [ansV, v]]);
         out.push({
           prompt: 'Simplify ' + m(S(order)) + ' and type the whole answer.',
           tip: 'Type it as you would write it, for example <code>4a - 3b</code>.',
-          input: { kind: 'expr', answer, prefix: '=' },
-          explain: `<span class="work">\\(${u}\\): ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(ansU)}; \\(${v}\\): ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(ansV)}, giving \\(${answer}\\)</span>`
+          // 'expanded' also insists the like terms are collected, so typing
+          // the question back unchanged is not accepted.
+          input: { kind: 'expr', mode: 'expanded', answer, prefix: '=' },
+          explain: `<span class="work">Collect like terms: the \\(${u}\\) terms give ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(ansU)}, and the \\(${v}\\) terms give ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(ansV)}. The answer is \\(${answer}\\).</span>`
         });
       })();
 
       // Q8: three groups including a constant.
       (() => {
         const [u, v] = twoVars(rng);
-        const cu = [rng.int(2, 8), rng.nonZero(-6, 6)];
-        const cv = [rng.int(2, 8), rng.nonZero(-6, 6)];
-        const k  = [rng.int(1, 9), rng.nonZero(-8, 8)];
-        const su = cu[0] + cu[1] || 1, sv = cv[0] + cv[1] || 1, sk = k[0] + k[1];
+        let cu, cv, k, su, sv, sk;
+        do {
+          cu = [rng.int(2, 8), rng.nonZero(-6, 6)];
+          cv = [rng.int(2, 8), rng.nonZero(-6, 6)];
+          k  = [rng.int(1, 9), rng.nonZero(-8, 8)];
+          su = cu[0] + cu[1]; sv = cv[0] + cv[1]; sk = k[0] + k[1];
+        } while (su === 0 || sv === 0 || sk === 0);
         const order = rng.shuffle([[cu[0], u], [k[0], ''], [cv[0], v], [cu[1], u], [cv[1], v], [k[1], '']]);
         out.push({
           prompt: 'Simplify ' + m(S(order)),
@@ -168,30 +181,29 @@
             ]
           },
           note: 'The last box is the plain number.',
-          explain: `<span class="work">\\(${S([[su, u], [sv, v], [sk, '']])}\\)</span>`
+          explain: `<span class="work">Collect like terms in three groups. \\(${u}\\): ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(su)}; \\(${v}\\): ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(sv)}; plain numbers: ${k.map(Fmt.signed).join(' ')} = ${Fmt.num(sk)}. The answer is \\(${S([[su, u], [sv, v], [sk, '']])}\\).</span>`
         });
       })();
 
       // Q9: match each expression to its simplified form.
       (() => {
         const v = rng.pick(['x', 'y', 'n', 't']);
+        // The five totals (5, 6, 3, 7, 4) are all different, so any four
+        // give an unambiguous pairing.
         const rows = rng.sample([
-          { a: [3, 4, -2], }, { a: [5, -1, 2] }, { a: [6, -4, 1] }, { a: [2, 2, 3] }, { a: [8, -3, -2] }
+          { a: [3, 4, -2] }, { a: [5, -1, 2] }, { a: [6, -4, 1] }, { a: [2, 2, 3] }, { a: [8, -3, -1] }
         ], 4).map(r => {
           const total = r.a.reduce((s, c) => s + c, 0);
-          return { from: m(S(r.a.map(c => [c, v]))), to: m(T(total, v)), total };
+          return { a: r.a, from: m(S(r.a.map(c => [c, v]))), to: m(T(total, v)), total };
         });
-        // Distinct answers only, so the pairing is unambiguous.
-        const seen = new Set();
-        const uniq = rows.filter(r => (seen.has(r.total) ? false : (seen.add(r.total), true)));
-        const left = uniq.map(r => r.from);
-        const order = rng.shuffle(uniq.map((_, i) => i));
-        const right = order.map(i => uniq[i].to);
+        const left = rows.map(r => r.from);
+        const order = rng.shuffle(rows.map((_, i) => i));
+        const right = order.map(i => rows[i].to);
         const answer = left.map((_, i) => order.indexOf(i));
         out.push({
           prompt: 'Match each expression to its simplified form.',
-          input: { kind: 'match', left, right, tags: ['A', 'B', 'C', 'D'].slice(0, right.length), answer },
-          explain: ''
+          input: { kind: 'match', left, right, tags: ['A', 'B', 'C', 'D'], answer },
+          explain: `<span class="work">Each expression has only \\(${v}\\) terms, so collect them by adding the numbers in front, signs included: ${rows.map(r => `${r.a.map(Fmt.signed).join(' ')} = ${r.total} gives \\(${T(r.total, v)}\\)`).join('; ')}.</span>`
         });
       })();
 
@@ -200,8 +212,9 @@
         const [u, v] = twoVars(rng);
         const cu = [rng.int(3, 10), rng.nonZero(-8, 8), rng.nonZero(-5, 5)];
         const cv = [rng.int(3, 10), rng.nonZero(-8, 8)];
-        let su = cu.reduce((a, b) => a + b, 0); if (su === 0) { cu[0] += 2; su += 2; }
-        let sv = cv.reduce((a, b) => a + b, 0); if (sv === 0) { cv[0] += 3; sv += 3; }
+        let su = cu.reduce((a, b) => a + b, 0), sv = cv.reduce((a, b) => a + b, 0);
+        while (su === 0) { cu[2] = rng.nonZero(-5, 5); su = cu.reduce((a, b) => a + b, 0); }
+        while (sv === 0) { cv[1] = rng.nonZero(-8, 8); sv = cv.reduce((a, b) => a + b, 0); }
         const order = rng.shuffle([...cu.map(c => [c, u]), ...cv.map(c => [c, v])]);
         out.push({
           prompt: 'Simplify ' + m(S(order)),
@@ -213,7 +226,7 @@
               { text: '+' },  { input: { answer: sv, width: 58 } }, { text: m(v) }
             ]
           },
-          explain: `<span class="work">\\(${u}\\): ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(su)}; \\(${v}\\): ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(sv)}</span>`
+          explain: `<span class="work">Collect like terms: the \\(${u}\\) terms give ${cu.map(Fmt.signed).join(' ')} = ${Fmt.num(su)}, and the \\(${v}\\) terms give ${cv.map(Fmt.signed).join(' ')} = ${Fmt.num(sv)}. The answer is \\(${S([[su, u], [sv, v]])}\\).</span>`
         });
       })();
 
@@ -273,7 +286,7 @@
               { text: '+' },  { input: { answer: k * c, width: 62 } }
             ]
           },
-          explain: `<span class="work">\\(${k}\\times ${T(b, v)} = ${T(k * b, v)}\\) and \\(${k}\\times(${Fmt.num(c)}) = ${Fmt.num(k * c)}\\)</span>`
+          explain: `<span class="work">Expanding: the ${k} outside multiplies every term inside the bracket. \\(${k}\\times ${T(b, v)} = ${T(k * b, v)}\\) and \\(${k}\\times(${Fmt.num(c)}) = ${Fmt.num(k * c)}\\), so the answer is \\(${S([[k * b, v], [k * c, '']])}\\).</span>`
         });
       }
 
@@ -291,7 +304,7 @@
               { text: '+' },  { input: { answer: k * c, width: 62 } }
             ]
           },
-          explain: `<span class="work">\\(${S([[k * b, v], [k * c, '']])}\\)</span>`
+          explain: `<span class="work">Expanding: the ${Fmt.num(k)} outside multiplies every term inside, so each sign inside flips. \\(${k}\\times ${T(b, v)} = ${T(k * b, v)}\\) and \\(${k}\\times(${Fmt.num(c)}) = ${Fmt.num(k * c)}\\), so the answer is \\(${S([[k * b, v], [k * c, '']])}\\).</span>`
         });
       })();
 
@@ -302,8 +315,9 @@
         const answer = S([[k * b, v], [k * c, '']]);
         out.push({
           prompt: 'Expand ' + m(`${k}(${S([[b, v], [c, '']])})`) + ' and type the answer.',
-          input: { kind: 'expr', answer, prefix: '=' },
-          explain: `<span class="work">\\(${answer}\\)</span>`
+          // 'expanded' rejects an answer that still has the bracket in it.
+          input: { kind: 'expr', mode: 'expanded', answer, prefix: '=' },
+          explain: `<span class="work">Expanding: the ${k} outside multiplies every term inside the bracket. \\(${k}\\times ${T(b, v)} = ${T(k * b, v)}\\) and \\(${k}\\times(${Fmt.num(c)}) = ${Fmt.num(k * c)}\\), so the answer is \\(${answer}\\).</span>`
         });
       })();
 
@@ -311,17 +325,20 @@
       (() => {
         const v = rng.pick(['x', 'y', 'm']);
         const k = rng.int(3, 8), b = rng.int(2, 6), c = rng.int(2, 9);
-        const right = S([[k * b, v], [-k * c, '']]);
+        // A 2 × 2 grid of slips: each letter term and each number appears in
+        // exactly two options, so "pick the one most others agree with" fails.
+        const wrongV = rng.pick([b, k + b]);          // forgot to multiply, or added
+        const wrongC = rng.pick([k * c, -c]);         // sign slip, or forgot to multiply
         const opts = rng.shuffle([
-          { html: m(right), right: true },
-          { html: m(S([[k * b, v], [-c, '']])),      right: false },   // forgot to multiply the number
-          { html: m(S([[k * b, v], [k * c, '']])),   right: false },   // sign slip
-          { html: m(S([[b, v], [-k * c, '']])),      right: false }    // forgot to multiply the letter
+          { html: m(S([[k * b, v], [-k * c, '']])), right: true },
+          { html: m(S([[k * b, v], [wrongC, '']])), right: false },
+          { html: m(S([[wrongV, v], [-k * c, '']])), right: false },
+          { html: m(S([[wrongV, v], [wrongC, '']])), right: false }
         ]);
         out.push({
           prompt: 'Which is the correct expansion of ' + m(`${k}(${S([[b, v], [-c, '']])})`) + '?',
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right) },
-          explain: `<span class="work">Both terms inside get multiplied by ${k}.</span>`
+          explain: `<span class="work">Expanding: the ${k} multiplies both terms inside, sign included. \\(${k}\\times ${T(b, v)} = ${T(k * b, v)}\\) and \\(${k}\\times(-${c}) = -${k * c}\\), so the answer is \\(${S([[k * b, v], [-k * c, '']])}\\).</span>`
         });
       })();
 
@@ -345,10 +362,13 @@
       // Q7–8: expand two brackets and collect.
       for (let i = 0; i < 2; i++) {
         const v = rng.pick(['x', 'y', 'n', 'a']);
-        const k1 = rng.int(2, 6), b1 = rng.int(1, 5), c1 = rng.int(1, 8);
-        const k2 = i === 1 ? -rng.int(2, 5) : rng.int(2, 6);
-        const b2 = rng.int(1, 5), c2 = rng.nonZero(-8, 8);
-        const av = k1 * b1 + k2 * b2, ac = k1 * c1 + k2 * c2;
+        let k1, b1, c1, k2, b2, c2, av, ac;
+        do {   // neither collected term may vanish
+          k1 = rng.int(2, 6); b1 = rng.int(1, 5); c1 = rng.int(1, 8);
+          k2 = i === 1 ? -rng.int(2, 5) : rng.int(2, 6);
+          b2 = rng.int(1, 5); c2 = rng.nonZero(-8, 8);
+          av = k1 * b1 + k2 * b2; ac = k1 * c1 + k2 * c2;
+        } while (av === 0 || ac === 0);
         out.push({
           prompt: 'Expand and simplify ' + m(`${k1}(${S([[b1, v], [c1, '']])}) ${k2 < 0 ? '-' : '+'} ${Math.abs(k2)}(${S([[b2, v], [c2, '']])})`),
           tag: i === 1 ? 'Challenge' : null,
@@ -359,22 +379,26 @@
               { text: '+' },  { input: { answer: ac, width: 62 } }
             ]
           },
-          explain: `<span class="work">\\(${S([[k1 * b1, v], [k1 * c1, '']])}\\) and \\(${S([[k2 * b2, v], [k2 * c2, '']])}\\), then collect: \\(${S([[av, v], [ac, '']])}\\)</span>`
+          explain: `<span class="work">Expand each bracket: \\(${S([[k1 * b1, v], [k1 * c1, '']])}\\) and \\(${S([[k2 * b2, v], [k2 * c2, '']])}\\). Then collect like terms: \\(${S([[av, v], [ac, '']])}\\).</span>`
         });
       }
 
       // Q9: subtracting a whole bracket.
       (() => {
         const v = rng.pick(['x', 'y', 'n']);
-        const a = rng.int(5, 12), b = rng.int(1, 9);
-        const k = rng.int(2, 5), c = rng.int(1, 5), e = rng.int(1, 8);
-        const av = a - k * c, ac = b - k * e;
+        let a, b, k, c, e, av, ac;
+        do {   // neither collected term may vanish
+          a = rng.int(5, 12); b = rng.int(1, 9);
+          k = rng.int(2, 5); c = rng.int(1, 5); e = rng.int(1, 8);
+          av = a - k * c; ac = b - k * e;
+        } while (av === 0 || ac === 0);
         out.push({
           prompt: 'Expand and simplify ' + m(`${S([[a, v], [b, '']])} - ${k}(${S([[c, v], [e, '']])})`),
           tag: 'Challenge',
           tip: 'Subtracting a bracket flips every sign inside it.',
-          input: { kind: 'expr', answer: S([[av, v], [ac, '']]), prefix: '=' },
-          explain: `<span class="work">\\(-${k}(${S([[c, v], [e, '']])}) = ${S([[-k * c, v], [-k * e, '']])}\\), so the answer is \\(${S([[av, v], [ac, '']])}\\).</span>`
+          // 'expanded' rejects the bracket, and also uncollected like terms.
+          input: { kind: 'expr', mode: 'expanded', answer: S([[av, v], [ac, '']]), prefix: '=' },
+          explain: `<span class="work">Expand the bracket: \\(-${k}(${S([[c, v], [e, '']])}) = ${S([[-k * c, v], [-k * e, '']])}\\), so the whole thing is \\(${S([[a, v], [b, ''], [-k * c, v], [-k * e, '']])}\\). Collect like terms: \\(${S([[av, v], [ac, '']])}\\).</span>`
         });
       })();
 
@@ -392,7 +416,7 @@
               { text: '+' },  { input: { answer: k * c, width: 58 } }, { text: m(v) }
             ]
           },
-          explain: `<span class="work">\\(${T(k, v)}\\times ${T(b, v)} = ${T(k * b, v + '^2')}\\) and \\(${T(k, v)}\\times(${Fmt.num(c)}) = ${T(k * c, v)}\\)</span>`
+          explain: `<span class="work">Expanding: \\(${T(k, v)}\\) multiplies every term inside, and \\(${v}\\times ${v} = ${v}^2\\). \\(${T(k, v)}\\times ${T(b, v)} = ${T(k * b, v + '^2')}\\) and \\(${T(k, v)}\\times(${Fmt.num(c)}) = ${T(k * c, v)}\\), so the answer is \\(${S([[k * b, v + '^2'], [k * c, v]])}\\).</span>`
         });
       })();
 
@@ -439,7 +463,6 @@
         const v = rng.pick(['x', 'y', 'n', 'a', 'm']);
         const k = rng.int(2, 9);
         const b = rng.int(2, 9), c = i === 2 || hard ? rng.nonZero(-9, 9) : rng.int(1, 9);
-        if (gcd(b, c) !== 1) { b === c ? null : null; }
         const bb = b / gcd(b, c), cc = c / gcd(b, c);
         const K = k * gcd(b, c);
         out.push({
@@ -453,14 +476,17 @@
             ]
           },
           tip: 'The first box is the highest common factor.',
-          explain: `<span class="work">HCF is ${K}: \\(${K}(${S([[bb, v], [cc, '']])})\\)</span>`
+          explain: `<span class="work">The highest common factor of ${K * bb} and ${Math.abs(K * cc)} is ${K}, the biggest number that divides both. Divide each term by ${K}: \\(${T(K * bb, v)} \\div ${K} = ${T(bb, v)}\\) and \\(${Fmt.num(K * cc)} \\div ${K} = ${Fmt.num(cc)}\\). So \\(${S([[K * bb, v], [K * cc, '']])} = ${K}(${S([[bb, v], [cc, '']])})\\).</span>`
         });
       }
 
       // Q4: which is fully factorised?
       (() => {
         const v = rng.pick(['x', 'y', 'n']);
-        const k = rng.int(2, 5) * 2, b = rng.int(1, 4), c = rng.int(1, 6);
+        // b and c share no factor, so 2k really is the highest common factor.
+        const k = rng.int(2, 5) * 2, b = rng.int(1, 4);
+        let c = rng.int(1, 6);
+        while (gcd(b, c) !== 1) c = rng.int(1, 6);
         const expr = S([[2 * k * b, v], [2 * k * c, '']]);
         const opts = rng.shuffle([
           { html: m(`${2 * k}(${S([[b, v], [c, '']])})`), right: true },
@@ -471,14 +497,17 @@
         out.push({
           prompt: 'Which is ' + m(expr) + ' <strong>fully</strong> factorised?',
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right), wide: true },
-          explain: `<span class="work">Fully factorised means nothing is left to take out of the bracket.</span>`
+          explain: `<span class="work">The highest common factor of ${2 * k * b} and ${2 * k * c} is ${2 * k}, so take all of it out: \\(${2 * k}(${S([[b, v], [c, '']])})\\). Nothing is left to take out of that bracket. The other two brackets still have a common factor inside.</span>`
         });
       })();
 
       // Q5: spot the mistake — half-factorised.
       (() => {
         const v = rng.pick(['x', 'y', 'n']);
-        const b = rng.int(1, 4), c = rng.int(1, 5);
+        // b and c share no factor, so the highest common factor is exactly 12.
+        const b = rng.int(1, 4);
+        let c = rng.int(1, 5);
+        while (gcd(b, c) !== 1) c = rng.int(1, 5);
         const expr = S([[12 * b, v], [12 * c, '']]);
         const lines = [
           m(expr),
@@ -489,27 +518,32 @@
         out.push({
           prompt: 'Somebody factorised ' + m(expr) + ' like this.',
           input: { kind: 'spot', lines, wrong: 2, cue: 'Click the first line where the work should not have stopped.' },
-          explain: `<span class="work">There is still a factor of 6 inside the bracket. Fully factorised: \\(12(${S([[b, v], [c, '']])})\\).</span>`
+          explain: `<span class="work">Line 3 stops too soon: ${6 * b} and ${6 * c} still share a factor of 6. The highest common factor of ${12 * b} and ${12 * c} is 12, so take all of it out. Fully factorised: \\(12(${S([[b, v], [c, '']])})\\).</span>`
         });
       })();
 
-      // Q6–7: a letter in the common factor.
+      // Q6–7: a letter in the common factor. b and c share no factor, so k
+      // is the whole number part of the HCF. Q7 may subtract; its sign is
+      // printed, so every box takes a positive number.
       for (let i = 0; i < 2; i++) {
         const v = rng.pick(['x', 'y', 'n', 't']);
         const k = rng.int(2, 7);
-        const b = rng.int(2, 6), c = i === 1 ? -rng.int(1, 7) : rng.int(1, 7);
+        const b = rng.int(2, 6);
+        let c;
+        do { c = rng.int(1, 7) * (i === 1 && rng.chance() ? -1 : 1); } while (gcd(b, c) !== 1);
+        const target = S([[k * b, v + '^2'], [k * c, v]]);
         out.push({
-          prompt: 'Factorise ' + m(S([[k * b, v + '^2'], [k * c, v]])) + ' completely.',
+          prompt: 'Factorise ' + m(target) + ' completely.',
           input: {
             kind: 'fill',
             parts: [
               { text: '=' }, { input: { answer: k, width: 52 } }, { text: m(v) }, { text: '(' },
-              { input: { answer: b, width: 52 } }, { text: m(v) }, { text: '+' },
-              { input: { answer: c, width: 52 } }, { text: ')' }
+              { input: { answer: b, width: 52 } }, { text: m(v) }, { text: c < 0 ? '−' : '+' },
+              { input: { answer: Math.abs(c), width: 52 } }, { text: ')' }
             ]
           },
-          tip: 'Both terms contain a ' + m(v) + ', so it comes outside too.',
-          explain: `<span class="work">\\(${T(k, v)}(${S([[b, v], [c, '']])})\\)</span>`
+          tip: 'Both terms contain ' + m(v) + ', so it comes outside too.',
+          explain: `<span class="work">The highest common factor of the numbers ${k * b} and ${Math.abs(k * c)} is ${k}, and both terms contain \\(${v}\\), so the HCF is \\(${T(k, v)}\\). Divide each term by it: \\(${T(k * b, v + '^2')} \\div ${T(k, v)} = ${T(b, v)}\\) and \\(${T(k * c, v)} \\div ${T(k, v)} = ${Fmt.num(c)}\\). So \\(${target} = ${T(k, v)}(${S([[b, v], [c, '']])})\\).</span>`
         });
       }
 
@@ -528,7 +562,7 @@
             kind: 'expr', mode: 'factorised', answer: target, prefix: '=',
             display: m(`${K}(${S([[b, v], [c, '']])})`)
           },
-          explain: `<span class="work">HCF is ${K}.</span>`
+          explain: `<span class="work">The highest common factor of ${K * b} and ${Math.abs(K * c)} is ${K}. Divide each term by ${K}: \\(${T(K * b, v)} \\div ${K} = ${T(b, v)}\\) and \\(${Fmt.num(K * c)} \\div ${K} = ${Fmt.num(c)}\\). So \\(${target} = ${K}(${S([[b, v], [c, '']])})\\).</span>`
         });
       }
 
@@ -536,7 +570,9 @@
       (() => {
         const v = rng.pick(['x', 'y', 'n']);
         const K = rng.pick([2, 3, 4, 5, 6]);
-        const a = rng.int(2, 6), b = rng.nonZero(-7, 7), c = rng.int(1, 7);
+        // a, b and c must share no factor, or K would not be the HCF.
+        let a, b, c;
+        do { a = rng.int(2, 6); b = rng.nonZero(-7, 7); c = rng.int(1, 7); } while (gcd(gcd(a, b), c) !== 1);
         out.push({
           prompt: 'Factorise ' + m(S([[K * a, v + '^2'], [K * b, v], [K * c, '']])) + ' completely.',
           tag: 'Challenge',
@@ -550,7 +586,7 @@
             ]
           },
           tip: 'Only a number comes out here: the last term has no ' + m(v) + '.',
-          explain: `<span class="work">\\(${K}(${S([[a, v + '^2'], [b, v], [c, '']])})\\)</span>`
+          explain: `<span class="work">The highest common factor of ${K * a}, ${Math.abs(K * b)} and ${K * c} is ${K}. The last term has no \\(${v}\\), so no letter comes out. Divide each term by ${K}: \\(${K}(${S([[a, v + '^2'], [b, v], [c, '']])})\\).</span>`
         });
       })();
 
@@ -621,8 +657,10 @@
       (() => {
         const v = rng.pick(['x', 'n', 'p']);
         const a = rng.int(3, 8), x = rng.int(2, 9);
-        // b must differ from a, or two of the distractors read the same.
-        const b = rng.intExcept(3, 14, [a]);
+        // b must differ from a, or two of the distractors read the same; and
+        // b must not be a multiple of a, or dividing first is just as sensible.
+        let b;
+        do { b = rng.intExcept(3, 14, [a]); } while (b % a === 0);
         const c = a * x + b;
         const opts = rng.shuffle([
           { html: `Subtract ${b} from both sides`, right: true },
@@ -633,7 +671,7 @@
         out.push({
           prompt: 'To solve ' + m(`${T(a, v)} + ${b} = ${c}`) + ', what is the sensible <strong>first</strong> move?',
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right), wide: true },
-          explain: `<span class="work">Undo the adding before the multiplying, so the ${T(a, v)} is left on its own.</span>`
+          explain: `<span class="work">Use inverse operations in reverse order: ${b} was added last, so undo that first. Subtracting ${b} from both sides keeps the balance and leaves \\(${T(a, v)} = ${c - b}\\). Dividing first would turn ${b} into a fraction.</span>`
         });
       })();
 
@@ -652,7 +690,7 @@
             ? d => Dia.balance(d, { lx: a, lc: b, rx: 0, rc: c })
             : undefined,
           input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-          explain: `<span class="work">${Fmt.bothSides(b)}: \\(${T(a, v)} = ${c - b}\\). Divide both sides by ${a}: \\(${v} = ${Fmt.num(x)}\\).</span>`
+          explain: `<span class="work">Undo each operation by doing the inverse to both sides. ${Fmt.bothSides(b)}: \\(${T(a, v)} = ${Fmt.num(c - b)}\\). Divide both sides by ${a}: \\(${v} = ${Fmt.num(x)}\\).</span>`
         });
       }
 
@@ -665,7 +703,7 @@
           m(`${T(a, v)} + ${b} = ${c}`),
           m(`${T(a, v)} = ${c} + ${b}`),
           m(`${T(a, v)} = ${c + b}`),
-          m(`${v} = ${Fmt.dp((c + b) / a, 2)}`)
+          m(`${v} ${Number.isInteger((c + b) / a) ? '=' : '\\approx'} ${Fmt.dp((c + b) / a, 2)}`)
         ];
         out.push({
           prompt: 'Somebody solved ' + m(`${T(a, v)} + ${b} = ${c}`) + ' like this.',
@@ -690,13 +728,15 @@
       // Q8: bracket on the left.
       (() => {
         const v = rng.pick(['x', 'n', 'y']);
-        const k = rng.int(2, 6), x = rng.int(2, 9), b = rng.nonZero(-8, 8);
+        const k = rng.int(2, 6), x = rng.int(2, 9);
+        let b;
+        do { b = rng.nonZero(-8, 8); } while (x + b === 0);   // no "= 0" on the right
         const c = k * (x + b);
         out.push({
           prompt: 'Solve ' + m(`${k}(${S([[1, v], [b, '']])}) = ${c}`),
           tag: 'Challenge',
           input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-          explain: `<span class="work">Divide both sides by ${k}: \\(${S([[1, v], [b, '']])} = ${c / k}\\), so \\(${v} = ${x}\\). Expanding first works too.</span>`
+          explain: `<span class="work">The bracket is multiplied by ${k}, so undo that first with the inverse: divide both sides by ${k}: \\(${S([[1, v], [b, '']])} = ${Fmt.num(c / k)}\\). ${Fmt.bothSides(b)}: \\(${v} = ${x}\\). Expanding first works too.</span>`
         });
       })();
 
@@ -710,7 +750,7 @@
           tag: 'Challenge',
           tip: 'Dividing by a negative number flips the sign of the answer.',
           input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-          explain: `<span class="work">${b < 0 ? 'Add ' + Math.abs(b) + ' to' : 'Subtract ' + b + ' from'} both sides: \\(${T(a, v)} = ${Fmt.num(c - b)}\\). Then divide both sides by ${a}: \\(${v} = ${Fmt.num(x)}\\).</span>`
+          explain: `<span class="work">Undo each operation with its inverse, doing the same to both sides. ${Fmt.bothSides(b)}: \\(${T(a, v)} = ${Fmt.num(c - b)}\\). Then divide both sides by ${Fmt.num(a)}: \\(${v} = ${Fmt.num(x)}\\).</span>`
         });
       })();
 
@@ -719,20 +759,22 @@
         const v = rng.pick(['x', 'n', 'y']);
         const a = rng.int(2, 7), x = rng.int(2, 9), b = rng.nonZero(-10, 10);
         const c = a * x + b;
-        const wrongX = x + rng.pick([-2, -1, 1, 2]);
+        // Half the time the value offered is the real solution.
+        const works = rng.chance();
+        const tryX = works ? x : x + rng.pick([-2, -1, 1, 2]);
+        const left = a * tryX + b;
+        const opts = rng.shuffle([
+          { html: 'Yes, both sides come out equal', right: works },
+          { html: 'No, the two sides come out different', right: !works }
+        ]);
         out.push({
-          prompt: 'Is ' + m(`${v} = ${wrongX}`) + ' a solution of ' + m(`${S([[a, v], [b, '']])} = ${c}`) + '?',
+          prompt: 'Is ' + m(`${v} = ${tryX}`) + ' a solution of ' + m(`${S([[a, v], [b, '']])} = ${c}`) + '?',
           tag: 'Challenge',
           tip: 'Substitute and see what the left side comes to.',
-          input: {
-            kind: 'choice',
-            options: [
-              { html: 'Yes, it works' },
-              { html: 'No, the left side comes to something else' }
-            ],
-            correct: 1
-          },
-          explain: `<span class="work">Substituting: \\(${a}\\times ${Fmt.num(wrongX)} ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${Fmt.num(a * wrongX + b)}\\), not ${Fmt.num(c)}. The solution is \\(${v} = ${x}\\).</span>`
+          input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right) },
+          explain: `<span class="work">Substitute \\(${v} = ${tryX}\\) into the left side: \\(${a}\\times ${Fmt.num(tryX)} ${b < 0 ? '-' : '+'} ${Math.abs(b)} = ${Fmt.num(left)}\\). ` +
+                   (works ? `That equals the right side, ${Fmt.num(c)}, so \\(${v} = ${x}\\) is a solution.</span>`
+                          : `That is not ${Fmt.num(c)}, so it is not a solution. The solution is \\(${v} = ${x}\\).</span>`)
         });
       })();
 
@@ -776,12 +818,29 @@
       const hard = diff !== 'core';
 
       /** An equation ax + b = cx + d with a chosen whole-number solution. */
+      // d is never 0, so no number term vanishes from the right side.
       const build = (x, aLo, aHi) => {
-        let a = rng.int(aLo, aHi), c = rng.int(1, aHi - 1);
-        while (a === c) c = rng.int(1, aHi - 1);
-        const b = hard ? rng.nonZero(-12, 12) : rng.int(1, 12);
-        const d = (a - c) * x + b;
+        let a, b, c, d;
+        do {
+          a = rng.int(aLo, aHi); c = rng.int(1, aHi - 1);
+          while (a === c) c = rng.int(1, aHi - 1);
+          b = hard ? rng.nonZero(-12, 12) : rng.int(1, 12);
+          d = (a - c) * x + b;
+        } while (d === 0);
         return { a, b, c, d };
+      };
+
+      /**
+       * Balance steps for av + b = cv + d (a ≠ c, both positive), always
+       * taking the SMALLER group of letters off both sides so the number of
+       * letters left is positive.
+       */
+      const solveBoth = (a, b, c, d, v, x) => {
+        const lo = Math.min(a, c), n = Math.abs(a - c);
+        const take = `Take the smaller group, \\(${T(lo, v)}\\), off both sides: `;
+        return a > c
+          ? take + `\\(${S([[n, v], [b, '']])} = ${Fmt.num(d)}\\). ${Fmt.bothSides(b)}: \\(${T(n, v)} = ${Fmt.num(d - b)}\\).${divStep(n, v, x)}`
+          : take + `\\(${Fmt.num(b)} = ${S([[n, v], [d, '']])}\\). ${Fmt.bothSides(d)}: \\(${Fmt.num(b - d)} = ${T(n, v)}\\).${n === 1 ? ` So \\(${v} = ${Fmt.num(x)}\\).` : divStep(n, v, x)}`;
       };
 
       // Q1: order the steps.
@@ -824,9 +883,9 @@
         ]);
         out.push({
           prompt: 'For ' + m(`${S([[big, v], [b, '']])} = ${S([[small, v], [d, '']])}`) +
-                  ', which move leaves a <strong>positive</strong> number of ' + m(v) + '?',
+                  ', which first move gets all the ' + m(v) + ' terms on <strong>one side</strong>, with a <strong>positive</strong> number of them?',
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right), wide: true },
-          explain: `<span class="work">Take the smaller group of letters off both sides. Subtracting ${T(small, v)} from both sides leaves ${T(big - small, v)} on the left.</span>`
+          explain: `<span class="work">Take the smaller group of letters off both sides, so the balance is kept. Subtracting \\(${T(small, v)}\\) from both sides gives \\(${S([[big - small, v], [b, '']])} = ${d}\\): all the letters are on the left, and there is a positive number of them. Subtracting \\(${T(big, v)}\\) would leave \\(${T(small - big, v)}\\) on the right, and adding \\(${T(big, v)}\\) leaves letters on both sides.</span>`
         });
       })();
 
@@ -841,7 +900,7 @@
           diagram: showBalance ? { w: 270, h: 145 } : undefined,
           draw: showBalance ? dd => Dia.balance(dd, { lx: a, lc: b, rx: c, rc: d }) : undefined,
           input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-          explain: `<span class="work">Take ${T(c, v)} from both sides: \\(${S([[a - c, v], [b, '']])} = ${Fmt.num(d)}\\). ${Fmt.bothSides(b)}: \\(${T(a - c, v)} = ${Fmt.num(d - b)}\\).${divStep(a - c, v, x)}</span>`
+          explain: `<span class="work">${solveBoth(a, b, c, d, v, x)}</span>`
         });
       }
 
@@ -855,12 +914,12 @@
           m(`${S([[a, v], [b, '']])} = ${S([[c, v], [d, '']])}`),
           m(`${S([[a + c, v], [b, '']])} = ${d}`),
           m(`${T(a + c, v)} = ${d - b}`),
-          m(`${v} = ${Fmt.dp((d - b) / (a + c), 2)}`)
+          m(`${v} ${Number.isInteger((d - b) / (a + c)) ? '=' : '\\approx'} ${Fmt.dp((d - b) / (a + c), 2)}`)
         ];
         out.push({
           prompt: 'Somebody solved ' + m(`${S([[a, v], [b, '']])} = ${S([[c, v], [d, '']])}`) + ' like this.',
           input: { kind: 'spot', lines, wrong: 1 },
-          explain: `<span class="work">Line 2 added ${T(c, v)} to the left instead of subtracting it. To keep the balance, take ${T(c, v)} off <em>both</em> sides: \\(${S([[a - c, v], [b, '']])} = ${d}\\). Then ${Fmt.bothSides(b).toLowerCase()} and divide both sides by ${a - c}: \\(${v} = ${x}\\).</span>`
+          explain: `<span class="work">Line 2 added \\(${T(c, v)}\\) to the left instead of subtracting it. To keep the balance, take \\(${T(c, v)}\\) off <em>both</em> sides: \\(${S([[a - c, v], [b, '']])} = ${d}\\). Then ${Fmt.bothSides(b).toLowerCase()} and divide both sides by ${a - c}: \\(${v} = ${x}\\).</span>`
         });
       })();
 
@@ -869,13 +928,13 @@
         const v = rng.pick(['x', 'n', 'y']);
         const x = rng.int(2, 9);
         const a = rng.int(1, 4), c = a + rng.int(2, 5);
-        const d = rng.nonZero(-10, 10);
-        const b = (c - a) * x + d;
+        let b, d;
+        do { d = rng.nonZero(-10, 10); b = (c - a) * x + d; } while (b === 0);
         out.push({
           prompt: 'Solve ' + m(`${S([[a, v], [b, '']])} = ${S([[c, v], [d, '']])}`),
           tip: 'The bigger group of letters is on the right this time.',
           input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-          explain: `<span class="work">Take ${T(a, v)} from both sides: \\(${Fmt.num(b)} = ${S([[c - a, v], [d, '']])}\\). ${Fmt.bothSides(d)}: \\(${Fmt.num(b - d)} = ${T(c - a, v)}\\).${divStep(c - a, v, x)}</span>`
+          explain: `<span class="work">${solveBoth(a, b, c, d, v, x)}</span>`
         });
       })();
 
@@ -884,13 +943,13 @@
         const v = rng.pick(['x', 'n', 'y']);
         const x = rng.int(2, 8);
         const a = rng.int(3, 7), c = -rng.int(1, 4);
-        const b = rng.nonZero(-9, 9);
-        const d = (a - c) * x + b;
+        let b, d;
+        do { b = rng.nonZero(-9, 9); d = (a - c) * x + b; } while (d === 0);
         out.push({
           prompt: 'Solve ' + m(`${S([[a, v], [b, '']])} = ${S([[c, v], [d, '']])}`),
           tag: 'Challenge',
           input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-          explain: `<span class="work">Adding ${T(-c, v)} to both sides gives \\(${S([[a - c, v], [b, '']])} = ${Fmt.num(d)}\\). ${Fmt.bothSides(b)}: \\(${T(a - c, v)} = ${Fmt.num(d - b)}\\).${divStep(a - c, v, x)}</span>`
+          explain: `<span class="work">Get the letters on one side with a positive number of them: adding \\(${T(-c, v)}\\) to both sides gives \\(${S([[a - c, v], [b, '']])} = ${Fmt.num(d)}\\). ${Fmt.bothSides(b)}: \\(${T(a - c, v)} = ${Fmt.num(d - b)}\\).${divStep(a - c, v, x)}</span>`
         });
       })();
 
@@ -898,37 +957,26 @@
       (() => {
         const v = rng.pick(['x', 'n', 'y']);
         const x = rng.int(2, 8);
-        const k1 = rng.int(2, 5), p = rng.nonZero(-6, 6);
-        let k2 = rng.int(1, 4); while (k2 === k1) k2 = rng.int(1, 4);
-        const q = ((k1 - k2) * x + k1 * p) / k2;
-        // Choose p so q lands on a whole number.
-        const qq = Math.round(q);
-        const pp = (k2 * qq - (k1 - k2) * x) / k1;
-        if (!Number.isInteger(pp) || pp === 0) {
-          const p2 = rng.nonZero(-5, 5);
-          const rhsTotal = k1 * (x + p2);
-          out.push({
-            prompt: 'Solve ' + m(`${k1}(${S([[1, v], [p2, '']])}) = ${rhsTotal}`),
-            tag: 'Challenge',
-            input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-            explain: `<span class="work">Divide both sides by ${k1}: \\(${S([[1, v], [p2, '']])} = ${rhsTotal / k1}\\). ${Fmt.bothSides(p2)}: \\(${v} = ${x}\\).</span>`
-          });
-        } else {
-          out.push({
-            prompt: 'Solve ' + m(`${k1}(${S([[1, v], [pp, '']])}) = ${k2}(${S([[1, v], [qq, '']])})`),
-            tag: 'Challenge',
-            tip: 'Expand both brackets first.',
-            input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
-            explain: `<span class="work">Expanding: \\(${S([[k1, v], [k1 * pp, '']])} = ${S([[k2, v], [k2 * qq, '']])}\\). Take ${T(k2, v)} from both sides: \\(${S([[k1 - k2, v], [k1 * pp, '']])} = ${k2 * qq}\\). ${Fmt.bothSides(k1 * pp)}: \\(${T(k1 - k2, v)} = ${k2 * qq - k1 * pp}\\).${divStep(k1 - k2, v, x)}</span>`
-          });
-        }
+        // k1(v + p) = k2(v + q): draw until q is a whole number, not zero.
+        let k1, k2, p, q;
+        do {
+          k1 = rng.int(2, 5); k2 = rng.intExcept(2, 5, [k1]); p = rng.nonZero(-6, 6);
+          q = ((k1 - k2) * x + k1 * p) / k2;
+        } while (!Number.isInteger(q) || q === 0 || Math.abs(q) > 12 || p === -x);
+        out.push({
+          prompt: 'Solve ' + m(`${k1}(${S([[1, v], [p, '']])}) = ${k2}(${S([[1, v], [q, '']])})`),
+          tag: 'Challenge',
+          tip: 'Expand both brackets first.',
+          input: { kind: 'number', prefix: m(v) + ' =', answer: x, width: 78 },
+          explain: `<span class="work">Expand both brackets: \\(${S([[k1, v], [k1 * p, '']])} = ${S([[k2, v], [k2 * q, '']])}\\). ${solveBoth(k1, k1 * p, k2, k2 * q, v, x)}</span>`
+        });
       })();
 
       // Q10: write the equation from a statement, then solve.
       (() => {
         const v = 'n';
         const x = rng.int(3, 12);
-        const a = rng.int(3, 6), c = rng.int(1, a - 1);
+        const a = rng.int(3, 7), c = rng.int(2, a - 1);   // never "multiply by 1"
         const b = rng.int(2, 9);
         const d = (a - c) * x + b;
         out.push({
@@ -938,7 +986,7 @@
           tag: 'Challenge',
           tip: 'Write the equation first: ' + m(`${T(a, v)} + ${b} = ${T(c, v)} + ${d}`),
           input: { kind: 'number', prefix: 'The number is', answer: x, width: 78 },
-          explain: `<span class="work">\\(${S([[a, v], [b, '']])} = ${S([[c, v], [d, '']])}\\). Take ${T(c, v)} from both sides: \\(${S([[a - c, v], [b, '']])} = ${d}\\). Subtract ${b} from both sides: \\(${T(a - c, v)} = ${d - b}\\).${divStep(a - c, v, x)}</span>`
+          explain: `<span class="work">Call the number \\(${v}\\). Both ways give the same answer, so \\(${S([[a, v], [b, '']])} = ${S([[c, v], [d, '']])}\\). ${solveBoth(a, b, c, d, v, x)}</span>`
         });
       })();
 

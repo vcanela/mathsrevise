@@ -289,30 +289,47 @@ const Algebra = (() => {
   // the written structure, not just the value, so this inspects the source.
   const FACTOR_RE = /^\s*(-?\d*)\s*([a-zA-Z](?:\^\d+)?)?\s*\(([^()]+)\)\s*$/;
 
-  /** True if `src` is written as k·(…) or k·x·(…) with the bracket reduced. */
-  function isFactorised(src) {
-    const m = FACTOR_RE.exec(String(src).replace(/[−–—]/g, '-').replace(/\s+/g, ''));
-    if (!m) return false;
+  /**
+   * Bring the obvious spellings of k(…) to one shape before FACTOR_RE reads
+   * them: 8*(4p-5), 8×(4p-5), 4*x(…), (4p-5)8 and (4p-5)*8 all become 8(4p-5).
+   */
+  function factorShape(src) {
+    let s = plain(src).replace(/[−–—]/g, '-').replace(/[×·]/g, '*').replace(/\s+/g, '');
+    const back = /^\(([^()]+)\)\*?(\d*\*?[a-zA-Z]?(?:\^\d+)?)$/.exec(s);   // (…)k → k(…)
+    if (back && back[2]) s = back[2] + '(' + back[1] + ')';
+    s = s.replace(/\*(?=\()/, '').replace(/^(-?\d+)\*(?=[a-zA-Z])/, '$1');
+    return FACTOR_RE.exec(s);
+  }
+
+  /** Why `src` is not a finished k·(…) or k·x·(…) form, or null if it is. */
+  function factorProblem(src) {
+    const m = factorShape(src);
+    if (!m) return 'shape';
     const outsideNum = m[1] === '' || m[1] === '-' ? (m[1] === '-' ? -1 : 1) : parseInt(m[1], 10);
     const outsideVar = m[2] || '';
-    if (outsideNum === 0) return false;
+    if (outsideNum === 0) return 'shape';
     let inner;
-    try { inner = parse(m[3]).poly; } catch (_) { return false; }
-    if (inner.size < 2) return false;                       // 3(x) is not factorising
-    if (polyContent(inner) !== 1) return false;             // 2(2x+4) is not finished
+    try { inner = parse(m[3]).poly; } catch (_) { return 'shape'; }
+    if (inner.size < 2) return 'shape';                     // 3(x) is not factorising
+    if (polyContent(inner) !== 1) return 'common';          // 2(2x+4) is not finished
     // Nothing common left: no variable appears in every term of the bracket.
     const varSets = [...inner.keys()].map(k => new Set(Object.keys(keyVars(k))));
-    for (const v of varSets[0] || []) if (varSets.every(s => s.has(v))) return false;
-    if (Math.abs(outsideNum) === 1 && !outsideVar) return false; // 1(3x+6) is not factorising
-    return true;
+    for (const v of varSets[0] || []) if (varSets.every(s => s.has(v))) return 'common';
+    if (Math.abs(outsideNum) === 1 && !outsideVar) return 'shape'; // 1(3x+6) is not factorising
+    return null;
   }
+
+  /** True if `src` is written as k·(…) or k·x·(…) with the bracket reduced. */
+  function isFactorised(src) { return factorProblem(src) === null; }
 
   /** Full factorising check: correct value AND fully taken outside. */
   function checkFactorised(src, target) {
     const t = tryParse(src);
     if (!t.ok) return { ok: false, why: t.error };
     if (!equal(t.expr, target)) return { ok: false, why: 'That does not expand back to the original.' };
-    if (!isFactorised(src)) return { ok: false, why: 'Not fully factorised — there is still a common factor to take outside.' };
+    const problem = factorProblem(src);
+    if (problem === 'common') return { ok: false, why: 'Not fully factorised — there is still a common factor to take outside.' };
+    if (problem) return { ok: false, why: 'Write it as a factor outside one bracket, such as 3(2x + 5).' };
     return { ok: true };
   }
 
@@ -336,14 +353,45 @@ const Algebra = (() => {
     return { ok: true };
   }
 
-  /** An expanded answer: the right value, with no brackets left in it. */
+  /**
+   * True if no two written terms of `src` are like terms, so 5a + 3b passes
+   * but 2a + 3a + 3b, or 3 + 4, does not. Terms are split at the + and −
+   * signs outside any bracket; a term worth zero (0x) is ignored.
+   */
+  function isCollected(src) {
+    let tok;
+    try { tok = tokenise(plain(src)); } catch (_) { return false; }
+    const terms = [[]];
+    let depth = 0;
+    tok.forEach((t, i) => {
+      if (t.t === '(') depth++;
+      if (t.t === ')') depth--;
+      const prev = tok[i - 1];
+      const binary = prev && !'+-*/^('.includes(prev.t);
+      if (depth === 0 && (t.t === '+' || t.t === '-') && binary) terms.push([]);
+      terms[terms.length - 1].push(t);
+    });
+    const seen = new Set();
+    for (const part of terms) {
+      let poly;
+      try { poly = parseTokens(part); } catch (_) { return false; }
+      for (const k of poly.keys()) { if (seen.has(k)) return false; seen.add(k); }
+    }
+    return true;
+  }
+
+  /**
+   * An expanded answer: the right value, with no brackets left in it and the
+   * like terms collected, so typing the question back is not accepted.
+   */
   function checkExpanded(src, target) {
     const t = tryParse(src);
     if (!t.ok) return { ok: false, why: t.error };
     if (/[()]/.test(src)) return { ok: false, why: 'Expand it fully: the answer should have no brackets.' };
     if (!equal(t.expr, target)) return { ok: false, why: null };
+    if (!isCollected(src)) return { ok: false, why: 'Collect the like terms: each kind of term should appear only once.' };
     return { ok: true };
   }
 
-  return { parse, tryParse, equal, polyTex, isFactorised, checkFactorised, checkBrackets, checkExpanded, Expression, fr };
+  return { parse, tryParse, equal, polyTex, isFactorised, isCollected, checkFactorised, checkBrackets, checkExpanded, Expression, fr };
 })();
