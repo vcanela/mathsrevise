@@ -231,9 +231,38 @@ const Sci = (() => {
   function word(rng, o) {
     return {
       prompt: o.prompt, note: o.note, tip: o.tip, hints: o.hints, tag: o.tag,
-      input: { kind: 'word', answer: o.answer, exact: o.exact, prefix: o.prefix, suffix: o.suffix, placeholder: o.placeholder, width: o.width },
+      input: { kind: 'word', answer: o.answer, exact: o.exact, prefix: o.prefix, suffix: o.suffix, placeholder: o.placeholder, width: o.width,
+               forgive: o.forgive, also: o.also, near: o.near },
       explain: o.explain, learn: o.learn
     };
+  }
+
+  /**
+   * Recall a science term by typing it. Remembering the idea is the point,
+   * so a small slip of spelling is forgiven and corrected in the feedback.
+   * `near` lists the real terms it must not be mistaken for; the common
+   * pairs below are added for every item, so condensation never passes for
+   * conduction however the slip falls. `also` lists everyday words accepted.
+   */
+  const CONFUSED = [
+    ['reflection', 'refraction'], ['condensation', 'conduction', 'convection'], ['evaporation', 'condensation'],
+    ['melting', 'freezing'], ['sublimation', 'deposition'], ['conduction', 'convection', 'radiation'],
+    ['anion', 'cation'], ['mitosis', 'meiosis'], ['ammeter', 'voltmeter'], ['ampere', 'volt', 'ohm'],
+    ['absorbed', 'reflected', 'transmitted'], ['waxing', 'waning'], ['solute', 'solvent', 'solution'],
+    ['cerebrum', 'cerebellum'], ['gene', 'genes'], ['alkali', 'alkaline'], ['acid', 'acidic'],
+    ['vein', 'veins'], ['abiotic', 'biotic'], ['ionic', 'covalent'], ['sedimentary', 'metamorphic', 'igneous'],
+    ['population', 'community', 'ecosystem'], ['tissue', 'organ'], ['decanting', 'filtration'],
+    ['phenotype', 'genotype'], ['ovulation', 'menstruation'], ['mantle', 'crust', 'core'], ['comet', 'asteroid', 'meteor'],
+    ['planet', 'dwarf planet'], ['hydrogen', 'nitrogen', 'oxygen'], ['chlorine', 'fluorine'], ['newton', 'pascal'],
+    ['respiration', 'photosynthesis'], ['diffusion', 'osmosis'], ['virus', 'bacteria']
+  ];
+  function recall(rng, o) {
+    const answers = [].concat(o.answer).map(a => a.toLowerCase());
+    const near = new Set((o.near || []).map(a => a.toLowerCase()));
+    CONFUSED.forEach(set => {
+      if (set.some(w => answers.includes(w))) set.forEach(w => { if (!answers.includes(w)) near.add(w); });
+    });
+    return word(rng, Object.assign({}, o, { forgive: true, near: [...near], placeholder: o.placeholder || 'type the term' }));
   }
 
   /**
@@ -263,7 +292,7 @@ const Sci = (() => {
                  'Hemi', 'Grace', 'Losa', 'Arjun', 'Kiri', 'Noah', 'Isla', 'Tane', 'Mei', 'Oliver'];
   const name = rng => rng.pick(NAMES);
 
-  return { topic, gen, choice, tf, sort, label, spot, match, order, word, write, table, name, NAMES, m, markSeen,
+  return { topic, gen, choice, tf, sort, label, spot, match, order, word, recall, write, table, name, NAMES, m, markSeen,
            set memory(on) { memory = !!on; }, get memory() { return memory; },
            set challenge(on) { challenge = !!on; }, get challenge() { return challenge; } };
 })();

@@ -171,6 +171,9 @@ function checkQuestion(where, q) {
       const list = [].concat(inp.answer);
       if (!list.length || list.some(a => typeof a !== 'string' || !a.trim())) return fail(where, 'word has no answer');
       if (list.some(a => /\s{2,}|^\s|\s$/.test(a))) fail(where, 'word answer has stray spaces: ' + JSON.stringify(list));
+      // A forgiving answer must never also be one of the terms it guards against.
+      const low = list.concat(inp.also || []).map(a => a.toLowerCase());
+      (inp.near || []).forEach(n => { if (low.includes(n.toLowerCase())) fail(where, 'recall answer is also a near term: ' + n); });
       break;
     }
     case 'label': {

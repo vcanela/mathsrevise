@@ -217,8 +217,49 @@ const Exercise = (() => {
    * `answer` is the spelling (or a list of acceptable ones). Capitals, outer
    * spaces, a trailing full stop and curly apostrophes are forgiven; the
    * letters themselves must be exact, because spelling is the point.
+   *
+   * Recall is different: in science the point is remembering the idea, so
+   * `forgive` lets through a slip of a letter or two (one in a word of five
+   * to eight letters, two from nine), and the feedback shows the spelling.
+   * A slip is only forgiven when the answer is the nearest word the student
+   * could have meant: `near` lists the real terms it must never be mistaken
+   * for (reflection for refraction), and a typed word closer to one of those,
+   * or tied with it, is wrong. `also` lists everyday words accepted as right
+   * (half moon), where the feedback then names the proper term.
    */
   const normWord = s => String(s).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+  /** Edit distance, counting a swap of two neighbouring letters as one slip. */
+  function slips(a, b) {
+    const d = [];
+    for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  const allowed = w => w.replace(/[^a-z]/g, '').length >= 9 ? 2 : w.replace(/[^a-z]/g, '').length >= 5 ? 1 : 0;
+  /**
+   * Mark a typed recall answer. Returns 'exact', 'also' (an accepted everyday
+   * word), 'slip' (a forgiven misspelling) or '' (wrong). Exported for the
+   * checker, which tests every forgiving item against its own near terms.
+   */
+  function recall(typed, answers, also, near) {
+    const t = normWord(typed);
+    if (answers.some(a => normWord(a) === t)) return 'exact';
+    if ((also || []).some(a => normWord(a) === t)) return 'also';
+    if ((near || []).some(a => normWord(a) === t)) return '';
+    const best = list => Math.min(Infinity, ...list.map(a => slips(normWord(a), t)));
+    const mine = Math.min(...answers.concat(also || []).map(a => {
+      const d = slips(normWord(a), t);
+      return d <= allowed(normWord(a)) ? d : Infinity;
+    }));
+    if (mine === Infinity) return '';
+    return mine < best(near || []) ? 'slip' : '';
+  }
+  Inputs.recall = recall;
   Inputs.word = spec => {
     const answers = [].concat(spec.answer);
     const box = h('input', {
@@ -236,12 +277,22 @@ const Exercise = (() => {
       focus:  () => box.focus(),
       lock:   () => { box.disabled = true; },
       check() {
+        const shown = spec.exact ? '<code class="out">' + esc(answers[0]) + '</code>' : '<strong>' + esc(answers[0]) + '</strong>';
+        if (spec.forgive || spec.also) {
+          const how = recall(box.value, answers, spec.also, spec.near);
+          const ok = how !== '';
+          box.classList.add(ok ? 'ok' : 'bad');
+          const term = '<b>' + esc(answers[0]) + '</b>';
+          const note = how === 'slip' ? `<span class="spell">The spelling is ${term}.</span>`
+                     : how === 'also' ? `<span class="spell">The scientific term is ${term}.</span>` : '';
+          return { ok, note, correctHTML: 'Answer: ' + shown };
+        }
         // `exact` is for a program's output, where capitals and spacing are
         // part of the answer: only spaces at either end are forgiven.
         const same = spec.exact ? (a, b) => String(a).trim() === String(b).trim() : (a, b) => normWord(a) === normWord(b);
         const ok = answers.some(a => same(a, box.value));
         box.classList.add(ok ? 'ok' : 'bad');
-        return { ok, correctHTML: 'Answer: ' + (spec.exact ? '<code class="out">' + esc(answers[0]) + '</code>' : '<strong>' + esc(answers[0]) + '</strong>') };
+        return { ok, correctHTML: 'Answer: ' + shown };
       }
     };
   };
@@ -859,7 +910,7 @@ const Exercise = (() => {
       fb.innerHTML = res.written
         ? '<strong>Written</strong>' + (q.explain ? q.explain : '')
         : res.ok
-        ? '<strong>Correct</strong>' + (q.explain ? q.explain : '')
+        ? '<strong>Correct</strong>' + (res.note || '') + (q.explain ? q.explain : '')
         : '<strong>Not quite</strong>' + res.correctHTML + (q.explain ? '<br>' + q.explain : '');
 
       stuckBtn.style.display = 'none';

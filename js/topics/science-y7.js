@@ -47,6 +47,15 @@
 
   const ADDED = ['melting', 'evaporation', 'sublimation'];
 
+  // Melting and boiling points in °C, rounded. Three are liquids at room temperature.
+  const POINTS = [
+    { name: 'water', mp: 0, bp: 100 }, { name: 'ethanol', mp: -114, bp: 78 }, { name: 'mercury', mp: -39, bp: 357 },
+    { name: 'iron', mp: 1538, bp: 2862 }, { name: 'sulfur', mp: 115, bp: 445 }, { name: 'table salt', mp: 801, bp: 1465 },
+    { name: 'oxygen', mp: -218, bp: -183 }, { name: 'nitrogen', mp: -210, bp: -196 }
+  ];
+  /** A temperature with a proper minus sign. */
+  const deg = x => String(x).replace('-', '−');
+
   Sci.topic({
     id: 's7e1', unit: 'y7',
     title: 'Particles and States of Matter',
@@ -111,6 +120,12 @@
         id: 'water', title: 'Water is unusual',
         text: '<p>Most substances are denser as a solid. Water is the exception: freezing locks its particles into an arrangement with gaps, which takes up <strong>more</strong> space.</p>' +
               '<p>So ice floats, and a full glass bottle can crack in the freezer.</p>'
+      },
+      {
+        id: 'points', title: 'Melting and boiling points',
+        text: '<p>Each substance melts at its own <strong>melting point</strong> and boils at its own <strong>boiling point</strong>.</p>' +
+              '<p>Below the melting point it is a solid; between the two it is a liquid; above the boiling point it is a gas.</p>' +
+              '<p>While it melts or boils, its temperature <strong>stays the same</strong>: the energy goes into freeing the particles, not speeding them up.</p>'
       },
       {
         id: 'fair', title: 'A fair test',
@@ -263,7 +278,7 @@
               'A metal rod gets slightly longer when it is heated.',
               'Heating gives the rod’s particles more thermal energy.',
               'Each particle gets bigger, so the rod gets longer.',
-              'When the rod cools, the particles shrink back to their normal size.'
+              'When the rod cools, its particles move less and settle closer together again.'
             ],
             wrong: 2,
             explain: 'The particles stay exactly the same size. They move faster and push slightly further apart, so the rod as a whole gets longer.'
@@ -276,7 +291,7 @@
                 `${g} g of ice is sealed in a container and left to melt.`,
                 'The ice changes from a solid to a liquid.',
                 'Liquid water is lighter than ice, so some of the mass is lost.',
-                `The water will have a mass of less than ${g} g.`
+                'Once melted, the water takes up a little less space than the ice did.'
               ],
               wrong: 2,
               explain: `Mass is conserved during a change of state. The same particles are there, just arranged differently, so the water has a mass of ${g} g.`
@@ -314,6 +329,17 @@
             ],
             wrong: 2,
             explain: 'The spaces between gas particles are empty. Air is itself a gas, made of particles, so it cannot be what fills the gaps.'
+          }),
+          rng => Sci.spot(rng, {
+            prompt: 'A student explains why a balloon shrinks when it is left in a cold room.',
+            lines: [
+              'A blown-up balloon is left in a cold room overnight.',
+              'The air inside the balloon loses thermal energy.',
+              'The air particles get smaller, so the balloon shrinks.',
+              'When the balloon is warmed again, it gets bigger.'
+            ],
+            wrong: 2,
+            explain: 'The air particles stay the same size. They slow down and push less hard on the inside of the rubber, so the air takes up less space.'
           })
         ]
       },
@@ -339,7 +365,7 @@
           rng => TF(rng, { learn: 'changes', statement: 'Water vapour can turn straight into ice without becoming a liquid first.', answer: true,
             explain: 'That is deposition, gas straight to solid, which is how frost forms.' }),
           rng => TF(rng, { statement: 'Everything around us is made of particles too small to see, even with an ordinary microscope.', answer: true,
-            explain: 'All matter is made of sub-microscopic particles.' }),
+            explain: 'The particles of matter are far smaller than cells, so even a microscope that shows cells cannot show them.' }),
           rng => TF(rng, { statement: "Particles in a liquid can slide past each other.", answer: true, learn: 'states',
             explain: "That is why a liquid flows and takes the shape of its container." }),
           rng => TF(rng, { statement: "A gas keeps its own shape.", answer: false, learn: 'states',
@@ -397,53 +423,55 @@
         items: [
           rng => C(rng, {
             prompt: 'A glass bottle filled to the top with water cracks in the freezer. Which is the best explanation?',
-            right: 'Water expands as it freezes, because its particles lock into a fixed arrangement with gaps that takes up more space.',
+            right: 'Water expands as it freezes, so the ice needs more room than the bottle has.',
             wrong: [
               'The cold makes the glass shrink and squeeze the water until the bottle cracks.',
-              'Freezing adds more particles to the water, so there is more of it.',
-              'The ice particles are bigger than water particles, so they need more room.'
+              'Freezing adds extra particles to the water, so there is more of it to fit in.',
+              'Ice particles are bigger than water particles, so together they need more room.'
             ],
-            explain: 'Unlike most substances, water takes up more space as a solid, so a full bottle has nowhere for the extra volume to go.'
+            explain: 'Freezing locks the water particles into an arrangement with gaps, so the ice takes up more space than the water did. The particles do not grow, and none are added.'
           }),
           rng => C(rng, { learn: 'everyday',
             prompt: 'On a cold morning, the inside of a car’s windows is covered in tiny drops of water. Which is the best explanation?',
-            right: 'Water vapour in the air inside the car loses thermal energy on the cold glass and condenses into liquid.',
+            right: 'Water vapour in the car’s air condenses on the cold glass.',
             wrong: [
               'Rain has soaked through tiny holes in the glass overnight.',
-              'The glass is so cold that it has started to melt.',
+              'The cold glass has started to melt and is dripping.',
               'The cold glass turns air particles into water particles.'
             ],
-            explain: 'This is condensation. The water was already in the air as a gas; the cold glass takes thermal energy from it.'
+            explain: 'This is condensation. The water was already in the air as a gas; the cold glass takes thermal energy from it. Particles of one substance never turn into another.'
           }),
           rng => C(rng, { learn: 'energy',
             prompt: 'Why can a wet road become icy on a clear, cold night?',
-            right: 'The water on the road loses thermal energy to the cold air until its particles settle into a fixed arrangement: it freezes.',
+            right: 'The water loses thermal energy to the cold air and freezes.',
             wrong: [
-              'The road gives thermal energy to the water, and that turns it solid.',
+              'The road gives thermal energy to the water, which turns it solid.',
               'The water particles shrink in the cold and stick to the road.',
-              'The water evaporates and leaves ice behind.'
+              'The water evaporates in the cold air and leaves ice behind.'
             ],
-            explain: 'Freezing happens when thermal energy is removed, not added.'
+            explain: 'Freezing happens when thermal energy is removed, not added: the particles slow down until the attractions hold them in a fixed arrangement. They do not shrink.'
           }),
           rng => C(rng, { learn: 'expand',
             prompt: 'Long bridges have small gaps in them called expansion joints. What are they for?',
-            right: 'In hot weather the bridge’s materials expand, and the gaps give them room to get longer without cracking.',
+            right: 'They give the bridge room to expand in hot weather.',
             wrong: [
-              'The gaps let the bridge cool down faster in summer.',
-              'In hot weather the particles in the bridge get bigger and need somewhere to go.',
-              'The gaps make the bridge lighter so that it does not sink.'
+              'They let the bridge cool down faster on hot summer afternoons.',
+              'They give the bridge’s particles room to grow bigger in the heat.',
+              'They make the bridge lighter so that it does not sag or sink.'
             ],
-            explain: 'Materials expand when their thermal energy increases, because their particles move more and push further apart. The particles do not grow.'
+            explain: 'Materials expand when their thermal energy increases, because their particles move more and push further apart. Without gaps, the bridge would push against itself and crack. The particles do not grow.'
           }),
           rng => C(rng, { learn: "expand",
             prompt: "Power lines sag lower on a hot summer day. Which is the best explanation?",
-            right: "The wires expand as their thermal energy increases, so they get slightly longer.", wrong: ["The wires get heavier in the heat.", "The particles in the wires get bigger.", "The poles shrink in the heat."],
-            explain: "Heated particles move more and push slightly further apart, so the wire gets longer. The particles themselves do not grow."
+            right: "The wires expand in the heat, so they get slightly longer.",
+            wrong: ["The wires get heavier in the heat, so they pull down more.", "The particles in the wires get bigger, so the wires stretch.", "The poles shrink in the heat, so the wires hang lower."],
+            explain: "Heated particles move more and push slightly further apart, so the wire gets longer. The particles themselves do not grow, and the mass stays the same."
           }),
           rng => C(rng, { learn: "everyday",
             prompt: "Why does a wet towel dry faster on a warm, windy day?",
-            right: "More water particles gain enough energy to escape, and the wind carries the water vapour away.", wrong: ["The wind pushes the water particles out of existence.", "The warmth makes the water particles shrink.", "The towel absorbs the water into its fibres."],
-            explain: "This is evaporation. Warmth speeds the particles up, and wind moves the vapour away."
+            right: "More water particles escape, and the wind carries the vapour away.",
+            wrong: ["The wind destroys the water particles as it blows through.", "The warmth makes the water particles shrink until they vanish.", "The towel soaks the water deeper into its fibres, out of sight."],
+            explain: "This is evaporation. Warmth gives more particles enough energy to escape, and the wind moves the vapour away. The particles still exist, spread through the air as water vapour."
           })
         ]
       },
@@ -488,12 +516,98 @@
             }));
             out.push(rng => C(rng, {
               prompt: sc.setup.replace('{n}', Sci.name(rng)) + ' Which of these must be kept the same to make it a fair test?',
-              right: rng.pick(sc.cv), wrong: [sc.iv, sc.dv, 'Nothing, as long as you are careful'],
-              explain: 'Controlled variables are kept the same, so that only the independent variable can be causing any difference.'
+              right: rng.pick(sc.cv), wrong: [sc.iv, sc.dv, 'Nothing else, as long as each test is repeated'],
+              explain: 'Controlled variables are kept the same, so that only the independent variable can be causing any difference. Repeating a test makes it more reliable, but cannot make an unfair test fair.'
             }));
           }
           return out;
         })()
+      },
+
+      // 11 · Melting and boiling points, and the flat part while it melts.
+      {
+        name: 'Melting and boiling points', learn: 'points',
+        items: [
+          Sci.gen(rng => {
+            // One liquid at room temperature among three that are not.
+            const liquid = rng.pick(POINTS.filter(p => p.mp < 25 && p.bp > 25));
+            const others = rng.sample(POINTS.filter(p => !(p.mp < 25 && p.bp > 25)), 3);
+            const four = rng.shuffle([liquid, ...others]);
+            return C(rng, {
+              prompt: 'Melting and boiling points:' +
+                      Sci.table(['Substance', 'Melting point (°C)', 'Boiling point (°C)'], four.map(p => [p.name, deg(p.mp), deg(p.bp)])) +
+                      'Which of these is a <strong>liquid</strong> at room temperature, 25 °C?',
+              right: liquid.name, wrong: others.map(p => p.name), wide: false,
+              explain: `A substance is a liquid between its melting point and its boiling point. ${liquid.name[0].toUpperCase() + liquid.name.slice(1)} melts at ${deg(liquid.mp)} °C and boils at ${deg(liquid.bp)} °C, so 25 °C is in between. ` +
+                       'The others are either still solid (melting point above 25 °C) or already a gas (boiling point below 25 °C).'
+            });
+          }),
+          Sci.gen(rng => {
+            const p = rng.pick(POINTS);
+            const state = rng.int(0, 2);
+            // A temperature safely inside the chosen range.
+            const t = state === 0 ? p.mp - rng.int(1, 4) * 10 : state === 1 ? Math.round((p.mp + p.bp) / 2) : p.bp + rng.int(2, 6) * 10;
+            return C(rng, {
+              prompt: `${p.name[0].toUpperCase() + p.name.slice(1)} melts at ${deg(p.mp)} °C and boils at ${deg(p.bp)} °C. What state is it in at ${deg(t)} °C?`,
+              options: ['solid', 'liquid', 'gas'], right: ['solid', 'liquid', 'gas'][state], wide: false,
+              explain: ['Below its melting point, a substance is a solid.',
+                        'Between its melting point and its boiling point, a substance is a liquid.',
+                        'Above its boiling point, a substance is a gas.'][state] +
+                       ` ${deg(t)} °C is ${['below ' + deg(p.mp) + ' °C', 'between ' + deg(p.mp) + ' °C and ' + deg(p.bp) + ' °C', 'above ' + deg(p.bp) + ' °C'][state]}.`
+            });
+          }),
+          rng => C(rng, { learn: 'energy',
+            prompt: 'Ice is heated steadily, and its temperature is read every minute:' +
+                    Sci.table(['Time (min)', '0', '1', '2', '3', '4', '5', '6', '7'], [['Temperature (°C)', '−12', '−6', '0', '0', '0', '0', '5', '10']]) +
+                    'Why does the temperature stay at 0 °C from 2 to 5 minutes?',
+            right: 'The energy is melting the ice, not warming it.',
+            wrong: ['The burner gave out no energy for those minutes.', 'Ice cannot take in energy until it is all water.', 'The thermometer cannot read anything above 0 °C.'],
+            explain: 'While ice melts, the energy it takes in frees the particles from their fixed arrangement instead of speeding them up. So the temperature stays at 0 °C until all the ice has melted, then rises again.'
+          }),
+          rng => C(rng, { learn: 'energy',
+            prompt: 'A pot of water heats up to 100 °C, then stays at 100 °C while it boils, even though the stove is still on. Where is the energy going?',
+            right: 'Into turning liquid water into a gas',
+            wrong: ['Into making the water particles bigger', 'Into heating the pot instead of the water', 'Nowhere: a stove stops heating at 100 °C'],
+            explain: 'At its boiling point, the energy goes into freeing particles from the liquid so they escape as a gas, not into making them faster. The temperature rises again only once all the water is gas.'
+          })
+        ]
+      },
+
+      // 12 · Name the change: typed recall.
+      {
+        name: 'Name the change', learn: 'changes',
+        items: [
+          rng => Sci.recall(rng, {
+            prompt: 'A solid gains thermal energy and turns into a liquid, like butter in a hot pan. What is this change of state called?',
+            answer: ['melting', 'melt', 'melts'],
+            explain: 'Melting: solid to liquid. The particles gain enough energy to break out of their fixed arrangement and slide past each other. The reverse is freezing.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'A liquid loses thermal energy and turns into a solid, like water in an ice-cube tray. What is this change of state called?',
+            answer: ['freezing', 'freeze', 'freezes', 'solidifying', 'solidification'],
+            explain: 'Freezing: liquid to solid. The particles slow down until the attractions hold them in a fixed arrangement. The reverse is melting.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Particles escape from the surface of a liquid and become a gas, as when a puddle dries up. What is this change of state called?',
+            answer: ['evaporation', 'evaporating', 'evaporate', 'evaporates', 'vaporisation', 'vaporization'],
+            explain: 'Evaporation: liquid to gas. The fastest particles escape from the surface. The reverse, gas to liquid, is condensation.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Water vapour touches a cold mirror, loses thermal energy and forms drops of liquid. What is this change of state called?',
+            answer: ['condensation', 'condensing', 'condense', 'condenses'],
+            explain: 'Condensation: gas to liquid. The vapour particles slow down and the attractions pull them together. The reverse is evaporation.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Dry ice turns straight from a solid into a gas, without ever becoming a liquid. What is this change of state called?',
+            answer: ['sublimation', 'subliming', 'sublimating', 'sublime', 'sublimate', 'sublimes'],
+            explain: 'Sublimation: solid straight to gas. The reverse, gas straight to solid, is deposition.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'On a freezing night, water vapour in the air turns straight into ice crystals on a windscreen, without becoming liquid first. What is this change of state called?',
+            answer: ['deposition', 'depositing', 'desublimation'],
+            explain: 'Deposition: gas straight to solid, which is how frost forms. The reverse, solid straight to gas, is sublimation.'
+          })
+        ]
       }
     ]
   });
@@ -537,7 +651,9 @@
         id: 'formula', title: 'Calculating speed',
         text: '<p>Speed is the distance travelled in each unit of time:</p>' +
               '<p style="text-align:center">' + m('\\text{speed} = \\text{distance} \\div \\text{time}') + '</p>' +
-              '<p>300 m in 60 s: ' + m('300 \\div 60 = 5') + ' m/s. Divide, never multiply, and always distance on top.</p>'
+              '<p>300 m in 60 s: ' + m('300 \\div 60 = 5') + ' m/s. Divide, never multiply, and always distance on top.</p>' +
+              '<p>Times in minutes? Change them to seconds first: 2 min = 120 s.</p>' +
+              '<p>To find a distance, multiply both sides by the time: ' + m('\\text{distance} = \\text{speed} \\times \\text{time}') + '.</p>'
       },
       {
         id: 'units', title: 'Units of speed',
@@ -627,6 +743,16 @@
             input: { kind: 'number', answer: v, tol: 0.01, decimal: true, suffix: 'm/s', width: 84 },
             explain: `${m(`\\text{speed} = ${dist} \\div ${t} = ${v}`)} m/s`
           };
+        }), Sci.gen(rng => {
+          // The time is given in minutes, so it must be changed to seconds first.
+          const v = rng.pick([1, 1.5, 2, 2.5, 3, 4, 5]), min = rng.int(1, 5), sec = min * 60, dist = v * sec;
+          const who = rng.pick([n => `${n} walks`, n => `${n} jogs`, n => `${n} cycles`])(Sci.name(rng));
+          return {
+            prompt: `${who} ${Fmt.num(dist)} m in ${min} minute${min > 1 ? 's' : ''}. What is the speed in m/s?`,
+            input: { kind: 'number', answer: v, tol: 0.01, decimal: true, suffix: 'm/s', width: 84 },
+            explain: `Metres per second needs the time in seconds: ${min} min = ${sec} s. Then ${m(`\\text{speed} = ${dist} \\div ${sec} = ${v}`)} m/s. ` +
+                     `Dividing by ${min} would give metres per minute, not metres per second.`
+          };
         })]
       },
 
@@ -644,6 +770,24 @@
             input: { kind: 'number', answer: v, suffix: 'km/h', width: 84 },
             explain: `${m(`${dist} \\div ${t} = ${v}`)}. Kilometres divided by hours gives km/h.`
           };
+        }), Sci.gen(rng => {
+          // A journey with a stop: the average uses the whole time, stop included.
+          const hrs = x => x === 0.5 ? 'half an hour' : x === 1 ? '1 hour' : `${Fmt.num(x)} hours`;
+          let T, stop, t1, t2, v, d1, d2;
+          do {
+            T = rng.pick([2, 3, 4]); stop = rng.pick([0.5, 1]);
+            t1 = 0.5 * rng.int(1, (T - stop) * 2 - 1); t2 = T - stop - t1;
+            v = rng.int(6, 12) * 5;
+            d1 = Math.round(v * T * t1 / (T - stop) / 5) * 5; d2 = v * T - d1;
+          } while (d1 <= 0 || d2 <= 0);
+          const veh = rng.pick(['A bus', 'A car', 'A truck']);
+          return {
+            prompt: `${veh} travels ${d1} km in ${hrs(t1)}, stops for ${hrs(stop)}, then travels ${d2} km in ${hrs(t2)}. ` +
+                    'What is its average speed for the whole trip, including the stop?',
+            input: { kind: 'number', answer: v, suffix: 'km/h', width: 84 },
+            explain: `Total distance: ${d1} + ${d2} = ${v * T} km. Total time, stop included: ${Fmt.num(t1)} + ${Fmt.num(stop)} + ${Fmt.num(t2)} = ${T} h. ` +
+                     `${m(`${v * T} \\div ${T} = ${v}`)} km/h. Leaving out the stop would make the average too high.`
+          };
         })]
       },
 
@@ -651,11 +795,15 @@
       {
         name: 'What speed means', learn: 'units',
         items: [
-          rng => C(rng, {
-            prompt: 'Which of these is a unit of speed?',
-            right: rng.pick(['m/s', 'km/h']), wrong: ['m', 's', 'kg'], wide: false,
-            explain: 'A unit of speed is a distance unit per time unit, such as metres per second (m/s) or kilometres per hour (km/h).'
-          }),
+          rng => {
+            // The right unit, then the same units the wrong way up, alone, or multiplied.
+            const u = rng.pick([['m/s', 's/m', 'm', 'm×s'], ['km/h', 'h/km', 'km', 'km×h']]);
+            return C(rng, {
+              prompt: 'Which of these is a unit of speed?',
+              right: u[0], wrong: u.slice(1), wide: false,
+              explain: 'A unit of speed is a distance unit per time unit, such as m/s or km/h. Time per distance is the wrong way up, a distance alone is not a speed, and speed never multiplies distance by time.'
+            });
+          },
           rng => {
             const v = rng.int(2, 9);
             return C(rng, {
@@ -675,8 +823,8 @@
           rng => C(rng, { learn: 'kinetic',
             prompt: 'Which of these has kinetic energy?',
             right: rng.pick(['A skateboard rolling down a path', 'A kicked rugby ball in flight', 'A bus driving along the road']),
-            wrong: ['A book resting on a shelf', 'A parked car', 'A rock sitting on the beach'],
-            explain: 'Kinetic energy is the energy associated with motion. Only the moving object has it.'
+            wrong: ['A book resting high up on a shelf', 'A car parked at the top of a hill', 'A rock sitting still on the beach'],
+            explain: 'Kinetic energy is the energy of motion, so only the moving object has it. Being high up does not give an object kinetic energy while it stays still.'
           }),
           rng => {
             const a = Sci.name(rng);
@@ -896,14 +1044,14 @@
         items: [
           rng => C(rng, {
             prompt: 'Why do scientists repeat a timing several times and take the average?',
-            right: 'Every timing has small errors, and averaging several makes the result more reliable.',
-            wrong: ['So that the experiment takes longer.', 'Because the first timing is always wrong.', 'To make the speed come out bigger.'],
+            right: 'Every timing has small errors; an average evens them out.',
+            wrong: ['So the experiment takes longer and looks more careful.', 'Because the first timing is always wrong and must be checked.', 'To make the speed come out bigger and easier to measure.'],
             explain: 'Small errors, like reacting a little late on the stopwatch, go both ways. Averaging several trials evens them out.'
           }),
           rng => C(rng, {
             prompt: 'Which is the best way to time a 20 m sprint?',
-            right: 'A stopwatch, which measures fractions of a second',
-            wrong: ['A wall clock with only a second hand', 'Counting the seconds out loud', 'A kitchen timer that rings each minute'],
+            right: 'A stopwatch that shows tenths of a second',
+            wrong: ['A wall clock with a ticking second hand', 'Counting the seconds out loud, carefully', 'A phone clock showing hours and minutes'],
             explain: 'A short sprint takes only a few seconds, so the timer needs to measure parts of a second. A clock with a second hand cannot.'
           }),
           rng => {
@@ -912,16 +1060,48 @@
             return C(rng, {
               prompt: `In three trials a toy car took ${t1.toFixed(1)} s, ${t2.toFixed(1)} s and ${out.toFixed(1)} s. ` +
                       'The third time, the stopwatch was started late. What should happen to that result?',
-              right: `Repeat that trial, and leave ${out.toFixed(1)} s out of the average`,
-              wrong: ['Include it in the average anyway', `Use only ${out.toFixed(1)} s, because it is the biggest`, 'Give up on the experiment'],
+              right: `Repeat that trial and leave ${out.toFixed(1)} s out of the average`,
+              wrong: ['Keep it in the average, because every result counts', `Use only ${out.toFixed(1)} s, as the longest time is the safest`, 'Round all three times to the nearest second first'],
               explain: 'A result you know was measured wrongly should not go into the average, or it drags the average away from the true value.'
             });
           },
           rng => C(rng, {
             prompt: 'To work out how fast someone walks, you time them. What else do you need to measure?',
             right: 'The distance they walk',
-            wrong: ['Their mass', 'Their height', 'The air temperature'],
-            explain: 'Speed is distance divided by time, so you need both.'
+            wrong: ['Their mass in kilograms', 'How long their legs are', 'The temperature of the air'],
+            explain: 'Speed is distance divided by time, so a time on its own tells you nothing until you know how far they went.'
+          })
+        ]
+      },
+
+      // 11 · Distance from speed and time.
+      {
+        name: 'Distance from speed and time', learn: 'formula',
+        items: [
+          Sci.gen(rng => {
+            const mv = rng.pick(MOVERS);
+            const v = stepped(rng, mv.lo, mv.hi, Math.max(mv.step, 0.5));
+            const t = rng.int(mv.t[0], mv.t[1]);
+            const dist = +(v * t).toFixed(1);
+            return {
+              prompt: `${mv.who(Sci.name(rng))} at a steady ${Fmt.num(v)} m/s for ${t} s. How far is that?`,
+              input: { kind: 'number', answer: dist, tol: 0.01, decimal: true, suffix: 'm', width: 84 },
+              explain: `${m('\\text{speed} = \\text{distance} \\div \\text{time}')}. Multiply both sides by the time: ` +
+                       `${m(`\\text{distance} = \\text{speed} \\times \\text{time} = ${Fmt.num(v)} \\times ${t} = ${Fmt.num(dist)}`)} m. ` +
+                       `${Fmt.num(v)} m every second, for ${t} seconds.`
+            };
+          }),
+          Sci.gen(rng => {
+            const veh = rng.pick(VEHICLES);
+            const v = rng.int(veh.lo / 5, veh.hi / 5) * 5;
+            const t = rng.pick([0.5, 1.5, 2, 2.5, 3]);
+            const tWords = t === 0.5 ? 'half an hour' : `${Fmt.num(t)} hours`;
+            return {
+              prompt: `${veh.what} travels at an average speed of ${v} km/h for ${tWords}. How far does it go?`,
+              input: { kind: 'number', answer: v * t, tol: 0.01, decimal: true, suffix: 'km', width: 84 },
+              explain: `Multiply both sides of ${m('\\text{speed} = \\text{distance} \\div \\text{time}')} by the time: ` +
+                       `${m(`\\text{distance} = ${v} \\times ${t} = ${Fmt.num(v * t)}`)} km: ${v} km every hour, for ${Fmt.num(t)} hours.`
+            };
           })
         ]
       }
@@ -1104,17 +1284,19 @@
           rng => TF(rng, { statement: 'Temperature and thermal energy are two words for the same thing.', answer: false,
             explain: 'Temperature is the average kinetic energy of the particles. Thermal energy is the energy of all their motion and interactions together, so it also depends on how much substance there is.' }),
           rng => TF(rng, { statement: 'Kinetic energy is the energy an object has because it is moving.', answer: true,
-            explain: 'Kinetic energy is the energy associated with motion.' }),
+            explain: 'Anything that moves has kinetic energy, and the faster it moves, the more it has. A still object has none.' }),
           rng => TF(rng, { statement: 'A spark from a sparkler is hotter than a pot of boiling water, so it has more thermal energy.', answer: false,
             explain: 'The spark is at a higher temperature, but it is a tiny speck of material. The pot of water has far more particles and far more thermal energy.' }),
           rng => TF(rng, { statement: "A large iceberg can have more thermal energy than a cup of hot tea.", answer: true, learn: "thermal",
-            explain: "The iceberg is far colder, but it has vastly more particles, so in total it can have more thermal energy." })
+            explain: "The iceberg is far colder, but it has vastly more particles, so in total it can have more thermal energy." }),
+          rng => TF(rng, { learn: 'direction', statement: 'A cup of hot water sits in a cooler bath. Thermal energy flows from the bath into the cup, because the bath has more thermal energy.', answer: false,
+            explain: 'Thermal energy flows from the hotter thing to the colder thing, whatever the amounts. The cup is hotter, so energy flows out of it into the bath until both are at the same temperature.' })
         ]
       },
 
       // 4 · Read the best insulator off cooling curves.
       {
-        name: 'Best insulator from a graph', learn: 'graph',
+        name: 'Reading cooling data', learn: 'graph',
         items: [Sci.gen(rng => {
           const three = rng.sample(INSULATION, 3);
           const letters = ['A', 'B', 'C'];
@@ -1139,6 +1321,22 @@
               ? `The best insulator lets thermal energy out most slowly, so its cup cools slowest and its line stays highest: ${target.name}.`
               : `The worst insulator lets thermal energy out fastest, so its cup cools quickest and its line drops lowest: ${target.name}.`
           };
+        }), Sci.gen(rng => {
+          // Cooling slows as the cup nears room temperature, so each drop is smaller than the last.
+          const start = rng.int(70, 90);
+          const drops = [rng.int(12, 16), rng.int(8, 11), rng.int(5, 7), rng.int(2, 4)];
+          const temps = [start];
+          drops.forEach(dr => temps.push(temps[temps.length - 1] - dr));
+          const fastest = rng.chance();
+          const spans = ['0 to 5 min', '5 to 10 min', '10 to 15 min', '15 to 20 min'];
+          return C(rng, {
+            prompt: 'A cup of hot water cools on the bench in a 20 °C room:' +
+                    Sci.table(['Time (min)', ...temps.map((_, i) => i * 5)], [['Temperature (°C)', ...temps]]) +
+                    `In which 5 minutes did it cool <strong>${fastest ? 'fastest' : 'slowest'}</strong>?`,
+            options: spans, right: spans[fastest ? 0 : 3],
+            explain: `The drops are ${drops.map(x => x + ' °C').join(', ')}. A cup cools fastest when it is hottest compared with the room, ` +
+                     'and more and more slowly as it gets close to room temperature.'
+          });
         })]
       },
 
@@ -1225,30 +1423,36 @@
         items: [
           rng => C(rng, {
             prompt: 'Which material is best for lining a chilly bin to keep food cold?',
-            right: 'Polystyrene foam', wrong: ['Aluminium', 'Steel', 'Copper'],
+            right: 'Polystyrene foam', wrong: ['Aluminium sheeting', 'Stainless steel', 'Copper sheet'],
             explain: 'Foam is an insulator with a low thermal conductivity, so it slows thermal energy getting in from outside.'
           }),
           rng => C(rng, {
             prompt: 'Which is the best material for the base of a frying pan?',
-            right: 'Copper or aluminium', wrong: ['Wood', 'Plastic', 'Wool'],
+            right: rng.pick(['Copper', 'Aluminium']), wrong: ['Thick wood', 'Hard plastic', 'Rubber'],
             explain: 'The base must pass thermal energy quickly from the stove to the food, so it needs a good conductor such as a metal.'
           }),
           rng => C(rng, {
             prompt: 'Why do trampers wear several thin layers of merino wool instead of one thin cotton shirt?',
-            right: 'Wool and the air trapped between the layers are good insulators, so less thermal energy escapes.',
-            wrong: ['The layers make extra heat as you walk.', 'Cotton is a good insulator, so it lets the cold in.', 'Merino is a good conductor, so it spreads warmth around.'],
-            explain: 'Trapped air has a very low thermal conductivity. Layers of wool trap plenty of it, slowing the loss of thermal energy.'
+            right: 'Wool and the air trapped between layers are good insulators.',
+            wrong: ['The layers of wool make extra heat of their own as you walk.', 'The layers stop the cold from getting in through to your skin.', 'Merino is a good conductor, so it spreads warmth all around you.'],
+            explain: 'Trapped air has a very low thermal conductivity, and layers of wool trap plenty of it, slowing the loss of thermal energy from your body. Wool makes no heat, and cold does not travel in.'
           }),
           rng => C(rng, {
             prompt: 'In a hāngī, the hot stones and food are covered with wet sacks and then a layer of earth. What does the earth do?',
-            right: 'It acts as an insulator, keeping thermal energy in so the food keeps cooking.',
-            wrong: ['It produces extra heat as it settles.', 'It conducts thermal energy away from the food quickly.', 'It lets cold air in to stop the food burning.'],
+            right: 'It insulates the pit, keeping thermal energy in.',
+            wrong: ['It produces extra heat of its own as it settles.', 'It conducts thermal energy away from the food fast.', 'It keeps the cold out so that the food can cook.'],
             explain: 'The soil layer slows thermal energy escaping from the pit, so the stones stay hot long enough to cook the food.'
           }),
           rng => C(rng, {
             prompt: 'Which would be best for the handle of a pot?',
             right: 'Wood', wrong: ['Copper', 'Steel', 'Aluminium'],
             explain: 'A handle should stay cool to hold, so it needs an insulator. Wood conducts thermal energy far more slowly than any metal.'
+          }),
+          rng => C(rng, { learn: 'radiation',
+            prompt: 'A vacuum flask has two glass walls with a vacuum, empty space, between them. Which ways of losing thermal energy does the vacuum stop?',
+            right: 'Conduction and convection',
+            wrong: ['Radiation, which needs a material', 'All three, radiation included', 'Only the cold getting in from outside'],
+            explain: 'Conduction and convection both need particles, so empty space stops them. Radiation can cross a vacuum, which is why the walls are also shiny, to reflect it back.'
           }),
           Sci.gen(rng => {
             // One material from one group among three from the other.
@@ -1272,8 +1476,8 @@
         items: [
           rng => C(rng, {
             prompt: 'When a pot of water is heated, what happens to its particles?',
-            right: 'They move faster, so the average kinetic energy and the temperature go up.',
-            wrong: ['They get bigger, so the temperature goes up.', 'They move slower, so there is room for more energy.', 'Nothing happens to them; only the pot changes.'],
+            right: 'They move faster, so the temperature goes up.',
+            wrong: ['They get bigger, so the temperature goes up.', 'They move slower, making room for more energy.', 'They stay the same; only the pot itself changes.'],
             explain: 'Adding thermal energy speeds the particles up. Temperature measures their average kinetic energy.'
           }),
           rng => C(rng, {
@@ -1284,9 +1488,9 @@
           }),
           rng => C(rng, { learn: 'thermal',
             prompt: 'What does thermal energy describe?',
-            right: 'The energy of the motion and interactions of all the particles in a substance',
-            wrong: ['How hot the surface of an object feels', 'The speed of the fastest particle', 'The size of the particles'],
-            explain: 'Thermal energy is the energy associated with the motion and interactions of the particles.'
+            right: 'The energy of all its particles, in total',
+            wrong: ['The average speed of the particles in it', 'How hot the object feels when you touch it', 'How much the particles have grown in size'],
+            explain: 'Thermal energy is the energy of the motion and interactions of all the particles together, so more substance holds more. The average speed of the particles is temperature, not thermal energy.'
           }),
           rng => C(rng, {
             prompt: "A cup of tea cools down. What happens to its particles?",
@@ -1300,8 +1504,8 @@
           }),
           rng => C(rng, {
             prompt: "What does a thermometer measure?",
-            right: "Temperature: how fast the particles are moving on average", wrong: ["The total thermal energy of a substance", "The size of the particles", "The mass of a substance"],
-            explain: "Temperature is the average kinetic energy of the particles. Total thermal energy also depends on the amount."
+            right: "How fast its particles move, on average", wrong: ["The total thermal energy in the substance", "How much the particles have grown in size", "The mass of the substance being tested"],
+            explain: "A thermometer reads temperature: the average kinetic energy of the particles. It cannot show total thermal energy, which also depends on the amount: a bath and a cup at 40 °C read the same."
           })
         ]
       },
@@ -1328,14 +1532,14 @@
             }),
             rng => C(rng, {
               prompt: sc.setup.replace('{n}', Sci.name(rng)) + ' Which of these must be kept the same?',
-              right: rng.pick(sc.cv), wrong: [sc.iv, sc.dv, 'Nothing, because the materials are different anyway'],
-              explain: 'Everything except the wrapping material must stay the same, or the test is not fair.'
+              right: rng.pick(sc.cv), wrong: [sc.iv, sc.dv, 'Nothing else, as long as you average three repeats'],
+              explain: 'Everything except the wrapping material must stay the same, or the test is not fair. Averaging repeats makes results more reliable, but cannot make an unfair test fair.'
             }),
             rng => C(rng, {
               prompt: 'Why should every can start with water at the same temperature?',
-              right: 'Otherwise a can might end up hotter just because it started hotter, not because of its wrapping.',
-              wrong: ['So the cans all weigh the same.', 'Because hot water changes colour.', 'It does not matter, as long as you measure carefully.'],
-              explain: 'Keeping the starting temperature the same means any difference at the end is caused by the material.'
+              right: 'So any difference is caused by the wrapping alone.',
+              wrong: ['So that all the cans weigh exactly the same.', 'Because the thermometer only works at one temperature.', 'It does not matter, as long as you measure carefully.'],
+              explain: 'A can that started hotter could end up hotter whatever its wrapping. Keeping the starting temperature the same means any difference at the end is caused by the material.'
             })
           ];
         })()
@@ -1378,6 +1582,53 @@
           rng => TF(rng, { statement: "In conduction, energy passes from particle to particle.", answer: true, learn: 'conduction',
             explain: "The particles stay in place and pass energy to their neighbours." })
         ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'conduction',
+        items: [
+          rng => Sci.recall(rng, { learn: 'conduction',
+            prompt: 'Thermal energy passes along a metal spoon from particle to particle, while the metal itself stays put. What is this way of transferring energy called?',
+            answer: ['conduction', 'conducting'],
+            explain: 'Conduction: energy passes between neighbouring particles that stay in place. In convection the liquid or gas itself moves.'
+          }),
+          rng => Sci.recall(rng, { learn: 'convection',
+            prompt: 'Warm water rises from the bottom of a pot and cooler water sinks to take its place, carrying thermal energy round the pot. What is this way of transferring energy called?',
+            answer: ['convection', 'convection current', 'convection currents'],
+            explain: 'Convection: the warm liquid or gas moves, carrying thermal energy with it. It cannot happen in a solid.'
+          }),
+          rng => Sci.recall(rng, { learn: 'radiation',
+            prompt: 'Thermal energy from the Sun crosses empty space to reach the Earth. What is this way of transferring energy called?',
+            answer: ['radiation', 'thermal radiation', 'infrared radiation', 'infrared', 'radiating'],
+            explain: 'Radiation needs no material, so it is the only way energy can cross empty space. Conduction and convection both need particles.'
+          }),
+          rng => Sci.recall(rng, { learn: 'conductors',
+            prompt: 'Wool, polystyrene foam and trapped air all have a low thermal conductivity, so they slow the flow of thermal energy. What is the word for a material like this?',
+            answer: ['insulator', 'insulators', 'thermal insulator', 'insulating material'],
+            also: ['insulation'],
+            near: ['conductor'],
+            explain: 'An insulator passes thermal energy on slowly. It makes no heat of its own; it slows energy leaving a warm thing, or reaching a cold one.'
+          }),
+          rng => Sci.recall(rng, { learn: 'conductors',
+            prompt: 'Copper and aluminium pass thermal energy through themselves quickly, which is why pans are made of them. What is the word for a material like this?',
+            answer: ['conductor', 'conductors', 'good conductor', 'thermal conductor'],
+            near: ['insulator', 'conduction'],
+            explain: 'A good conductor has a high thermal conductivity. Metals are good conductors; insulators such as wood and foam are not.'
+          }),
+          rng => Sci.recall(rng, { learn: 'temp',
+            prompt: 'A thermometer measures how fast the particles in a substance are moving, on average. What is this quantity called?',
+            answer: ['temperature'],
+            near: ['thermal energy'],
+            explain: 'Temperature is the average kinetic energy of the particles. Thermal energy is different: it adds up the energy of all the particles, so it also depends on the amount.'
+          }),
+          rng => Sci.recall(rng, { learn: 'temp',
+            prompt: 'A skateboard rolling down a path has energy because it is moving. What is this kind of energy called?',
+            answer: ['kinetic energy', 'kinetic'],
+            also: ['movement energy', 'motion energy'],
+            explain: 'Kinetic energy is the energy of motion. The faster the skateboard moves, the more it has.'
+          })
+        ]
       }
     ]
   });
@@ -1405,6 +1656,27 @@
     'waxing gibbous': 'More than half is lit, and it is growing towards full.',
     'waning gibbous': 'More than half is lit, and it is shrinking after full.'
   };
+
+  /**
+   * The Moon's orbit seen from far above, with sunlight from the left, like
+   * SciDia.moonOrbit but with just one Moon, marked. `ang` is 180 between the
+   * Earth and the Sun, 0 on the far side, 90 or 270 at the sides.
+   */
+  function orbitAt(d, ang) {
+    const RAD = Math.PI / 180, INK = 'var(--dia-ink)', MUTED = 'var(--dia-muted)';
+    const E = [d.w / 2 + 20, d.h / 2], R = Math.min(d.h / 2 - 22, 62), mr = 8;
+    for (const y of [E[1] - 50, E[1], E[1] + 50]) SciDia.arrow(d, [10, y], [44, y], { colour: 'var(--accent)', width: 1.6 });
+    d.text([30, E[1] - 64], 'sunlight', { size: 10.5, fill: MUTED, bold: false });
+    d.add('circle', { cx: E[0], cy: E[1], r: R, fill: 'none', stroke: MUTED, 'stroke-width': 1, 'stroke-dasharray': '4 3' });
+    d.add('circle', { cx: E[0], cy: E[1], r: 13, fill: 'var(--earth)', stroke: INK, 'stroke-width': 1.1 });
+    d.text([E[0], E[1] + 26], 'Earth', { size: 10.5, fill: MUTED, bold: false });
+    const c = [E[0] + R * Math.cos(ang * RAD), E[1] + R * Math.sin(ang * RAD)].map(v => +v.toFixed(1));
+    // The half facing the Sun (the left) is always lit.
+    d.add('circle', { cx: c[0], cy: c[1], r: mr, fill: 'var(--moon-dark)', stroke: INK, 'stroke-width': 1 });
+    d.add('path', { d: `M ${c[0]} ${c[1] - mr} A ${mr} ${mr} 0 0 0 ${c[0]} ${c[1] + mr} Z`, fill: 'var(--moon-lit)', stroke: 'none' });
+    d.add('circle', { cx: c[0], cy: c[1], r: mr + 4, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.6 });
+    d.text(ang === 90 ? [c[0] + 30, c[1] + 4] : [c[0], c[1] - 16], 'Moon', { size: 10.5, fill: MUTED, bold: false });
+  }
 
   Sci.topic({
     id: 's7e4', unit: 'y7',
@@ -1502,7 +1774,7 @@
       // 1 · Name the phase from its picture.
       {
         name: 'Name the phase', learn: 'phases',
-        items: SciDia.PHASES.filter(p => p.name !== 'new Moon').map(p => rng => C(rng, {
+        items: [...SciDia.PHASES.filter(p => p.name !== 'new Moon').map(p => rng => C(rng, {
           prompt: 'This is how the Moon looks one night in New Zealand. Which phase is it?',
           diagram: { w: 120, h: 110 },
           draw: d => SciDia.moon(d, [60, 55], 40, p.angle),
@@ -1518,7 +1790,20 @@
             'last quarter': 'The right half is lit: last quarter, about a week after full Moon.',
             'waning crescent': 'A thin sliver lit on the right: a waning crescent, nearly back to new Moon.'
           }[p.name]
-        }))
+        })),
+        // The phase from where the Moon is in its orbit.
+        ...[[180, 'new Moon'], [0, 'full Moon'], [90, 'a quarter Moon'], [270, 'a quarter Moon']].map(([ang, phase]) => rng => C(rng, {
+          prompt: 'The diagram shows the Moon’s orbit, seen from far above, with sunlight coming from the left. ' +
+                  'When the Moon is at the marked place, what do we see from Earth?',
+          diagram: { w: 260, h: 170, caption: 'Not to scale.' },
+          draw: d => orbitAt(d, ang),
+          options: ['new Moon', 'a crescent Moon', 'a quarter Moon', 'full Moon'], right: phase, wide: false, learn: 'why',
+          explain: {
+            'new Moon': 'The Moon is between the Earth and the Sun, so its lit half faces away from us: new Moon.',
+            'full Moon': 'The Moon is on the far side of the Earth from the Sun, so its whole lit half faces us: full Moon. It is not in Earth’s shadow unless the line-up is exact.',
+            'a quarter Moon': 'From the side of its orbit, we see half of the Moon’s lit half, so half the disc looks lit: a quarter Moon, first or last quarter depending on which side.'
+          }[phase]
+        }))]
       },
 
       // 2 · Put the phases in order.
@@ -1546,21 +1831,21 @@
         items: [
           rng => C(rng, {
             prompt: 'Why does the Moon appear to change shape during the month?',
-            right: 'As the Moon orbits Earth, we see different amounts of its sunlit half.',
-            wrong: ['The Earth’s shadow covers different amounts of the Moon.', 'Clouds block different parts of the Moon.', 'The Moon actually changes shape as it orbits.'],
+            right: 'We see different amounts of its sunlit half as it orbits.',
+            wrong: ['The Earth’s shadow covers different amounts of the Moon.', 'Clouds block different parts of the Moon each night.', 'The Moon really changes shape as it travels round us.'],
             explain: 'Half of the Moon is always lit by the Sun. Its position in its orbit decides how much of that lit half faces us.'
           }),
           rng => C(rng, {
             prompt: 'At full Moon, where is the Moon compared with the Earth and the Sun?',
-            right: 'On the far side of the Earth from the Sun, so its whole lit half faces us',
-            wrong: ['Between the Earth and the Sun', 'Right next to the Sun in the sky', 'Inside the Earth’s shadow every time'],
+            right: 'On the far side of the Earth from the Sun',
+            wrong: ['Directly between the Earth and the Sun', 'Right beside the Sun in our daytime sky', 'Inside the Earth’s shadow, every month'],
             explain: 'At full Moon the Sun lights the side of the Moon that faces us. (A lunar eclipse only happens when the line-up is exact, which is not every month.)'
           }),
           rng => C(rng, { learn: 'moon',
             prompt: 'What is the Moon?',
-            right: 'A roughly spherical natural satellite that orbits the Earth',
-            wrong: ['A star that orbits the Sun', 'A planet that orbits the Earth', 'A flat disc that reflects sunlight'],
-            explain: 'The Moon is Earth’s natural satellite: a roughly spherical body in orbit around us.'
+            right: 'A natural satellite that orbits the Earth',
+            wrong: ['A small, cool star that orbits the Earth', 'A small planet that orbits the Earth', 'A flat disc that reflects sunlight to us'],
+            explain: 'A satellite is anything that orbits a planet, and the Moon is Earth’s natural one, a roughly spherical ball of rock. It is not a star, since it makes no light, and not a planet, since planets orbit the Sun.'
           }),
           rng => C(rng, {
             prompt: "How much of the Moon is lit by the Sun at any time?",
@@ -1569,13 +1854,18 @@
           }),
           rng => C(rng, {
             prompt: "At new Moon, why can we hardly see the Moon?",
-            right: "Its sunlit half faces away from Earth.", wrong: ["Earth’s shadow covers it.", "It has moved behind the Sun.", "It stops reflecting light."],
-            explain: "At new Moon, the Moon is between the Earth and the Sun."
+            right: "Its sunlit half faces away from Earth.", wrong: ["The Earth’s shadow falls across it.", "It has moved round behind the Sun.", "It stops reflecting any sunlight."],
+            explain: "At new Moon, the Moon is between the Earth and the Sun, so its lit half faces the Sun and its dark half faces us. Earth’s shadow is not involved; that would be a lunar eclipse."
           }),
           rng => C(rng, { learn: "cycle",
             prompt: "Roughly how long does the Moon take to go through all its phases?",
-            right: "About a month (29.5 days)", wrong: ["A day", "A week", "A year"],
-            explain: "One full cycle of phases takes about 29.5 days."
+            right: "About 29.5 days", wrong: ["About 7 days", "About 14 days", "About 365 days"],
+            explain: "One full cycle of phases takes about 29.5 days, roughly a month. The four main phases are about 7 days apart, and full Moon is about 15 days after new Moon, which is where the shorter answers come from."
+          }),
+          rng => C(rng, { learn: 'phases',
+            prompt: 'In New Zealand, a waxing crescent Moon is lit on the left. How does a waxing crescent look to someone in Japan, in the Northern Hemisphere?',
+            right: 'Lit on the right', wrong: ['Lit on the left, as here', 'Fully lit, like a full Moon', 'It cannot be seen there'],
+            explain: 'From the Northern Hemisphere the Moon looks upside down compared with our view, so left and right swap: a waxing Moon is lit on the right there. The phase is the same; only the view is flipped.'
           })
         ]
       },
@@ -1601,6 +1891,16 @@
               tip: 'The four main phases split the 29.5-day cycle into four.',
               input: { kind: 'number', answer: 7.4, tol: 0.65, decimal: true, suffix: 'days', width: 74 },
               explain: `${m('29.5 \\div 4 \\approx 7.4')}, so about a week: 7 or 8 days.`
+            };
+          }),
+          Sci.gen(rng => {
+            const day = rng.int(1, 12);
+            const month = rng.pick(['February', 'April', 'June', 'September', 'November']);
+            return {
+              prompt: `There is a full Moon on ${day} ${month}. About how many days later will the next <strong>new</strong> Moon be?`,
+              tip: 'New Moon is halfway round the cycle from full Moon.',
+              input: { kind: 'number', answer: 14.75, tol: 0.8, decimal: true, suffix: 'days', width: 74 },
+              explain: `New Moon is half a cycle after full Moon: ${m('29.5 \\div 2 \\approx 14.75')}, so about 15 days later, around ${day + 15} ${month}.`
             };
           })
         ]
@@ -1637,12 +1937,12 @@
           }),
           rng => C(rng, { learn: "solar",
             prompt: "Which body is in the middle during a solar eclipse?",
-            right: "The Moon", wrong: ["The Earth", "The Sun", "Mars"],
+            options: ["The Sun", "The Earth", "The Moon"], right: "The Moon",
             explain: "In a solar eclipse, the Moon passes between the Earth and the Sun."
           }),
           rng => C(rng, { learn: "lunar",
             prompt: "Which body is in the middle during a lunar eclipse?",
-            right: "The Earth", wrong: ["The Moon", "The Sun", "Venus"],
+            options: ["The Sun", "The Earth", "The Moon"], right: "The Earth",
             explain: "In a lunar eclipse, the Earth is between the Sun and the Moon."
           })
         ]
@@ -1675,14 +1975,14 @@
         items: [
           rng => C(rng, {
             prompt: 'What is the Maramataka?',
-            right: 'The Māori lunar calendar, which uses the Moon’s phases and key stars to divide the year into days and months',
-            wrong: ['A calendar based only on the position of the Sun', 'A weather forecast for the coming week', 'A map of the stars used for navigation at sea'],
-            explain: 'Maramataka is the Māori lunar calendar, built from observing the Moon’s phases and key stars.'
+            right: 'The Māori lunar calendar, based on the Moon',
+            wrong: ['A calendar based only on the Sun’s position', 'A forecast of the weather for the coming week', 'A star map used to navigate across the ocean'],
+            explain: 'Maramataka is a lunar calendar: its nights and months follow the Moon’s phases, with key stars marking the seasons. It is not a weather forecast or a navigation map, though stars play a part.'
           }),
           rng => C(rng, {
             prompt: 'How is the Maramataka used?',
-            right: 'To guide daily practices and seasonal activities, such as fishing and planting, using the Moon’s phases and changes in the environment',
-            wrong: ['To set the date of school holidays', 'To work out the exact time of sunrise', 'To predict earthquakes'],
+            right: 'To guide activities such as fishing and planting',
+            wrong: ['To set the dates of each year’s school holidays', 'To work out the exact time of each sunrise', 'To predict when and where earthquakes will strike'],
             explain: 'Maramataka uses environmental changes and the Moon’s phases to guide activities like fishing, planting and harvesting.'
           }),
           rng => TF(rng, { statement: 'The Maramataka is exactly the same in every region of New Zealand.', answer: false,
@@ -1693,8 +1993,8 @@
             explain: "It uses the Moon’s phases, key stars and environmental changes." }),
           rng => C(rng, {
             prompt: "Why might the maramataka of one region differ from another’s?",
-            right: "It guides activities for its own region, and its details differ between iwi and places.", wrong: ["One of them must be wrong.", "The Moon has different phases in different regions.", "Only one region uses the Moon."],
-            explain: "Maramataka guides activities for specific regions."
+            right: "Each is made for its own region and iwi.", wrong: ["One of the two must simply be wrong.", "The Moon has different phases in each region.", "Only one region really uses the Moon."],
+            explain: "Each maramataka comes from long observation of one place: its tides, plants, birds and fish. The Moon’s phases are the same everywhere, so a difference is not a mistake."
           })
         ]
       },
@@ -1716,7 +2016,7 @@
           rng => TF(rng, { statement: 'Half of the Moon is lit by the Sun at all times.', answer: true,
             explain: 'The Sun always lights the half facing it. The phases are about how much of that half we can see.' }),
           rng => TF(rng, { statement: "The Moon orbits the Earth.", answer: true, learn: 'moon',
-            explain: "The Moon is Earth’s natural satellite." }),
+            explain: "The Moon is Earth’s natural satellite, going once round the Earth in about a month." }),
           rng => TF(rng, { statement: "The Moon is a star.", answer: false, learn: 'moon',
             explain: "The Moon is a natural satellite. It makes no light of its own; it reflects sunlight." }),
           rng => TF(rng, { statement: "At new Moon, the Moon is between the Earth and the Sun.", answer: true, learn: 'why',
@@ -1748,7 +2048,7 @@
               'The Moon orbits the Earth about once a month.',
               'The Moon does not make its own light; it reflects sunlight.',
               'The Earth’s shadow covers part of the Moon, making the crescent shape.',
-              'At full Moon the shadow has moved off completely.'
+              'As the Moon moves round its orbit, the shape we see changes.'
             ],
             wrong: 2,
             explain: 'The Earth’s shadow only falls on the Moon during a lunar eclipse. The phases come from seeing different amounts of the Moon’s sunlit half.'
@@ -1807,6 +2107,60 @@
             explain: 'The phase depends on how much of the Moon’s sunlit half faces Earth, and whether that amount is growing or shrinking.'
           };
         })]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'phases',
+        items: [
+          rng => Sci.recall(rng, { learn: 'moon',
+            prompt: 'The Moon is a natural object that orbits the Earth. What is the word for any object that orbits a planet?',
+            answer: ['satellite', 'satellites', 'natural satellite', 'a satellite'],
+            explain: 'A satellite orbits a planet. The Moon is Earth’s natural satellite; the ones we launch are artificial satellites.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'After full Moon, the lit part we see shrinks a little each night. What word describes the Moon while this is happening?',
+            answer: ['waning'],
+            near: ['waxing'],
+            explain: 'Waning means shrinking. Waxing is the opposite: the lit part growing, from new Moon to full.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'After new Moon, the lit part we see grows a little each night. What word describes the Moon while this is happening?',
+            answer: ['waxing'],
+            near: ['waning'],
+            explain: 'Waxing means growing, from new Moon to full. After full Moon it is waning: shrinking.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'About a week after new Moon, the left half of the disc is lit, seen from New Zealand, and the lit part is still growing. What is this phase called?',
+            answer: ['first quarter', 'first quarter moon'],
+            also: ['half moon', 'half'],
+            near: ['last quarter', 'third quarter'],
+            explain: 'First quarter: the Moon is a quarter of the way round its orbit, so we see half the disc lit. Last quarter is the half Moon after full Moon, lit on the right.'
+          }),
+          rng => Sci.recall(rng, { learn: 'why',
+            prompt: 'The Moon is on the far side of the Earth from the Sun, so its whole sunlit half faces us. What is this phase called?',
+            answer: ['full moon', 'full', 'a full moon'],
+            near: ['new moon'],
+            explain: 'Full Moon: the whole lit half faces Earth. At new Moon it is the other way round: the Moon is between us and the Sun, and the lit half faces away.'
+          }),
+          rng => Sci.recall(rng, { learn: 'mara',
+            prompt: 'What is the name of the Māori lunar calendar, which uses the Moon’s phases and key stars to guide activities such as fishing and planting?',
+            answer: ['maramataka', 'the maramataka', 'te maramataka'],
+            explain: 'Maramataka. Its details differ between iwi and regions, because each one comes from long observation of a particular place.'
+          }),
+          rng => Sci.recall(rng, { learn: 'lunar',
+            prompt: 'The Earth passes exactly between the Sun and the Moon, and the Moon moves into the Earth’s shadow. What is this event called?',
+            answer: ['lunar eclipse', 'a lunar eclipse', 'eclipse of the moon'],
+            near: ['solar eclipse'],
+            explain: 'A lunar eclipse: Earth in the middle, its shadow on the Moon. In a solar eclipse the Moon is in the middle, blocking the Sun.'
+          }),
+          rng => Sci.recall(rng, { learn: 'solar',
+            prompt: 'The Moon passes exactly between the Earth and the Sun, and blocks the Sun from view for some places on Earth. What is this event called?',
+            answer: ['solar eclipse', 'a solar eclipse', 'eclipse of the sun'],
+            near: ['lunar eclipse'],
+            explain: 'A solar eclipse: the Moon in the middle, blocking the Sun. In a lunar eclipse the Earth is in the middle and its shadow falls on the Moon.'
+          })
+        ]
       }
     ]
   });
@@ -1890,7 +2244,7 @@
       {
         id: 'lamarck', title: 'Lamarck’s idea',
         text: '<p>Jean-Baptiste Lamarck proposed that traits gained during a lifetime are passed to offspring: a giraffe stretching its neck would have longer-necked young.</p>' +
-              '<p>This idea has been <strong>contested</strong>. Stretching does not change what is passed on.</p>'
+              '<p>This idea is <strong>not supported by the evidence</strong>. Stretching does not change what is passed on.</p>'
       }
     ],
 
@@ -1972,35 +2326,35 @@
         items: [
           rng => C(rng, {
             prompt: 'Why might two tūī of the same species not be equally good at surviving?',
-            right: 'Individuals of a species vary, and some variations suit the environment better than others.',
-            wrong: ['All individuals of a species are identical, so they must be equally good.', 'Only the oldest bird of a species can have adaptations.', 'Birds choose which adaptations they want.'],
+            right: 'Individuals vary, and some variations suit the place better.',
+            wrong: ['All individuals of a species are identical, so they must be equal.', 'Only the oldest birds in a species can have adaptations.', 'Each bird chooses which adaptations it wants to grow.'],
             explain: 'Organisms of the same species show variation in their traits. Some variations make an individual better suited to its environment.'
           }),
           rng => C(rng, {
             prompt: 'A population of snails includes some with darker shells and some with lighter shells. They live on dark rocks. Which snails are most likely to survive?',
-            right: 'The darker ones, because they are harder for birds to spot',
-            wrong: ['The lighter ones, because they are easier to see', 'All of them equally, because they are the same species', 'None of them, because snails have no adaptations'],
+            right: 'The darker ones, which are harder for birds to spot',
+            wrong: ['The lighter ones, which can see predators coming', 'All of them equally, as they are the same species', 'None of them, because snails cannot have adaptations'],
             explain: 'Variation means some individuals are better suited: on dark rock, darker shells are better camouflaged.'
           }),
           rng => C(rng, {
             prompt: "In a population of kina, some have longer spines than others. What does this show?",
-            right: "Individuals of the same species vary in their traits.", wrong: ["The kina must belong to different species.", "Kina choose how long to grow their spines.", "All kina are identical."],
+            right: "Individuals of a species vary in their traits.", wrong: ["The kina must belong to two different species.", "Each kina chooses how long to grow its spines.", "All kina are identical; the spines only look different."],
             explain: "Organisms of the same species show variation in their traits, such as spine length."
           }),
           rng => C(rng, {
             prompt: "A cold snap hits a population of geckos. Some survive it better than others. What is the most likely reason?",
-            right: "They vary, and some have traits that suit cold conditions better.", wrong: ["The survivors decided to be tougher.", "Geckos of one species are all identical.", "The cold turned the survivors into a new species."],
+            right: "They vary, and some have traits suited to cold.", wrong: ["The survivors decided to toughen up against the cold.", "Geckos of one species are identical, so it was just luck.", "The cold changed the survivors into a new species."],
             explain: "Variation means some individuals are better suited to the conditions than others."
           }),
           rng => C(rng, {
             prompt: "Why is variation within a species useful when the environment changes?",
-            right: "Some individuals are more likely to have traits that suit the new conditions.", wrong: ["It guarantees every individual survives.", "It stops the environment from changing.", "It lets individuals change their traits whenever they need to."],
+            right: "Some individuals may have traits that suit the new conditions.", wrong: ["It guarantees that every individual will survive the change.", "It stops the environment from changing in the first place.", "It lets individuals change their traits whenever they need to."],
             explain: "With variation, some individuals are likely to cope better with the change."
           }),
           rng => C(rng, {
             prompt: "One tūī has a slightly longer beak than another tūī. Which statement is correct?",
             right: "Both are tūī: individuals of a species vary.", wrong: ["The longer-beaked bird must be a different species.", "The tūī grew its longer beak by stretching it.", "Beak length cannot vary within a species."],
-            explain: "Individuals of the same species differ in their traits."
+            explain: "Individuals of the same species differ in their traits, beak length included. A beak does not grow longer by being stretched."
           })
         ]
       },
@@ -2032,9 +2386,9 @@
           rng => TF(rng, { statement: "An adaptation that helps in a cold place could be a disadvantage in a hot place.", answer: true, learn: 'chance',
             explain: "Thick fur keeps an animal warm in the cold but can make it overheat in the heat." }),
           rng => TF(rng, { statement: "Lamarck’s idea that traits acquired during a lifetime are passed on is accepted science today.", answer: false, learn: 'lamarck',
-            explain: "Lamarck’s idea has been contested. Traits gained during a lifetime are not passed on." }),
+            explain: "Lamarck’s idea is not supported by the evidence: traits gained during a lifetime are not passed on." }),
           rng => TF(rng, { statement: "Bright red pōhutukawa flowers attract birds that carry their pollen.", answer: true, learn: 'what',
-            explain: "This is an adaptation for reproducing." }),
+            explain: "The birds carry pollen from flower to flower as they feed, so the bright colour helps the tree reproduce." }),
           rng => TF(rng, { statement: "Camouflage can help an animal avoid being seen by predators.", answer: true, learn: 'what',
             explain: "A green gecko among green leaves is hard to spot." })
         ]
@@ -2046,15 +2400,15 @@
         items: [
           rng => C(rng, {
             prompt: 'A pale-coloured moth is well camouflaged on pale lichen-covered trees. The lichen dies and the bark underneath is dark. What is most likely?',
-            right: 'The pale moths become easier for birds to see, so fewer survive.',
-            wrong: ['The pale moths decide to become darker.', 'Nothing changes, because camouflage works everywhere.', 'The birds stop eating moths.'],
-            explain: 'An adaptation that worked in one environment may not work as well when the environment changes.'
+            right: 'Pale moths are easier for birds to see, so fewer survive.',
+            wrong: ['The pale moths turn darker during their lives to match.', 'Nothing changes, because camouflage works on any bark.', 'The birds stop eating moths, since they are harder to find.'],
+            explain: 'An adaptation that worked in one environment may not work as well when the environment changes. A moth cannot change its colour to match.'
           }),
           rng => C(rng, {
             prompt: 'Thick fur keeps an animal warm in a cold place. What could be a disadvantage of thick fur?',
             right: 'In hot weather the animal could overheat.',
-            wrong: ['It has no disadvantages at all.', 'It makes the animal colder.', 'It stops the animal from eating.'],
-            explain: 'Adaptations have advantages and limitations, which depend on the conditions.'
+            wrong: ['It has no disadvantages in any place.', 'It makes the animal feel colder in winter.', 'It stops the animal from eating properly.'],
+            explain: 'Fur that slows the loss of thermal energy in the cold keeps doing so in the heat, when the animal needs to lose it, so it could overheat.'
           }),
           rng => C(rng, {
             prompt: "A bird with dark feathers is well hidden in a dark forest. The forest is cleared, leaving open, pale grassland. What is most likely?",
@@ -2068,13 +2422,21 @@
           }),
           rng => C(rng, {
             prompt: "Huddling helps penguins survive freezing storms. Why might huddling be less useful in much warmer weather?",
-            right: "There is less need to save thermal energy, and they could overheat.", wrong: ["Huddling makes food harder to find in warm weather.", "Penguins cannot huddle when it is warm.", "Huddling works equally well in any weather."],
-            explain: "How useful an adaptation is depends on the conditions."
+            right: "They need not save thermal energy, and could overheat.", wrong: ["Huddling makes food harder to find in warm weather.", "Penguins are unable to huddle when the air is warm.", "Huddling works equally well in any kind of weather."],
+            explain: "Huddling saves thermal energy, which matters in a freezing storm. On a warm day there is no need, and packed together they could get too hot."
           }),
           rng => C(rng, {
             prompt: "Which statement about adaptations is correct?",
             right: "How well an adaptation works depends on the environment.", wrong: ["An adaptation works equally well in every environment.", "An adaptation guarantees survival.", "Only animals have adaptations, not plants."],
             explain: "Environmental conditions affect how effective an adaptation is, and it never guarantees survival."
+          }),
+          rng => C(rng, { learn: 'variation',
+            prompt: 'In England, soot from factories darkened tree bark. Moths there are pale or dark. Here are made-up but realistic figures:' +
+                    Sci.table(['Year', '1850', '1875', '1900'], [['Moths that are dark', '2%', '35%', '90%']]) +
+                    'Which is the best explanation for the change?',
+            right: 'Dark moths were harder for birds to see, so more survived to breed.',
+            wrong: ['Pale moths darkened their wings to match the bark, and passed it on.', 'The soot settled on the moths and dyed their wings dark over time.', 'Birds simply preferred the taste of the darker moths that appeared.'],
+            explain: 'The moths already varied in colour. On dark bark, dark moths were eaten less, so more of them bred and passed the colour on, generation after generation. No moth changed its own colour.'
           })
         ]
       },
@@ -2085,35 +2447,35 @@
         items: [
           rng => C(rng, {
             prompt: 'A student says: "A giraffe’s neck gets longer during its life from stretching up to reach leaves, and it passes this longer neck on to its young." Whose idea is this?',
-            right: 'Lamarck’s, and it has been contested',
-            wrong: ['Darwin’s, and it is accepted science', 'Robert Hooke’s, from looking at cells', 'It is how all scientists explain it today'],
-            explain:'This is Lamarck’s idea, that traits gained during a lifetime are passed on. It has been contested: stretching does not change what is passed to offspring.'
+            right: 'Lamarck’s, and evidence does not support it',
+            wrong: ['Darwin’s, and it is accepted science today', 'Robert Hooke’s, from his work on cork cells', 'It is how all scientists explain it today'],
+            explain: 'This is Lamarck’s idea, that traits gained during a lifetime are passed on. The evidence does not support it: stretching does not change what is passed to offspring.'
           }),
           rng => C(rng, {
             prompt: 'What did Jean-Baptiste Lamarck propose?',
-            right: 'That traits acquired during an organism’s lifetime could be inherited by its offspring',
-            wrong: ['That cells are the basic unit of life', 'That the Earth orbits the Sun', 'That all organisms are made of particles'],
-            explain: 'Lamarck proposed that acquired traits are inherited. The idea was later contested.'
+            right: 'That traits gained in a lifetime are passed to offspring',
+            wrong: ['That cells are the basic unit of every living thing', 'That the Earth and other planets orbit the Sun', 'That living things vary, and the best suited survive'],
+            explain: 'Lamarck proposed that acquired traits are inherited. Evidence has not supported it. The idea that the best suited survive came later, from Darwin.'
           }),
           rng => C(rng, {
             prompt: "A blacksmith builds strong arm muscles through years of work. According to Lamarck’s idea, what would the blacksmith’s children inherit?",
             right: "Strong arm muscles", wrong: ["Nothing at all from their parents", "The blacksmith’s tools", "Weaker arms"],
-            explain: "Lamarck proposed that traits gained during a lifetime are passed on. The idea is contested: muscles built during life are not inherited."
+            explain: "Lamarck proposed that traits gained during a lifetime are passed on. The evidence does not support it: muscles built during life are not inherited."
           }),
           rng => C(rng, {
-            prompt: "Why is Lamarck’s idea contested?",
-            right: "Traits acquired during a lifetime are not passed on to offspring.", wrong: ["Organisms never change during their lives.", "Offspring never look like their parents.", "Lamarck only studied plants."],
-            explain: "Only inherited traits can be passed to offspring; acquired ones cannot."
+            prompt: "Why do scientists not accept Lamarck’s idea?",
+            right: "Traits gained during a lifetime are not inherited.", wrong: ["Organisms never change at all during their lives.", "Offspring never look anything like their parents.", "Lamarck only ever studied plants, not animals."],
+            explain: "The evidence shows that changes to the body during life, such as bigger muscles or a pruned shape, do not change what is passed to offspring."
           }),
           rng => C(rng, {
             prompt: "Which explanation follows Lamarck’s idea?",
-            right: "A bird stretched its legs while wading, so its chicks were born with longer legs.", wrong: ["Birds with longer legs found more food, survived and had more chicks.", "Leg length varies among birds of the same species.", "Leg length never changes over generations."],
-            explain: "Passing on a trait gained by use during a lifetime is Lamarck’s idea, which has been contested."
+            right: "A bird stretched its legs while wading, so its chicks had longer legs.", wrong: ["Birds with longer legs found more food, survived and had more chicks.", "Leg length varies naturally among birds of the same species.", "Leg length never changes at all over many generations."],
+            explain: "Passing on a trait gained by use during a lifetime is Lamarck’s idea, which the evidence does not support. The option about surviving and having more chicks is the accepted explanation."
           }),
           rng => C(rng, {
             prompt: "A tree is pruned into a ball shape every year. Will its seeds grow into ball-shaped trees?",
-            right: "No: the shape was gained during its lifetime, so it is not inherited.", wrong: ["Yes, because the parent tree had that shape.", "Yes, but only after many years of pruning.", "Only half of the seeds will."],
-            explain: "Changes made to an organism during its life are not passed on, which is why Lamarck’s idea is contested."
+            right: "No, because pruning does not change its seeds.", wrong: ["Yes, because the parent tree had that shape.", "Yes, once it has been pruned for many years.", "Only half of the seeds will grow that shape."],
+            explain: "Changes made to an organism during its life are not passed on, which is why the evidence does not support Lamarck’s idea."
           })
         ]
       },
@@ -2124,36 +2486,41 @@
         items: [
           rng => C(rng, { learn: 'environments',
             prompt: 'How does huddling help penguins survive a freezing storm?',
-            right: 'Each penguin loses less thermal energy, because much of its body is sheltered by others.',
-            wrong: ['Huddling makes the penguins produce food.', 'The penguins in the middle get colder so the outside ones get warmer.', 'It makes them harder for predators to find.'],
+            right: 'Each one loses less thermal energy, sheltered by the others.',
+            wrong: ['Huddling lets the penguins share food with each other.', 'The middle penguins get colder so the outside ones warm up.', 'It makes them harder for predators to pick out and catch.'],
             explain: 'Huddling is a behavioural adaptation that reduces the loss of thermal energy, helping each penguin survive the cold.'
           }),
           rng => C(rng, {
             prompt: 'How do the spines on a kina help it survive?',
             right: 'They make it hard for predators to eat.',
-            wrong: ['They help it swim faster.', 'They collect sunlight to make food.', 'They keep it warm.'],
-            explain: 'Spines are a structural adaptation for avoiding being eaten.'
+            wrong: ['They let it breathe out of the water.', 'They collect sunlight so it can make food.', 'They keep it warm in cold sea water.'],
+            explain: 'Sharp spines hurt a predator’s mouth, so most leave the kina alone. That makes them a structural adaptation for avoiding danger.'
           }),
           rng => C(rng, {
             prompt: 'How does a kererū’s very wide gape help it?',
-            right: 'It can swallow large fruits whole that smaller-mouthed birds cannot eat.',
-            wrong: ['It lets it drink nectar.', 'It keeps it warm.', 'It scares away predators.'],
+            right: 'It can swallow large fruit whole.',
+            wrong: ['It lets it drink nectar from flowers.', 'It keeps the bird warm at night.', 'It scares predators away when open.'],
             explain: 'A wide gape is a structural adaptation for obtaining food: kererū can eat fruits too big for most other birds.'
           }),
           rng => C(rng, {
             prompt: "How does hunting at night help a ruru survive?",
-            right: "It hunts when its prey is active.", wrong: ["It means it needs no food.", "It keeps it warm.", "It lets it make its own food."],
-            explain: "Hunting at night is a behavioural adaptation for getting food."
+            right: "It hunts when its prey is active.", wrong: ["It means it needs no food at all.", "It keeps it warm through the night.", "It lets it rest while its prey sleeps."],
+            explain: "Ruru prey, such as wētā and mice, are active at night, so that is when food is easiest to find. Hunting at night is a behavioural adaptation for getting food."
           }),
           rng => C(rng, {
             prompt: "How does a tūī’s brush-tipped tongue help it?",
-            right: "It can collect nectar from flowers.", wrong: ["It can crack hard seeds.", "It keeps the bird warm.", "It scares predators away."],
+            right: "It can collect nectar from flowers.", wrong: ["It can crack open hard seeds and nuts.", "It helps the bird to sing more loudly.", "It lets it catch insects in mid-air."],
             explain: "A brush-tipped tongue is a structural adaptation for feeding on nectar."
           }),
           rng => C(rng, {
             prompt: "How does being able to survive being frozen help a mountain stone wētā?",
             right: "It can survive cold alpine winters.", wrong: ["It can fly further.", "It can find more food in summer.", "It can attract a mate more easily."],
             explain: "This physiological adaptation helps it survive a hazard: freezing cold."
+          }),
+          rng => C(rng, {
+            prompt: "Some kōwhai trees drop most of their leaves for a short time, often in late winter. How could losing leaves help a tree through a cold or dry spell?",
+            right: "It loses less water through its leaves.", wrong: ["It makes more food with fewer leaves.", "It warms the soil around its own roots.", "It lets more rain reach the tree’s trunk."],
+            explain: "Leaves lose water to the air, so a tree with fewer leaves loses less when water is scarce or frozen in the soil. It makes less food meanwhile, which is the cost."
           })
         ]
       },
@@ -2164,35 +2531,35 @@
         items: [
           rng => C(rng, {
             prompt: 'Plants growing on exposed, windy coasts often have small, tough leaves. Which is the best explanation?',
-            right: 'Small, tough leaves are less likely to be torn by the wind and lose less water.',
-            wrong: ['Small leaves catch more sunlight.', 'The wind makes the leaves shrink during the plant’s life.', 'Tough leaves are tastier to animals.'],
-            explain: 'Leaf structure is a structural adaptation suited to the conditions where the plant lives.'
+            right: 'They tear less in the wind and lose less water.',
+            wrong: ['Small leaves catch more sunlight than large ones.', 'The wind makes the leaves shrink during the plant’s life.', 'Tough leaves taste better to the animals there.'],
+            explain: 'Small, tough leaves give the wind less to tear and have less surface to lose water from. The wind does not shrink leaves during a plant’s life.'
           }),
           rng => C(rng, {
             prompt: 'Birds that wade in water often have long legs. Which is the best explanation?',
-            right: 'Long legs let them stand in deeper water to find food while keeping their bodies dry.',
-            wrong: ['Their legs got longer from standing in water.', 'Long legs help them fly faster.', 'Long legs keep them warm.'],
-            explain: 'Long legs are a structural adaptation suited to feeding in water.'
+            right: 'Long legs let them reach food in deeper water.',
+            wrong: ['Their legs grew longer from standing in water.', 'Long legs help them take off and fly faster.', 'Long legs keep their bodies warm in the water.'],
+            explain: 'Long legs keep the body above the water while the bird wades out to its food. Standing in water does not make legs grow, and any change in one bird’s life would not be passed on.'
           }),
           rng => C(rng, {
             prompt: "Many plants in very dry places have thick, waxy leaves. Which is the best explanation?",
             right: "A waxy layer reduces water loss in a dry environment.", wrong: ["Wax makes the leaves catch more rain.", "The dry air makes the leaves waxy during the plant’s life.", "Waxy leaves are easier for animals to eat."],
-            explain: "Leaf structure is a structural adaptation suited to how much water is available."
+            explain: "Wax is waterproof, so less water evaporates from the leaf. Dry air does not make wax appear during a plant’s life."
           }),
           rng => C(rng, {
             prompt: "Animals living in very cold places often have thick fur or a layer of fat. Which is the best explanation?",
             right: "Fur and fat insulate them, reducing the loss of thermal energy.", wrong: ["The cold makes their fur grow during their lives, and they pass it on.", "Fur and fat make them faster swimmers.", "Thick fur helps them see in the dark."],
-            explain: "Insulating fur and fat are structural adaptations to cold environments."
+            explain: "Fur traps air and fat is a poor conductor, so both slow the loss of thermal energy. Fur grown thicker during one animal’s life would not be passed on."
           }),
           rng => C(rng, {
             prompt: "Fish have streamlined bodies and fins. How does this suit where they live?",
-            right: "It helps them move easily through water.", wrong: ["It keeps them dry.", "It helps them breathe air.", "It lets them walk on the sea floor."],
-            explain: "Body shape is a structural adaptation suited to moving in water."
+            right: "It helps them move easily through water.", wrong: ["It keeps their bodies dry in the water.", "It helps them breathe air at the surface.", "It lets them walk along the sea floor."],
+            explain: "A smooth, tapered body slips through water easily, and fins push and steer. Fish breathe with gills, not by taking in air."
           }),
           rng => C(rng, {
             prompt: "Plants on a dark forest floor often have large, broad leaves. Which is the best explanation?",
-            right: "Large leaves catch as much of the little light there is.", wrong: ["Large leaves lose less water.", "Large leaves keep insects away.", "The shade makes all plants grow big leaves."],
-            explain: "Leaf size is a structural adaptation suited to the amount of light."
+            right: "Large leaves catch more of the little light.", wrong: ["Large leaves lose less water in the shade.", "Large leaves keep insects away from the plant.", "The shade stretches the leaves as they grow."],
+            explain: "Little light reaches a forest floor, and a bigger leaf catches more of it for photosynthesis. Large leaves actually lose more water, which is fine where it is damp."
           })
         ]
       },
@@ -2211,6 +2578,104 @@
                     'It is something the organism does, so it is behavioural.',
                     'It is a process inside the body, so it is physiological.'][a.type]
         }))
+      },
+
+      // 11 · Spot the misconception.
+      {
+        name: 'Spot the misconception', learn: 'lamarck',
+        items: [
+          rng => Sci.spot(rng, {
+            prompt: 'A student explains why kiwi have long beaks.',
+            lines: [
+              'Kiwi find worms and grubs by probing deep into the soil.',
+              'Kiwi beaks vary in length, even within one species.',
+              'Each kiwi stretches its beak as it probes, and its chicks inherit the longer beak.',
+              'Over many generations, long beaks became common.'
+            ],
+            wrong: 2,
+            explain: 'Stretching during a lifetime does not change what is passed on. That is Lamarck’s idea, which the evidence does not support. Kiwi that happened to hatch with longer beaks found more food and raised more chicks.'
+          }),
+          rng => Sci.spot(rng, { learn: 'chance',
+            prompt: 'A student writes about a green gecko.',
+            lines: [
+              'A green gecko lives among green leaves.',
+              'Its colour is a structural adaptation.',
+              'This camouflage means it will never be caught by a predator.',
+              'On a bare brown branch, it would be easier to spot.'
+            ],
+            wrong: 2,
+            explain: 'Camouflage makes the gecko harder to find, so it raises its chance of surviving. It does not guarantee it: a predator can still find it.'
+          }),
+          rng => Sci.spot(rng, { learn: 'kinds',
+            prompt: 'A student explains how emperor penguins cope with the Antarctic winter.',
+            lines: [
+              'Antarctic winters are freezing and very windy.',
+              'Emperor penguins huddle together in large groups.',
+              'Huddling is a physiological adaptation.',
+              'In a huddle, each penguin loses less thermal energy.'
+            ],
+            wrong: 2,
+            explain: 'Huddling is something the penguins do, so it is behavioural. A physiological adaptation is a process inside the body, such as a stone wētā surviving being frozen.'
+          }),
+          rng => Sci.spot(rng, { learn: 'variation',
+            prompt: 'A student explains why most snails on some dark rocks have dark shells.',
+            lines: [
+              'Snails of the same species have shells of different shades.',
+              'Birds hunt snails on the dark rocks.',
+              'The pale snails turn darker so that they can hide.',
+              'So most of the snails left on the rocks are dark.'
+            ],
+            wrong: 2,
+            explain: 'A snail cannot change its shell colour because it needs to. The dark snails were dark all along; birds spotted and ate more of the pale ones.'
+          })
+        ]
+      },
+
+      // 12 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'kinds',
+        items: [
+          rng => Sci.recall(rng, {
+            prompt: 'A kiwi’s long beak, with nostrils at the tip, is a body feature that helps it find food. Which kind of adaptation is a body feature?',
+            answer: ['structural', 'structural adaptation'],
+            also: ['physical', 'physical adaptation'],
+            near: ['behavioural', 'physiological'],
+            explain: 'A body feature is a structural adaptation. Something the organism does is behavioural; a process inside its body is physiological.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'A ruru hunts at night, when its prey is active. Which kind of adaptation is something an organism does?',
+            answer: ['behavioural', 'behavioral', 'behavioural adaptation', 'behavioral adaptation', 'behaviour', 'behavior'],
+            near: ['structural', 'physiological'],
+            explain: 'Something an organism does is a behavioural adaptation. A body feature is structural; a process inside the body is physiological.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Some Antarctic fish make a natural antifreeze in their blood. Which kind of adaptation is a process inside the body?',
+            answer: ['physiological', 'physiological adaptation'],
+            near: ['physical', 'structural', 'behavioural'],
+            explain: 'A process inside the body is a physiological adaptation. A body feature, such as a beak, is structural.'
+          }),
+          rng => Sci.recall(rng, { learn: 'lamarck',
+            prompt: 'Which scientist proposed that traits gained during a lifetime, such as a giraffe’s stretched neck, are passed on to offspring?',
+            answer: ['Lamarck', 'Jean-Baptiste Lamarck', 'Jean Baptiste Lamarck'],
+            near: ['Darwin'],
+            explain: 'Jean-Baptiste Lamarck. The evidence does not support his idea: traits gained during a lifetime are not passed on.'
+          }),
+          rng => Sci.recall(rng, { learn: 'variation',
+            prompt: 'Some kina have longer spines than others, and some tūī have longer beaks. What is the word for these differences between individuals of the same species?',
+            answer: ['variation', 'variations'],
+            explain: 'Variation. Because individuals vary, some are better suited to their environment than others.'
+          }),
+          rng => Sci.recall(rng, { learn: 'what',
+            prompt: 'What is the word for a feature, behaviour or body process that helps an organism survive and reproduce where it lives?',
+            answer: ['adaptation', 'adaptations', 'an adaptation'],
+            explain: 'An adaptation. It raises the chance of surviving and reproducing, but does not guarantee it.'
+          }),
+          rng => Sci.recall(rng, { learn: 'chance',
+            prompt: 'A green gecko’s colour matches the leaves it lives among, so predators struggle to see it. What is the word for colouring that helps an animal blend in?',
+            answer: ['camouflage', 'camouflaged'],
+            explain: 'Camouflage. It works only against the right background: the same gecko stands out on a bare brown branch.'
+          })
+        ]
       }
     ]
   });
@@ -2288,6 +2753,11 @@
         id: 'history', title: 'Discovering cells',
         text: '<p>Cells were only found once the <strong>microscope</strong> was invented.</p>' +
               '<p><strong>Robert Hooke</strong> saw tiny compartments in cork and named them cells. <strong>Antonie van Leeuwenhoek</strong> built powerful microscopes and was among the first to see microorganisms.</p>'
+      },
+      {
+        id: 'microscope', title: 'Magnification',
+        text: '<p>A light microscope has two lenses: the <strong>eyepiece</strong> and the <strong>objective</strong>.</p>' +
+              '<p>Total magnification = eyepiece × objective. A 10× eyepiece with a 40× objective magnifies 400 times.</p>'
       }
     ],
 
@@ -2372,7 +2842,7 @@
             prompt: 'Match each part of a cell to its job.',
             input: { kind: 'match', left: four, right: order.map(i => FUNCTION[four[i]]),
                      tags: ['A', 'B', 'C', 'D'], answer: [0, 1, 2, 3].map(i => order.indexOf(i)) },
-            explain: 'Each organelle carries out a particular function for the cell.'
+            explain: 'Each part of the cell has a particular job.'
           };
         }]
       },
@@ -2402,7 +2872,7 @@
         items: [
           rng => C(rng, {
             prompt: 'A sperm cell has a long tail. What is it specialised for?',
-            right: 'Movement: swimming to reach an egg', wrong: ['Storing food', 'Making food using light', 'Carrying oxygen'],
+            right: 'Swimming to reach an egg', wrong: ['Storing food for the body', 'Making food using light', 'Carrying oxygen in the blood'],
             explain: 'The tail lets the sperm cell swim, a specialisation for movement.'
           }),
           rng => C(rng, {
@@ -2417,7 +2887,7 @@
           }),
           rng => C(rng, {
             prompt: 'Root hair cells have a long thin extension into the soil. What does this help with?',
-            right: 'Absorbing water from the soil', wrong: ['Photosynthesis', 'Anchoring the leaves', 'Making seeds'],
+            right: 'Absorbing water from the soil', wrong: ['Photosynthesis in the dark soil', 'Holding the leaves up to the light', 'Making seeds underground'],
             explain: 'The extension gives a large surface for taking in water from the soil.'
           }),
           rng => C(rng, {
@@ -2444,14 +2914,14 @@
           }),
           rng => C(rng, {
             prompt: 'What did Antonie van Leeuwenhoek do?',
-            right: 'Built powerful microscopes and was among the first to see microorganisms',
-            wrong: ['Invented the telescope', 'Proposed the theory of natural selection', 'First named the parts of a flower'],
-            explain: 'Van Leeuwenhoek’s microscopes let him see living single-celled organisms for the first time, building on Hooke’s work.'
+            right: 'Was among the first to see microorganisms',
+            wrong: ['Invented the first telescope to study stars', 'Proposed the theory of natural selection', 'Named the tiny compartments in cork “cells”'],
+            explain: 'Van Leeuwenhoek built his own powerful microscopes and saw living single-celled organisms. Naming cells in cork was Robert Hooke; natural selection was Darwin.'
           }),
           rng => C(rng, {
             prompt: 'Why did the invention of the microscope lead to major advances in biology?',
-            right: 'It let scientists see cells, which are too small to see with the naked eye.',
-            wrong: ['It made cells bigger.', 'It let scientists see inside the Earth.', 'It proved that animals do not have cells.'],
+            right: 'It let scientists see cells for the first time.',
+            wrong: ['It made cells grow bigger so they could be seen.', 'It let scientists see deep inside the Earth.', 'It proved that animals are not made of cells.'],
             explain: 'Cells are too small to see unaided, so the microscope opened up a whole new level of living things.'
           }),
           rng => C(rng, {
@@ -2461,8 +2931,8 @@
           }),
           rng => C(rng, {
             prompt: "Antonie van Leeuwenhoek was among the first people to see what?",
-            right: "Microorganisms, such as bacteria", wrong: ["The planets", "Atoms", "Fossils"],
-            explain: "His powerful microscopes showed living single-celled organisms."
+            right: "Microorganisms, like bacteria", wrong: ["The moons of Jupiter and Saturn", "Atoms, the particles in matter", "Cells in a thin slice of cork"],
+            explain: "His powerful microscopes showed living single-celled organisms in pond water and scrapings from teeth. Cork cells were Hooke’s, and atoms are far too small for any light microscope."
           }),
           rng => C(rng, {
             prompt: "Why could no one see cells before the microscope was invented?",
@@ -2494,34 +2964,39 @@
         items: [
           rng => C(rng, {
             prompt: 'Cells from a leaf contain chloroplasts, but cells from an onion bulb do not. Which is the best explanation?',
-            right: 'The bulb grows underground in the dark, so its cells do not photosynthesise.',
-            wrong: ['Onions are not plants.', 'Onion cells are too small for chloroplasts.', 'The chloroplasts fall out when the onion is cut.'],
+            right: 'The bulb grows in the dark, so it cannot photosynthesise.',
+            wrong: ['Onions are not true plants, so they never have them.', 'Onion cells are too small to hold any chloroplasts.', 'The chloroplasts fall out when the onion is cut open.'],
             explain: 'Chloroplasts are where photosynthesis happens, which needs light. Cells that get no light have no need for them.'
           }),
           rng => C(rng, {
             prompt: 'Under a microscope, a sample of cells all have cell walls and a large vacuole. What kind of organism did they come from?',
-            right: 'A plant', wrong: ['An animal', 'A human', 'A wētā'],
-            explain: 'Cell walls and a large permanent vacuole are features of plant cells.'
+            right: 'A plant', wrong: ['An animal', 'A bacterium', 'A human (cheek cells)'],
+            explain: 'A cell wall and a large permanent vacuole together mean a plant. Bacteria have a cell wall but no large vacuole, and animal cells, cheek cells included, have neither.'
           }),
           rng => C(rng, {
             prompt: "Root cells have a cell wall but no chloroplasts. Why no chloroplasts?",
-            right: "Roots grow underground, where there is no light for photosynthesis.", wrong: ["Roots are not part of the plant.", "Chloroplasts only grow in flowers.", "The soil dissolves them."],
-            explain: "Chloroplasts are needed only where there is light for photosynthesis."
+            right: "Roots grow in the dark soil, with no light to use.", wrong: ["Roots are not part of the plant, so they lack them.", "Chloroplasts are found only in flowers and fruit.", "The soil slowly dissolves the chloroplasts away."],
+            explain: "Chloroplasts trap light for photosynthesis, so a plant only makes them where light reaches. Roots are part of the plant, but grow in the dark."
           }),
           rng => C(rng, {
             prompt: "Under a microscope, some cells have a membrane, nucleus and cytoplasm, but no cell wall. Where are they most likely from?",
             right: "An animal", wrong: ["A leaf", "A tree trunk", "An onion"],
-            explain: "Animal cells have no cell wall."
+            explain: "Only plant cells have a cell wall; animal cells have just a membrane. Leaves, tree trunks and onions are all plant parts, so their cells have walls."
           }),
           rng => C(rng, {
             prompt: "Which parts do both plant and animal cells have?",
-            right: "A nucleus, cytoplasm and a cell membrane", wrong: ["A cell wall", "Chloroplasts", "A large vacuole"],
+            right: "A nucleus, cytoplasm and a membrane", wrong: ["A nucleus, a cell wall and chloroplasts", "A cell wall, a vacuole and cytoplasm", "Chloroplasts, a nucleus and a membrane"],
             explain: "The cell wall, chloroplasts and large vacuole are found only in plant cells."
           }),
           rng => C(rng, { learn: "jobs",
             prompt: "What does the cell wall give a plant cell?",
             right: "Support and a fixed shape", wrong: ["The ability to move", "Its green colour", "Control of the cell’s activities"],
             explain: "The tough cell wall supports and strengthens the cell."
+          }),
+          rng => C(rng, {
+            prompt: "A student says that animal cells have a cell wall. Which observation shows the student is wrong?",
+            right: "Cheek cells have no fixed shape, only a thin membrane.", wrong: ["Cheek cells have a nucleus that controls the cell.", "Cheek cells are smaller than most onion cells.", "Cheek cells have no chloroplasts inside them."],
+            explain: "A cell wall is a tough layer that gives a fixed shape. Cheek cells are rounded and irregular, with only a membrane round them. The other observations are true, but say nothing about a wall."
           })
         ]
       },
@@ -2531,7 +3006,7 @@
         name: 'True or false', learn: 'cell',
         items: [
           rng => TF(rng, { statement: 'Cells are the basic unit that all living things are made of.', answer: true,
-            explain: 'Cells are the fundamental unit of organisms.' }),
+            explain: 'Every organism, from a single bacterium to a kauri tree, is built from one or more cells.' }),
           rng => TF(rng, { learn: 'compare', statement: 'Animal cells have a cell wall.', answer: false,
             explain: 'Only plant cells (and fungi and bacteria) have a cell wall. Animal cells have just a membrane.' }),
           rng => TF(rng, { learn: 'special', statement: 'All the cells in a multicellular organism are exactly the same.', answer: false,
@@ -2563,6 +3038,87 @@
           rng => TF(rng, { statement: "Yeast is a single-celled organism.", answer: true, learn: 'micro',
             explain: "Yeast is a fungus made of a single cell." })
         ]
+      },
+
+      // 11 · Total magnification.
+      {
+        name: 'Magnification', learn: 'microscope',
+        items: [
+          Sci.gen(rng => {
+            const eye = rng.pick([5, 10, 15]), obj = rng.pick([4, 10, 40, 100]);
+            return {
+              prompt: `A microscope has a ${eye}× eyepiece and a ${obj}× objective lens. What is the total magnification?`,
+              input: { kind: 'number', answer: eye * obj, suffix: '×', width: 84 },
+              explain: `Total magnification = eyepiece × objective = ${eye} × ${obj} = ${eye * obj}×. Adding them (${eye + obj}) is the common slip.`
+            };
+          }),
+          Sci.gen(rng => {
+            const eye = rng.pick([5, 10, 15]), obj = rng.pick([4, 10, 40]);
+            return {
+              prompt: `With a ${eye}× eyepiece, a microscope gives a total magnification of ${eye * obj}×. What is the magnification of the objective lens?`,
+              input: { kind: 'number', answer: obj, suffix: '×', width: 84 },
+              explain: `eyepiece × objective = total, so ${eye} × objective = ${eye * obj}. Divide both sides by ${eye}: objective = ${eye * obj} ÷ ${eye} = ${obj}×.`
+            };
+          })
+        ]
+      },
+
+      // 12 · Name the part or term: typed recall.
+      {
+        name: 'Name the part', learn: 'jobs',
+        items: [
+          rng => Sci.recall(rng, {
+            prompt: 'Which part of a cell controls the cell’s activities?',
+            answer: ['nucleus', 'the nucleus', 'nuclei'],
+            explain: 'The nucleus is the control centre of the cell. Both plant and animal cells have one.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Which thin part around every cell controls what enters and leaves it?',
+            answer: ['cell membrane', 'membrane', 'the cell membrane', 'plasma membrane'],
+            near: ['cell wall'],
+            explain: 'The cell membrane controls what goes in and out. A plant cell also has a cell wall outside it, but the wall only gives support.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Which tough outer layer supports and strengthens a plant cell, but is missing from animal cells?',
+            answer: ['cell wall', 'the cell wall', 'wall', 'cell walls'],
+            near: ['cell membrane', 'membrane'],
+            explain: 'The cell wall gives a plant cell support and a fixed shape. Animal cells have only a membrane.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'In which part of a plant cell does photosynthesis happen, making food using light?',
+            answer: ['chloroplast', 'chloroplasts', 'the chloroplast', 'the chloroplasts'],
+            near: ['chlorophyll', 'cytoplasm'],
+            explain: 'Photosynthesis happens in the chloroplasts. They contain chlorophyll, the green substance that absorbs light, but chlorophyll is not the part itself.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Which large part in the middle of a plant cell stores water and dissolved substances, and helps keep the cell firm?',
+            answer: ['vacuole', 'vacuoles', 'the vacuole', 'large vacuole', 'permanent vacuole'],
+            explain: 'The large vacuole. Animal cells have no large permanent vacuole.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'Which jelly-like substance fills a cell, and is where many of its chemical reactions happen?',
+            answer: ['cytoplasm', 'the cytoplasm'],
+            near: ['chloroplast'],
+            explain: 'The cytoplasm. The organelles, such as the nucleus, sit in it.'
+          }),
+          rng => Sci.recall(rng, { learn: 'cell',
+            prompt: 'What is the general name for the structures inside a cell that each carry out a particular job, such as the nucleus and the chloroplasts?',
+            answer: ['organelle', 'organelles'],
+            near: ['organ', 'organs', 'organism'],
+            explain: 'Organelles: the little organs of a cell. An organ is far bigger, built from tissues.'
+          }),
+          rng => Sci.recall(rng, { learn: 'levels',
+            prompt: 'What is the word for a group of similar cells working together, such as muscle cells in a muscle?',
+            answer: ['tissue', 'tissues', 'a tissue'],
+            explain: 'A tissue. Several tissues together make an organ, such as the heart.'
+          }),
+          rng => Sci.recall(rng, { learn: 'history',
+            prompt: 'Which scientist looked at thin slices of cork through a microscope, saw tiny compartments and named them cells?',
+            answer: ['Hooke', 'Robert Hooke'],
+            near: ['Leeuwenhoek', 'van Leeuwenhoek'],
+            explain: 'Robert Hooke named cells. Antonie van Leeuwenhoek, a little later, was among the first to see living microorganisms.'
+          })
+        ]
       }
     ]
   });
@@ -2574,35 +3130,36 @@
   // Practices: pattern seeking from food webs, abundance of organism roles;
   // interdependence in a local ecosystem.
 
-  // Two New Zealand food webs. Arrows run from food to eater.
+  // Two New Zealand food webs. Arrows run from food to eater. `pl` is the
+  // plural for questions; Māori nouns take no s.
   const WEBS = {
     forest: {
-      title: 'a New Zealand forest',
+      title: 'a New Zealand forest', where: 'In a New Zealand forest',
       nodes: {
-        tawa:   { label: 'Tawa', x: 0.24, y: 0.88, role: 'producer' },
-        mahoe:  { label: 'Māhoe', x: 0.70, y: 0.88, role: 'producer' },
-        kereru: { label: 'Kererū', x: 0.12, y: 0.52 },
-        rat:    { label: 'Ship rat', x: 0.44, y: 0.52 },
-        weta:   { label: 'Tree wētā', x: 0.80, y: 0.52 },
-        stoat:  { label: 'Stoat', x: 0.26, y: 0.13 },
-        ruru:   { label: 'Ruru', x: 0.70, y: 0.13 }
+        tawa:   { label: 'Tawa', pl: 'tawa', x: 0.24, y: 0.88, role: 'producer' },
+        mahoe:  { label: 'Māhoe', pl: 'māhoe', x: 0.70, y: 0.88, role: 'producer' },
+        kereru: { label: 'Kererū', pl: 'kererū', x: 0.12, y: 0.52 },
+        rat:    { label: 'Ship rat', pl: 'ship rats', x: 0.44, y: 0.52 },
+        weta:   { label: 'Tree wētā', pl: 'tree wētā', x: 0.80, y: 0.52 },
+        stoat:  { label: 'Stoat', pl: 'stoats', x: 0.26, y: 0.13 },
+        ruru:   { label: 'Ruru', pl: 'ruru', x: 0.70, y: 0.13 }
       },
       links: [['tawa', 'kereru'], ['tawa', 'rat'], ['mahoe', 'weta'], ['weta', 'rat'], ['weta', 'ruru'],
               ['rat', 'stoat'], ['rat', 'ruru'], ['kereru', 'stoat']]
     },
     shore: {
-      title: 'a rocky shore',
+      title: 'a rocky shore', where: 'On a rocky shore',
       nodes: {
-        seaweed: { label: 'Seaweed', x: 0.22, y: 0.9, role: 'producer' },
-        plankton: { label: 'Phytoplankton', x: 0.72, y: 0.9, role: 'producer' },
-        limpet:  { label: 'Limpet', x: 0.08, y: 0.58 },
-        kina:    { label: 'Kina', x: 0.32, y: 0.58 },
-        mussel:  { label: 'Mussel', x: 0.6, y: 0.58 },
-        barnacle: { label: 'Barnacle', x: 0.87, y: 0.58 },
-        whelk:   { label: 'Whelk', x: 0.72, y: 0.3 },
-        crab:    { label: 'Crab', x: 0.92, y: 0.3 },
-        snapper: { label: 'Snapper', x: 0.38, y: 0.1 },
-        oyster:  { label: 'Oystercatcher', x: 0.17, y: 0.22 }
+        seaweed: { label: 'Seaweed', pl: 'seaweed', x: 0.22, y: 0.9, role: 'producer' },
+        plankton: { label: 'Phytoplankton', pl: 'phytoplankton', x: 0.72, y: 0.9, role: 'producer' },
+        limpet:  { label: 'Limpet', pl: 'limpets', x: 0.08, y: 0.58 },
+        kina:    { label: 'Kina', pl: 'kina', x: 0.32, y: 0.58 },
+        mussel:  { label: 'Mussel', pl: 'mussels', x: 0.6, y: 0.58 },
+        barnacle: { label: 'Barnacle', pl: 'barnacles', x: 0.87, y: 0.58 },
+        whelk:   { label: 'Whelk', pl: 'whelks', x: 0.72, y: 0.3 },
+        crab:    { label: 'Crab', pl: 'crabs', x: 0.92, y: 0.3 },
+        snapper: { label: 'Snapper', pl: 'snapper', x: 0.38, y: 0.1 },
+        oyster:  { label: 'Oystercatcher', pl: 'oystercatchers', x: 0.17, y: 0.22 }
       },
       links: [['seaweed', 'limpet'], ['seaweed', 'kina'], ['plankton', 'mussel'], ['plankton', 'barnacle'],
               ['mussel', 'whelk'], ['barnacle', 'whelk'], ['mussel', 'oyster'], ['limpet', 'oyster'],
@@ -2612,6 +3169,7 @@
   const eats = (w, id) => w.links.filter(([, e]) => e === id).map(([f]) => f);
   const eatenBy = (w, id) => w.links.filter(([f]) => f === id).map(([, e]) => e);
   const lab = (w, id) => w.nodes[id].label;
+  const pl = (w, id) => w.nodes[id].pl;
   const webDiagram = w => ({ diagram: { w: 340, h: 230, caption: 'Arrows point from the food to the organism that eats it.' },
                              draw: d => SciDia.web(d, w) });
 
@@ -2645,7 +3203,8 @@
       {
         id: 'producers', title: 'Producers and consumers',
         text: '<p><strong>Producers</strong> make their own food using sunlight. No arrows point into them, and every food web starts with them.</p>' +
-              '<p><strong>Consumers</strong> eat other organisms: every one that has an arrow pointing in.</p>'
+              '<p><strong>Consumers</strong> eat other organisms: every one that has an arrow pointing in.</p>' +
+              '<p><strong>Decomposers</strong>, such as many fungi and bacteria, break down dead plants, animals and wastes, returning nutrients to the soil.</p>'
       },
       {
         id: 'abundance', title: 'Fewer at the top',
@@ -2654,6 +3213,7 @@
       {
         id: 'removed', title: 'If one disappears',
         text: '<p>Remove a predator, and the animals it ate usually <strong>increase</strong>, since fewer are being eaten.</p>' +
+              '<p>Remove an animal’s only food, and that animal usually <strong>decreases</strong>.</p>' +
               '<p>Real ecosystems are tangled, so think about every arrow in and out.</p>'
       },
       {
@@ -2811,26 +3371,41 @@
       // 7 · What happens if one is removed?
       {
         name: 'If one were removed', learn: 'removed',
-        items: Object.values(WEBS).map(w => rng => {
-          // Remove a predator and ask about an animal it eats: freed from one of
-          // its predators, that population would most likely grow. Producers
-          // are never asked about. Removing kererū, for instance, would not
-          // help tawa, because kererū are what spread tawa seeds; the simple
-          // food-web answer would be wrong there.
-          const preyOf = id => eats(w, id).filter(x => w.nodes[x].role !== 'producer');
-          const candidates = Object.keys(w.nodes).filter(id => preyOf(id).length > 0);
-          const gone = rng.pick(candidates);
-          const affected = rng.pick(preyOf(gone));
-          return {
-            prompt: `In ${w.title}, all the ${lab(w, gone).toLowerCase()}s are removed. What would most likely happen to the number of ${lab(w, affected).toLowerCase()}?`,
-            ...webDiagram(w),
-            input: {
-              kind: 'choice',
-              options: [{ html: 'It would increase', right: true }, { html: 'It would decrease', right: false }, { html: 'It would stay exactly the same', right: false }],
-              correct: 0
+        items: Object.values(WEBS).flatMap(w => {
+          const cap = s => s[0].toUpperCase() + s.slice(1);
+          const options = ['It would increase', 'It would decrease', 'It would stay exactly the same'];
+          // Increase: remove a predator and ask about an animal it eats. Producers
+          // are never asked about: removing kererū, for instance, would not help
+          // tawa, because kererū spread tawa seeds. Pairs where the predator also
+          // eats another predator of the same prey are left out too: ruru eat
+          // ship rats, which eat wētā, so removing ruru could go either way for wētā.
+          const up = [];
+          for (const gone of Object.keys(w.nodes)) for (const prey of eats(w, gone)) {
+            if (w.nodes[prey].role === 'producer') continue;
+            if (eats(w, gone).some(x => eatenBy(w, prey).includes(x))) continue;
+            up.push([gone, prey]);
+          }
+          // Decrease: remove the only food an animal has in this web.
+          const down = [];
+          for (const id of Object.keys(w.nodes)) if (eats(w, id).length === 1) down.push([eats(w, id)[0], id]);
+          const ask = (gone, affected) => `${w.where}, suppose there were suddenly no ${pl(w, gone)}. ` +
+                                          `Using the food web, what would most likely happen to the number of ${pl(w, affected)}?`;
+          return [
+            rng => {
+              const [gone, affected] = rng.pick(up);
+              return C(rng, {
+                prompt: ask(gone, affected), ...webDiagram(w), options, right: options[0],
+                explain: `${cap(pl(w, gone))} eat ${pl(w, affected)}. With no ${pl(w, gone)}, fewer ${pl(w, affected)} are eaten, so their numbers would most likely rise.`
+              });
             },
-            explain: `The ${lab(w, gone).toLowerCase()} eats ${lab(w, affected).toLowerCase()}. With one of its consumers gone, more ${lab(w, affected).toLowerCase()} survive, so its numbers would most likely rise.`
-          };
+            rng => {
+              const [gone, affected] = rng.pick(down);
+              return C(rng, {
+                prompt: ask(gone, affected), ...webDiagram(w), options, right: options[1],
+                explain: `In this web, ${pl(w, affected)} eat only ${pl(w, gone)}. With none left, the ${pl(w, affected)} lose their only food, so their numbers would most likely fall.`
+              });
+            }
+          ];
         })
       },
 
@@ -2840,35 +3415,35 @@
         items: [
           rng => C(rng, {
             prompt: 'In most ecosystems there are far more producers than top predators. Which is the best explanation?',
-            right: 'Each step up the food web passes on only part of the energy, so there is enough to support fewer and fewer organisms.',
-            wrong: ['Predators are too large to fit in an ecosystem.', 'Producers reproduce only once in their lives.', 'Top predators do not need food.'],
+            right: 'Only part of the energy passes on at each step up.',
+            wrong: ['Predators are too large to fit many in an ecosystem.', 'Producers reproduce only once in their whole lives.', 'Top predators need much less food than plants do.'],
             explain: 'Energy is lost at each step, so the higher up a food web, the fewer organisms it can support.'
           }),
           rng => C(rng, { learn: 'producers',
             prompt: 'Why does every food web start with producers?',
-            right: 'Producers make their own food using sunlight, and every other organism depends on that food.',
-            wrong: ['Producers are the biggest organisms.', 'Producers eat everything else.', 'It is just a convention for drawing food webs.'],
+            right: 'Producers make the food that every consumer depends on.',
+            wrong: ['Producers are the biggest organisms in any ecosystem.', 'Producers eat everything else in the food web.', 'It is just a convention for drawing food webs neatly.'],
             explain: 'Producers bring energy into the ecosystem; consumers get theirs, directly or indirectly, from producers.'
           }),
           rng => C(rng, {
             prompt: "Why are there usually far fewer stoats than rats in a forest?",
-            right: "Each step up a food web passes on only part of the energy, so fewer predators can be supported.", wrong: ["Stoats are too big to fit in the forest.", "Stoats do not need food.", "Rats eat stoats."],
-            explain: "Less energy is available higher up a food web."
+            right: "Only part of the energy passes on at each step up.", wrong: ["Stoats are too big for many of them to fit in a forest.", "Stoats need far less food than rats, so fewer are born.", "Rats eat stoats, so they keep stoat numbers down."],
+            explain: "Rats pass on only part of the energy from their food to the stoats that eat them, so the same forest can feed far fewer stoats than rats. The arrow runs from rat to stoat: stoats eat rats."
           }),
           rng => C(rng, { learn: "producers",
             prompt: "Where does the energy in a forest food web first come from?",
-            right: "The Sun, captured by producers", wrong: ["The soil", "The top predators", "The rain"],
-            explain: "Producers capture sunlight to make food; every consumer depends on that."
+            right: "The Sun, captured by producers", wrong: ["The soil, through plant roots", "Rain, soaked up by the roots", "Dead leaves, broken down in soil"],
+            explain: "Producers capture energy from sunlight to make food, and every consumer depends on that. Soil and water supply materials, not the energy."
           }),
           rng => C(rng, { learn: "web",
             prompt: "In a food web, several arrows point into the ruru. What does this tell you?",
-            right: "The ruru eats several different kinds of food.", wrong: ["Many animals eat the ruru.", "The ruru is a producer.", "The ruru makes its own food."],
+            right: "The ruru eats several kinds of food.", wrong: ["Many different animals eat the ruru.", "The ruru is a producer, making food.", "The ruru is the most common animal."],
             explain: "Arrows point from the food to the eater, so arrows into the ruru show what it eats."
           }),
           rng => C(rng, { learn: "producers",
             prompt: "A disease kills most of the producers in an ecosystem. What would most likely happen?",
-            right: "The consumers would have less food, so their numbers would fall.", wrong: ["The consumers would grow in number.", "Nothing would change.", "The consumers would start making their own food."],
-            explain: "All consumers depend, directly or indirectly, on producers."
+            right: "Consumers would have less food, so their numbers fall.", wrong: ["The consumers would grow in number with more space.", "Nothing would change, since most consumers eat animals.", "The consumers would start to make their own food."],
+            explain: "All consumers depend on producers, directly or indirectly. Even meat-eaters eat animals that ate plants."
           })
         ]
       },
@@ -2879,35 +3454,35 @@
         items: [
           rng => C(rng, {
             prompt: 'Many native plants rely on birds such as tūī and bellbirds (korimako) to carry their pollen. What would most likely happen to these plants if the birds disappeared?',
-            right: 'Fewer of their flowers would be pollinated, so fewer seeds would form.',
-            wrong: ['Nothing, because plants do not need animals.', 'The plants would grow faster.', 'The plants would start producing their own pollinators.'],
+            right: 'Fewer flowers would be pollinated, so fewer seeds form.',
+            wrong: ['Nothing, because plants do not need animals at all.', 'The plants would grow faster with no birds about.', 'The wind would simply carry all their pollen instead.'],
             explain: 'This is interdependence: the plants depend on the birds for pollination, and the birds depend on the plants for nectar.'
           }),
           rng => C(rng, {
             prompt: 'Kererū eat the large fruit of trees such as tawa and drop the seeds elsewhere. Why does this matter for the forest?',
-            right: 'It spreads tawa seeds to new places where young trees can grow.',
-            wrong: ['It stops tawa from growing at all.', 'It means tawa no longer needs sunlight.', 'It does not matter to the forest.'],
+            right: 'It spreads tawa seeds to new places to grow.',
+            wrong: ['It stops the tawa seeds from ever growing.', 'It means tawa trees no longer need sunlight.', 'It does not matter, as tawa seeds fall anyway.'],
             explain: 'Kererū are among the few birds big enough to swallow tawa fruit, so the trees depend on them to spread their seeds.'
           }),
           rng => C(rng, {
             prompt: 'Which shows an animal depending on a plant for shelter?',
-            right: 'Tree wētā living in holes in tree trunks', wrong: ['A kina eating seaweed', 'A stoat eating a rat', 'Rain falling on a forest'],
+            right: 'Tree wētā living in holes in tree trunks', wrong: ['A kina grazing on seaweed on the rocks', 'A stoat hunting rats on the forest floor', 'Rain falling on the leaves of a forest'],
             explain: 'Animals depend on plants for food, but also for shelter, as tree wētā do.'
           }),
           rng => C(rng, {
             prompt: "Hihi (stitchbirds) feed on nectar from native flowers. How do the flowers benefit?",
             right: "The birds carry their pollen to other flowers.", wrong: ["The birds water the flowers.", "The birds protect the flowers from the sun.", "The flowers do not benefit."],
-            explain: "The birds and the plants depend on each other."
+            explain: "As the birds feed, pollen sticks to them and is carried to the next flower, so the birds and the plants depend on each other."
           }),
           rng => C(rng, {
             prompt: "Why could fewer kererū be a problem for some native trees?",
-            right: "Kererū are among the few birds that can swallow large fruit and spread the seeds.", wrong: ["Kererū eat the trees’ leaves.", "Kererū make the trees’ flowers.", "It would not affect the trees."],
-            explain: "Trees with large fruit depend on kererū to spread their seeds."
+            right: "Few other birds can swallow their large fruit.", wrong: ["Kererū eat the leaves the trees need for light.", "Kererū build nests that shelter the young trees.", "It would not matter, as the trees have seeds anyway."],
+            explain: "Trees with large fruit depend on kererū to carry their seeds away. Seeds that just drop under the parent tree have little room or light to grow."
           }),
           rng => C(rng, {
             prompt: "Which of these shows interdependence?",
-            right: "Bees pollinate flowers and feed on their nectar.", wrong: ["A rock warming in the sun", "Rain filling a stream", "Wind blowing sand"],
-            explain: "Interdependence is organisms depending on each other."
+            right: "Bees pollinate flowers and drink their nectar.", wrong: ["A seedling growing in a patch of sunlight", "Rain filling a stream that runs through bush", "A lizard warming itself on a sunny rock"],
+            explain: "Interdependence is organisms depending on each other: the bees get food and the flowers get pollinated. The others are one living thing using a non-living part of its surroundings."
           })
         ]
       },
@@ -2935,7 +3510,7 @@
           rng => TF(rng, { statement: "Fungi are abiotic.", answer: false, learn: 'biotic',
             explain: "Fungi are living organisms, so they are biotic." }),
           rng => TF(rng, { statement: "Producers make their own food using sunlight.", answer: true, learn: 'producers',
-            explain: "Every food web starts with them." }),
+            explain: "They capture energy from sunlight, which is why every food web starts with them." }),
           rng => TF(rng, { statement: "Every food web starts with a consumer.", answer: false, learn: 'producers',
             explain: "Every food web starts with producers, which make their own food." }),
           rng => TF(rng, { statement: "An arrow in a food web shows the direction energy moves.", answer: true, learn: 'web',
@@ -2947,7 +3522,77 @@
           rng => TF(rng, { statement: "Tūī and some native flowering plants depend on each other.", answer: true, learn: 'depend',
             explain: "The birds get nectar; the plants get their pollen carried." }),
           rng => TF(rng, { statement: "If a predator is removed, the animals it ate usually become less common.", answer: false, learn: 'removed',
-            explain: "With fewer of them being eaten, they usually become more common." })
+            explain: "With fewer of them being eaten, they usually become more common." }),
+          rng => TF(rng, { statement: "Fungi and bacteria that break down dead leaves are called decomposers.", answer: true, learn: 'producers',
+            explain: "Decomposers break down dead plants, animals and wastes, returning nutrients to the soil for producers to use." }),
+          rng => TF(rng, { statement: "Decomposers make their own food using sunlight.", answer: false, learn: 'producers',
+            explain: "That describes producers. Decomposers get their food by breaking down dead organisms and wastes." })
+        ]
+      },
+
+      // 11 · Build a food chain from the web.
+      {
+        name: 'Build a food chain', learn: 'web',
+        items: Object.values(WEBS).map(w => rng => {
+          // Every chain from a producer to an organism nothing eats, three or
+          // four long. Food webs never loop, so each has only one right order.
+          const chains = [];
+          const walk = path => {
+            const next = eatenBy(w, path[path.length - 1]);
+            if (!next.length) { if (path.length >= 3 && path.length <= 4) chains.push(path); return; }
+            next.forEach(x => walk([...path, x]));
+          };
+          Object.keys(w.nodes).filter(id => w.nodes[id].role === 'producer').forEach(p => walk([p]));
+          const chain = rng.pick(chains);
+          return Sci.order(rng, `Use the food web from ${w.title} to put these in order as a food chain, starting with the producer.`,
+            chain.map(id => lab(w, id)),
+            `Follow the arrows from the producer: ${chain.map(id => lab(w, id)).join(' → ')}. Each arrow points from the food to the organism that eats it.`,
+            webDiagram(w));
+        })
+      },
+
+      // 12 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'levels',
+        items: [
+          rng => Sci.recall(rng, {
+            prompt: 'All the kererū living in one patch of bush: one kind of organism in one place. What is this group called?',
+            answer: ['population', 'a population'],
+            explain: 'A population is one kind of organism in one place. Many populations living together make a community.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'All the different populations living in one place and interacting, such as the plants, animals and fungi of a patch of bush. What is this called?',
+            answer: ['community', 'communities', 'a community'],
+            explain: 'A community is all the populations in one place. Add the non-living surroundings and it becomes an ecosystem.'
+          }),
+          rng => Sci.recall(rng, {
+            prompt: 'A community of living things together with the non-living parts of its surroundings, such as water, rocks and sunlight. What is this called?',
+            answer: ['ecosystem', 'ecosystems', 'an ecosystem'],
+            explain: 'An ecosystem is the community plus its non-living surroundings.'
+          }),
+          rng => Sci.recall(rng, { learn: 'biotic',
+            prompt: 'Sunlight, rainfall, temperature and rocks are the non-living parts of an ecosystem. What word describes them?',
+            answer: ['abiotic', 'abiotic factors', 'abiotic components', 'abiotic factor'],
+            also: ['non-living', 'nonliving'],
+            explain: 'Abiotic means non-living. The living parts, such as plants, animals, fungi and bacteria, are biotic.'
+          }),
+          rng => Sci.recall(rng, { learn: 'depend',
+            prompt: 'Tūī feed on the nectar of native flowers and carry their pollen to other flowers, so each needs the other. What is the word for organisms depending on each other?',
+            answer: ['interdependence', 'interdependent', 'interdependency'],
+            explain: 'Interdependence: organisms depend on each other for food, pollination, seed spreading or shelter.'
+          }),
+          rng => Sci.recall(rng, { learn: 'producers',
+            prompt: 'Tawa and māhoe make their own food using sunlight, and every food web starts with organisms like them. What are they called?',
+            answer: ['producer', 'producers'],
+            near: ['consumer', 'consumers'],
+            explain: 'Producers make their own food. Consumers get theirs by eating other organisms.'
+          }),
+          rng => Sci.recall(rng, { learn: 'producers',
+            prompt: 'Many fungi and bacteria break down dead plants, dead animals and wastes, returning nutrients to the soil. What are they called?',
+            answer: ['decomposer', 'decomposers'],
+            near: ['producer', 'producers', 'consumer', 'consumers'],
+            explain: 'Decomposers break down dead material, so its nutrients can be used again by producers.'
+          })
         ]
       }
     ]

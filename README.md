@@ -365,7 +365,7 @@ the question they came from so the record of where help was needed stays visible
 
 ## Question types
 
-The engine renders nine kinds of answer control. A generator picks whichever suits the question.
+The engine renders ten kinds of answer control. A generator picks whichever suits the question.
 
 - **`number`** — one box, optionally with a prefix or unit.
 - **`fill`** — a row of text and boxes, for example `= □x + □`. Also does stacked fractions.
@@ -380,6 +380,18 @@ The engine renders nine kinds of answer control. A generator picks whichever sui
   energy added or removed). Has an explicit Check button, since students often look back over
   their sorting before committing.
 - **`label`** — numbered markers on a diagram, each named from a drop-down.
+- **`word`** — type a word or short phrase. In English spelling items the letters must be exact.
+  Science recall items (`Sci.recall`) set `forgive`: a slip of one letter in a word of five to
+  eight letters, or two from nine, is marked right and the feedback shows the spelling. A slip is
+  only forgiven when the answer is the nearest real term: `near` lists the terms it must never
+  pass for (refraction for reflection), and `Sci.recall` adds the common confusions itself.
+  `also` lists everyday words accepted as right (half moon), where the feedback names the
+  proper term. Every item in a slot must be the same kind, so recall lives in its own
+  "Name the term" slot rather than mixed into a choice slot.
+
+When writing multiple choice, keep the right answer about the same length as the others, and
+make every wrong option a mistake a student really makes. A right answer that is always the
+longest and most careful option can be picked without knowing anything.
 
 ## Adding an exercise
 

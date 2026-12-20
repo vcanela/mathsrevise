@@ -55,14 +55,16 @@
   // separation method was.
 
   const METHODS = [
-    { mix: 'Sand mixed with water', method: 'Filtration', learn: 'filter', why: 'The sand is insoluble, so filter paper lets the water through and traps the sand grains.' },
-    { mix: 'Salt dissolved in water, when you want to keep the salt', method: 'Evaporation', learn: 'evaporate', why: 'The salt is dissolved, so it passes through a filter. Evaporating the water leaves the salt behind.' },
+    { mix: 'Sand mixed with water', method: 'Filtration', learn: 'filter', not: ['Decanting'], why: 'The sand is insoluble, so filter paper lets the water through and traps the sand grains. Evaporation would leave the sand behind, but only after waiting for all the water to go.' },
+    { mix: 'Salt dissolved in water, when you want to keep the salt', method: 'Evaporation', learn: 'evaporate', why: 'The salt is dissolved, so its particles pass straight through a filter. Evaporating the water leaves the salt behind.' },
     { mix: 'Gravel mixed with fine sand', method: 'Sieving', learn: 'sieve', why: 'The gravel pieces are bigger than the holes in a sieve; the sand falls through.' },
-    { mix: 'Muddy water, left to stand so the mud sinks', method: 'Settling and decanting', learn: 'decant', why: 'The denser mud settles to the bottom, and the clearer water can be poured off the top.' },
+    { mix: 'Muddy water that has stood overnight, so the mud has sunk to the bottom. You want the water off it quickly, with no special equipment', method: 'Decanting', learn: 'decant', not: ['Filtration'], why: 'The denser mud has already settled, so the clearer water can simply be poured off the top. Filtering would also work, but it is slower and needs filter paper.' },
     { mix: 'Dried peas mixed with rice', method: 'Sieving', learn: 'sieve', why: 'The peas are much bigger than the grains of rice, so a sieve with the right holes separates them.' },
-    { mix: 'Iron filings mixed with sand', method: 'Using a magnet', learn: 'magnet', why: 'Iron is magnetic and sand is not, so a magnet pulls the iron out.' }
+    { mix: 'Iron filings mixed with sand', method: 'A magnet', learn: 'magnet', why: 'Iron is magnetic and sand is not, so a magnet pulls the iron out. The grains are a similar size, so a sieve would not work.' }
   ];
-  const ALL_METHODS = ['Filtration', 'Evaporation', 'Sieving', 'Settling and decanting', 'Using a magnet'];
+  // Short labels, so no option stands out by its length. `not` on a mixture
+  // drops a method that would also work for it, so only one answer is right.
+  const ALL_METHODS = ['Filtration', 'Evaporation', 'Sieving', 'Decanting', 'A magnet'];
 
   Sci.topic({
     id: 's8e1', unit: 'y8',
@@ -190,7 +192,7 @@
         name: 'Choosing a separation method', learn: 'choose',
         items: METHODS.map(x => rng => C(rng, {
           prompt: `<em>${x.mix}.</em> Which method separates this best?`,
-          right: x.method, wrong: rng.sample(ALL_METHODS.filter(a => a !== x.method), 3), wide: false,
+          right: x.method, wrong: rng.sample(ALL_METHODS.filter(a => a !== x.method && !(x.not || []).includes(a)), 3), wide: false,
           explain: x.why, learn: x.learn
         }))
       },
@@ -216,7 +218,10 @@
             "The magnet removes the iron; settling and decanting separate the sand from the water."),
           rng => order(rng, "Put the steps for getting sugar back from a mixture of sugar and sand in order.",
             ["Add warm water and stir to dissolve the sugar", "Filter to remove the sand", "Gently evaporate the water to leave the sugar"],
-            "Dissolving lets the sugar pass through the filter; evaporating gets it back.")
+            "Dissolving lets the sugar pass through the filter; evaporating gets it back."),
+          rng => order(rng, "A mixture contains sawdust, sand and salt. Put the steps for separating all three in order.",
+            ["Add water and stir: the salt dissolves and the sawdust floats", "Skim the floating sawdust off the top", "Filter to collect the sand", "Evaporate the water to collect the salt"],
+            "Sawdust is less dense than water, so it floats and can be skimmed off first. Then filtering traps the sand, and evaporating leaves the dissolved salt.")
         ]
       },
 
@@ -246,9 +251,11 @@
           const contains = rng.sample([0, 1, 2, 3], k).sort();
           const name = list => list.map(i => dyes[i].label).join(list.length > 2 ? ', ' : ' and ').replace(/, (\w)$/, ' and $1');
           const right = name(contains);
+          // Wrong answers name as many dyes as the right one (one may name an
+          // extra), so the count of letters gives nothing away.
           const wrongs = new Set();
           while (wrongs.size < 3) {
-            const alt = rng.sample([0, 1, 2, 3], rng.int(1, 3)).sort();
+            const alt = rng.sample([0, 1, 2, 3], k === 2 && wrongs.size === 0 ? 3 : k).sort();
             const t = name(alt);
             if (t !== right) wrongs.add(t);
           }
@@ -257,7 +264,7 @@
             diagram: { w: 300, h: 210 },
             draw: d => SciDia.chromatogram(d, dyes, [{ label: 'X', contains }]),
             right, wrong: [...wrongs], wide: false,
-            explain: `Each spot from ink X lines up with a dye that travelled the same distance: ${right}.`
+            explain: `A dye always travels the same distance in the same solvent, so each spot from ink X that is level with a known dye is that dye: ${right}. A dye with no spot level with X's is not in the ink.`
           });
         })]
       },
@@ -268,28 +275,28 @@
         items: [
           rng => C(rng, {
             prompt: 'Which mixture is made of substances in <strong>different</strong> states?',
-            right: 'A fizzy drink: a gas dissolved in a liquid', wrong: ['Air: a mixture of gases', 'Sand mixed with salt', 'Water mixed with juice'],
-            explain: 'Mixtures can contain the same or different states. In a fizzy drink, carbon dioxide gas is mixed into a liquid.'
+            right: 'A fizzy drink', wrong: ['Air', 'Sand mixed with salt', 'Water mixed with juice'],
+            explain: 'In a fizzy drink, carbon dioxide gas is mixed into a liquid. The others are gas with gas, solid with solid, and liquid with liquid.'
           }),
           rng => C(rng, {
             prompt: 'Which mixture is made of substances all in the <strong>same</strong> state?',
-            right: 'Air, which is a mixture of gases', wrong: ['Salt water', 'Muddy water', 'A fizzy drink'],
-            explain: 'Air is a mixture of gases such as nitrogen and oxygen, all in the same state.'
+            right: 'Air', wrong: ['Salt water', 'Muddy water', 'A fizzy drink'],
+            explain: 'Air is nitrogen, oxygen and other gases, all in the same state. Salt water and muddy water began as a solid in a liquid; a fizzy drink is a gas in a liquid.'
           }),
           rng => C(rng, {
             prompt: "Muddy water is a mixture of…",
             right: "a solid and a liquid", wrong: ["two gases", "two solids", "a gas and a solid"],
-            explain: "Mud is solid; water is liquid."
+            explain: "Mud is made of tiny solid particles of soil, and water is a liquid. Nothing in it is a gas."
           }),
           rng => C(rng, {
             prompt: "Which mixture is made of two solids?",
-            right: "Sand mixed with salt", wrong: ["Air", "Muddy water", "A fizzy drink"],
-            explain: "Sand and salt are both solids."
+            right: "Sand and salt", wrong: ["Sea water", "Muddy water", "A fizzy drink"],
+            explain: "Sand and salt are both solids. Sea water and muddy water have a solid in a liquid, and a fizzy drink a gas in a liquid."
           }),
           rng => C(rng, {
             prompt: "Which mixture is a solid mixed into a liquid?",
             right: "Muddy water", wrong: ["Air", "Sand and gravel", "A fizzy drink"],
-            explain: "Mud particles are spread through liquid water."
+            explain: "Mud is solid, spread through liquid water. Sand and gravel are both solids, and a fizzy drink is a gas in a liquid."
           }),
           rng => C(rng, {
             prompt: "Air is a mixture of…",
@@ -342,13 +349,19 @@
             prompt: "A student describes separating muddy water.",
             lines: ["Muddy water is left to stand.", "The mud settles at the bottom.", "The water is poured off the top.", "This method is called evaporation."],
             wrong: 3,
-            explain: "Pouring a liquid off a settled solid is decanting."
+            explain: "Pouring a liquid off a settled solid is decanting. Evaporation would turn the water to gas and leave the mud behind."
           }),
           rng => Sci.spot(rng, { learn: "mixture",
             prompt: "A student describes a mixture of iron filings and sand.",
             lines: ["Iron filings and sand are mixed together.", "The iron is still magnetic in the mixture.", "Mixing them made a new substance.", "A magnet can pull the iron out."],
             wrong: 2,
-            explain: "Mixing does not make a new substance. Each keeps its own properties."
+            explain: "Mixing does not make a new substance. Each keeps its own properties, which is why the iron is still magnetic."
+          }),
+          rng => Sci.spot(rng, { learn: "filter",
+            prompt: "A student filters muddy water, and the filtrate comes through cloudy.",
+            lines: ["Muddy water is poured through filter paper in a funnel.", "The liquid that comes through is still cloudy.", "Cloudy means some of the mud has dissolved in the water.", "Filtering it again through fresh paper should help."],
+            wrong: 2,
+            explain: "Mud is insoluble. Cloudiness means tiny solid particles got through, perhaps through a tear or a gap at the edge of the paper. A dissolved substance leaves a liquid clear, not cloudy."
           })
         ]
       },
@@ -370,7 +383,7 @@
           rng => TF(rng, { statement: "Distilled water is a mixture.", answer: false, learn: 'mixture',
             explain: "Distilled water is a pure substance: just water." }),
           rng => TF(rng, { statement: "Sieving separates solids with different particle sizes.", answer: true, learn: 'sieve',
-            explain: "Big pieces stay in the sieve; small ones fall through." }),
+            explain: "Big pieces cannot fit through the holes and stay in the sieve; small ones fall through." }),
           rng => TF(rng, { statement: "Sieving can separate salt that has dissolved in water.", answer: false, learn: 'sieve',
             explain: "Dissolved salt passes through any sieve. Evaporation is needed." }),
           rng => TF(rng, { statement: "A magnet can separate salt from sand.", answer: false, learn: 'magnet',
@@ -392,10 +405,19 @@
         ]
       },
 
-      // 9 · How effective was the method?
+      // 9 · How effective was the method? Mass is kept track of: none is made or destroyed.
       {
-        name: 'How well did it work?', learn: 'effective',
+        name: 'Keeping track of mass', learn: 'effective',
         items: [Sci.gen(rng => {
+          const iron = rng.int(8, 30), sand = rng.int(10, 40);
+          return {
+            prompt: `${Sci.name(rng)} mixes iron filings and sand. The mixture has a mass of ${iron + sand} g. ` +
+                    `A magnet pulls out ${iron} g of iron. If none is lost, what mass of sand is left?`,
+            input: { kind: 'number', answer: sand, suffix: 'g', width: 74 },
+            explain: `${m(`${iron + sand} - ${iron} = ${sand}`)} g. Mixing and separating make no new substance and destroy none, so the two parts add up to the whole mixture.`,
+            learn: 'magnet'
+          };
+        }), Sci.gen(rng => {
           const start = rng.int(15, 40);
           const got = start - rng.int(2, 6);
           return {
@@ -408,39 +430,73 @@
         })]
       },
 
+      // 9b · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'filter',
+        items: [
+          rng => Sci.recall(rng, { learn: 'filter',
+            prompt: 'Pouring a mixture through paper that traps an insoluble solid and lets the liquid through. What is this method called?',
+            answer: ['filtration', 'filtering'], near: ['filtrate'],
+            explain: 'Filtration separates an insoluble solid from a liquid by particle size. A dissolved solid passes straight through.' }),
+          rng => Sci.recall(rng, { learn: 'decant',
+            prompt: 'Letting a solid settle, then carefully pouring the liquid off the top. What is the pouring step called?',
+            answer: ['decanting', 'decant', 'decantation'],
+            explain: 'Decanting works because the denser solid sinks and stays behind while the liquid is poured.' }),
+          rng => Sci.recall(rng, { learn: 'chroma',
+            prompt: 'A method that separates the dyes in an ink by letting a solvent carry them up a strip of paper. What is it called?',
+            answer: ['chromatography'],
+            explain: 'In chromatography each dye travels its own distance up the paper, so the dyes in a mixture spread apart.' }),
+          rng => Sci.recall(rng, { learn: 'filter',
+            prompt: 'In filtration, what is the solid left trapped in the filter paper called?',
+            answer: ['residue', 'the residue'], near: ['filtrate'],
+            explain: 'The residue stays behind in the paper; the liquid that passes through is the filtrate.' }),
+          rng => Sci.recall(rng, { learn: 'filter',
+            prompt: 'In filtration, what is the liquid that passes through the filter paper called?',
+            answer: ['filtrate', 'the filtrate'], near: ['residue', 'filtration'],
+            explain: 'The filtrate passes through; the trapped solid is the residue. Anything dissolved is in the filtrate.' }),
+          rng => Sci.recall(rng, { learn: 'evaporate',
+            prompt: 'Gently warming salt water so the water leaves as a gas and the salt is left behind. What is this method called?',
+            answer: ['evaporation', 'evaporating'],
+            explain: 'Evaporation gets a dissolved solid back, because only the water turns to gas.' }),
+          rng => Sci.recall(rng, { learn: 'sieve',
+            prompt: 'Shaking gravel and sand through a mesh so only the small grains fall through. What is this method called?',
+            answer: ['sieving', 'sifting'], also: ['sieve'],
+            explain: 'Sieving separates solids by particle size: the big pieces cannot fit through the holes.' }),
+          rng => Sci.recall(rng, { learn: 'mixture',
+            prompt: 'Two or more substances physically combined, not chemically joined, each keeping its own properties. What is this called?',
+            answer: ['mixture', 'a mixture'],
+            explain: 'A mixture can be separated again because its substances are not chemically joined.' })
+        ]
+      },
+
       // 10 · Choosing equipment.
       {
         name: 'Choosing equipment', learn: 'filter',
         items: [
           rng => C(rng, {
             prompt: 'Which equipment would you use to evaporate the water from a salt solution?',
-            right: 'An evaporating dish over a gentle heat', wrong: ['A sieve', 'Filter paper in a funnel', 'A magnet'],
-            explain: 'The solution is warmed in a shallow evaporating dish until the water has evaporated, leaving the salt.', learn: 'evaporate'
+            right: 'An evaporating dish', wrong: ['A sieve with fine holes', 'Filter paper in a funnel', 'A beaker left in the fridge'],
+            explain: 'Warming the solution in a shallow evaporating dish drives the water off as a gas and leaves the salt. Filter paper and sieves do not help: dissolved salt passes straight through them.', learn: 'evaporate'
           }),
           rng => C(rng, {
             prompt: 'Which equipment separates sand from water?',
-            right: 'Filter paper in a funnel', wrong: ['An evaporating dish', 'A thermometer', 'A magnet'],
-            explain: 'Filter paper traps the insoluble sand while the water passes through.'
+            right: 'Filter paper in a funnel', wrong: ['An evaporating dish over a flame', 'A sieve with fine holes', 'A magnet'],
+            explain: 'Filter paper traps the insoluble sand while the water passes through. Sand grains slip through the holes of even a fine kitchen sieve.'
           }),
           rng => C(rng, {
             prompt: 'Which equipment separates the coloured dyes in a felt-tip pen ink?',
-            right: 'Chromatography paper standing in a solvent', wrong: ['A sieve', 'A magnet', 'Filter paper in a funnel'],
-            explain: 'Chromatography separates the dyes as the solvent carries them different distances up the paper.', learn: 'chroma'
+            right: 'Chromatography paper and a solvent', wrong: ['A fine sieve and some water', 'An evaporating dish over a flame', 'Filter paper in a funnel'],
+            explain: 'The dyes are all dissolved, so a filter or sieve lets them through together, and evaporating leaves them together. Chromatography carries each dye a different distance up the paper.', learn: 'chroma'
           }),
           rng => C(rng, { learn: "sieve",
             prompt: "Which equipment separates gravel from sand?",
-            right: "A sieve", wrong: ["An evaporating dish", "A thermometer", "A magnet"],
-            explain: "The gravel pieces are too big to pass through the sieve."
+            right: "A sieve", wrong: ["An evaporating dish", "Filter paper in a funnel", "A magnet"],
+            explain: "The gravel pieces are too big to pass through the holes, but the sand falls through. Filter paper would trap both, and neither is magnetic."
           }),
           rng => C(rng, { learn: "magnet",
             prompt: "Which equipment separates iron filings from sand?",
             right: "A magnet", wrong: ["A sieve with large holes", "An evaporating dish", "A thermometer"],
-            explain: "Iron is magnetic; sand is not."
-          }),
-          rng => C(rng, { learn: "decant",
-            prompt: "What is it called when you carefully pour a liquid off a settled solid?",
-            right: "Decanting", wrong: ["Filtering", "Evaporating", "Sieving"],
-            explain: "Settling and decanting uses a difference in density."
+            explain: "Iron is magnetic and sand is not, so the magnet pulls only the iron out. The grains are a similar size, so a sieve would not separate them."
           })
         ]
       }
@@ -459,8 +515,9 @@
     { solute: 'Salt', solvent: 'Water', solution: 'Salt water' },
     { solute: 'Sugar', solvent: 'Tea', solution: 'Sweet tea' },
     { solute: 'Drink powder', solvent: 'Water', solution: 'The drink' },
-    { solute: 'Copper sulfate crystals', solvent: 'Water', solution: 'Blue copper sulfate solution' },
-    { solute: 'Instant coffee granules', solvent: 'Hot water', solution: 'A cup of instant coffee' },
+    { solute: 'Copper sulfate crystals', solvent: 'Water', solution: 'Blue copper sulfate solution', are: true },
+    { solute: 'Instant coffee granules', solvent: 'Hot water', solution: 'A cup of instant coffee', are: true },
+    { solute: 'Carbon dioxide gas', solvent: 'Water', solution: 'Fizzy water' },
     { solute: 'Sugar', solvent: 'Water', solution: 'Sugar water' }
   ];
 
@@ -545,7 +602,7 @@
       // 1 · Solute, solvent, solution.
       {
         name: 'Solute, solvent, solution', learn: 'words',
-        items: PAIRS.map(p => rng => match(rng, `${p.solute} is dissolved in ${p.solvent.toLowerCase()}. Match each word to what it is here.`, [
+        items: PAIRS.map(p => rng => match(rng, `${p.solute} ${p.are ? 'are' : 'is'} dissolved in ${p.solvent.toLowerCase()}. Match each word to what it is here.`, [
           ['Solute', p.solute],
           ['Solvent', p.solvent],
           ['Solution', p.solution]
@@ -578,16 +635,17 @@
           const same = rng.chance(0.2);
           if (same) cB = cA; else while (cB === cA) cB = rng.int(2, 12) * 2;
           const gA = cA * vA / 100, gB = cB * vB / 100;
-          const right = same ? 'They are equally concentrated' : (cA > cB ? 'Jug A' : 'Jug B');
+          const opts = ['Jug A is more concentrated', 'Jug B is more concentrated', 'They are equally concentrated'];
+          const right = opts[same ? 2 : (cA > cB ? 0 : 1)];
           return {
             prompt: `Jug A has ${gA} g of drink powder in ${vA} mL of water. Jug B has ${gB} g in ${vB} mL. Which is more concentrated?`,
             tip: 'Compare how much powder there is in the same volume of water.',
             input: {
               kind: 'choice',
-              options: ['Jug A', 'Jug B', 'They are equally concentrated'].map(o => ({ html: o, right: o === right })),
-              correct: ['Jug A', 'Jug B', 'They are equally concentrated'].indexOf(right)
+              options: opts.map(o => ({ html: o, right: o === right })),
+              correct: opts.indexOf(right)
             },
-            explain: `In every 100 mL: A has ${cA} g and B has ${cB} g. ${same ? 'They are the same.' : right + ' has more, so it is more concentrated.'}`
+            explain: `In every 100 mL: A has ${cA} g and B has ${cB} g. ${same ? 'They are the same, so neither is more concentrated, even if one jug holds more powder in all.' : (cA > cB ? 'Jug A' : 'Jug B') + ' has more in the same volume, so it is more concentrated, whichever jug holds more powder in all.'}`
           };
         })]
       },
@@ -624,9 +682,9 @@
         items: [
           rng => C(rng, {
             prompt: 'How could you make a salt solution <strong>more</strong> concentrated?',
-            right: 'Dissolve more salt in it, or evaporate some of the water',
-            wrong: ['Add more water', 'Pour half of it away', 'Stir it more slowly'],
-            explain: 'Concentration is the amount of solute in a volume of solvent: more solute, or less solvent, raises it. Pouring some away leaves the rest just as concentrated.'
+            right: 'Evaporate some of the water',
+            wrong: ['Add more water to it', 'Pour half of it into another jug', 'Stir it for a much longer time'],
+            explain: 'Concentration is the amount of solute in a volume of solvent, so less water with the same salt raises it. Pouring some away takes salt and water together, leaving the rest just as concentrated.'
           }),
           rng => C(rng, {
             prompt: 'Water is added to a jug of juice until its volume doubles. What happens to the concentration?',
@@ -641,17 +699,27 @@
           rng => C(rng, {
             prompt: "A cordial drink tastes too strong. How can you make it less concentrated?",
             right: "Add more water", wrong: ["Add more cordial", "Pour half of it away", "Stir it for longer"],
-            explain: "The same amount of cordial spread through more water is less concentrated."
+            explain: "The same amount of cordial spread through more water is less concentrated. Pouring some away would leave the rest just as strong."
           }),
           rng => C(rng, {
             prompt: "Salt water is left in the sun and some of the water evaporates. What happens to the concentration?",
             right: "It increases", wrong: ["It decreases", "It stays the same", "It drops to zero"],
-            explain: "The same salt is now in less water."
+            explain: "The amount of salt has not changed, but it is now in less water, so there is more salt in each millilitre."
           }),
           rng => C(rng, {
             prompt: "A jug has 20 g of sugar dissolved in 500 mL of water. Another 20 g of sugar dissolves in it. What happens to the concentration?",
             right: "It doubles", wrong: ["It halves", "It stays the same", "It becomes zero"],
-            explain: "Twice as much solute in the same volume of solvent."
+            explain: "There is now twice as much solute in the same volume of solvent, so each millilitre holds twice as much sugar."
+          }),
+          Sci.gen(rng => {
+            // A multiple of 12, so dividing by k (a common slip) also gives whole grams.
+            const g = rng.int(1, 4) * 12, v = rng.pick([100, 200, 250, 500]), k = rng.pick([2, 3, 4]);
+            const right = `${g * k} g`;
+            return C(rng, {
+              prompt: `A recipe dissolves ${g} g of drink powder in ${v} mL of water. How much powder makes ${v * k} mL of drink at the same concentration?`,
+              right, wrong: [`${g} g`, `${g / k} g`, `${g * k * 2} g`], wide: false,
+              explain: `${v * k} mL is ${k} times as much water, so it needs ${k} times as much powder: ${m(`${g} \\times ${k} = ${g * k}`)} g. Using ${g} g again would make a weaker drink.`
+            });
           })
         ]
       },
@@ -669,7 +737,7 @@
           rng => TF(rng, { learn: 'dissolve', statement: 'When sugar dissolves in water, the sugar no longer exists.', answer: false,
             explain: 'Its particles are spread through the water. You can taste it, and you can get it back by evaporating the water.' }),
           rng => TF(rng, { statement: "In salt water, water is the solvent.", answer: true, learn: 'words',
-            explain: "The water is the solvent; the salt is the solute." }),
+            explain: "The solvent is the liquid that does the dissolving, which here is the water. The salt is the solute." }),
           rng => TF(rng, { statement: "In salt water, salt is the solvent.", answer: false, learn: 'words',
             explain: "Salt is the solute: the substance that dissolves. Water is the solvent." }),
           rng => TF(rng, { statement: "Flour stirred into water makes a solution.", answer: false, learn: 'suspension',
@@ -725,7 +793,7 @@
             prompt: "A student describes salt water.",
             lines: ["Salt is stirred into water.", "The salt dissolves.", "The dissolved salt can be removed by filtering.", "Evaporating the water gets the salt back."],
             wrong: 2,
-            explain: "Dissolved salt passes straight through filter paper."
+            explain: "Dissolved salt is spread through the water as particles far smaller than the holes in filter paper, so it passes straight through. Only evaporating the water gets it back."
           }),
           rng => Sci.spot(rng, { learn: "suspension",
             prompt: "A student describes sand in water.",
@@ -779,35 +847,35 @@
         items: [
           rng => C(rng, {
             prompt: 'Why do the dyes in an ink travel different distances up chromatography paper?',
-            right: 'They differ in how soluble they are in the solvent and how strongly they are attracted to the paper.',
-            wrong: ['The heavier dyes are pulled up faster.', 'The paper absorbs some colours and destroys them.', 'Each dye is a different temperature.'],
+            right: 'They differ in solubility and in how strongly they stick to the paper.',
+            wrong: ['The lighter dyes are carried up faster, simply because they weigh less.', 'The paper soaks up some colours completely and lets others past.', 'Darker dyes are always pulled back down more strongly by gravity.'],
             explain: 'A dye that dissolves well in the solvent and clings weakly to the paper travels furthest.'
           }),
           rng => C(rng, {
             prompt: 'In chromatography, why is the start line drawn in pencil rather than ink?',
-            right: 'Pencil does not dissolve in the solvent, so it will not run up the paper and confuse the result.',
-            wrong: ['Pencil is easier to rub out.', 'Ink would make the paper too heavy.', 'Pencil makes the dyes travel faster.'],
+            right: 'Pencil does not dissolve, so it cannot run up the paper.',
+            wrong: ['Pencil is easier to rub out if the line is drawn wrong.', 'Ink would soak up the solvent and stop it rising at all.', 'Pencil lead attracts the dyes and makes them travel faster.'],
             explain: 'Ink would itself separate into dyes and spoil the result; graphite does not dissolve.'
           }),
           rng => C(rng, {
             prompt: "In chromatography, which dye travels furthest up the paper?",
-            right: "The one most soluble in the solvent and least attracted to the paper", wrong: ["The heaviest dye", "The darkest dye", "The dye that went on the paper first"],
+            right: "The most soluble dye that sticks least to the paper", wrong: ["The lightest dye, as it has the least mass to lift", "The darkest dye, as it has the most colour in it", "The dye that was put onto the paper first of all"],
             explain: "Solubility in the solvent and attraction to the paper decide how far each dye travels."
           }),
           rng => C(rng, {
             prompt: "An ink makes three separate spots on a chromatogram. What does this tell you?",
-            right: "The ink is a mixture of at least three dyes.", wrong: ["The ink is a pure substance.", "The ink has evaporated.", "The paper is faulty."],
-            explain: "Each spot is a different dye that travelled its own distance."
+            right: "The ink is a mixture of at least three dyes.", wrong: ["The ink is a pure substance with three colours.", "The ink reacted with the solvent to make new dyes.", "The paper was faulty and split one dye into three."],
+            explain: "Each spot is a different dye that travelled its own distance. A pure substance would give a single spot, and chromatography only separates dyes that were already there."
           }),
           rng => C(rng, {
             prompt: "Why must the start line be above the level of the solvent?",
-            right: "Otherwise the dyes would dissolve into the solvent in the container instead of moving up the paper.", wrong: ["So the paper does not get wet.", "So the solvent moves faster.", "It does not matter where it is."],
-            explain: "The solvent must soak up the paper and carry the dyes with it."
+            right: "Or the dyes would wash off into the solvent below.", wrong: ["So the solvent rises faster up the dry paper.", "So the dyes do not evaporate before the test starts.", "It does not matter, as long as the line is in pencil."],
+            explain: "If the spots sat in the solvent, the dyes would dissolve into it and spread through the container. Above it, the rising solvent carries them up the paper."
           }),
           rng => C(rng, {
             prompt: "A dye stays on the start line and does not move. What does that suggest?",
-            right: "It does not dissolve in this solvent.", wrong: ["It is the most soluble dye.", "It has evaporated.", "It is attracted to the solvent."],
-            explain: "A dye has to dissolve in the solvent to be carried up the paper."
+            right: "It does not dissolve in this solvent.", wrong: ["It is the most soluble dye in the ink.", "It is too heavy for the solvent to lift.", "It is strongly attracted to the solvent."],
+            explain: "A dye has to dissolve in the solvent to be carried up the paper. One that does not dissolve stays where it was put, whatever its mass."
           })
         ]
       },
@@ -818,36 +886,81 @@
         items: [
           rng => C(rng, {
             prompt: 'Why does a glass of very sweet, cold iced tea often have sugar left at the bottom?',
-            right: 'The cold tea became saturated, so the extra sugar could not dissolve.',
-            wrong: ['The sugar melted and sank.', 'Cold water cannot dissolve any sugar.', 'The sugar turned back into a solid after dissolving.'],
-            explain: 'How much solute dissolves depends on temperature. Once the solution is saturated, the rest stays solid.'
+            right: 'The cold tea is saturated, so extra sugar cannot dissolve.',
+            wrong: ['The sugar melted in the tea and then sank to the bottom.', 'Cold water cannot dissolve any sugar at all, so it all sinks.', 'The sugar dissolved, then turned back into crystals straight away.'],
+            explain: 'Less sugar dissolves in cold tea than in hot. Once the solution is saturated, the rest stays solid. Cold water does dissolve sugar, just less of it.'
           }),
           rng => C(rng, { learn: 'suspension',
             prompt: 'A bottle of medicine says "shake well before use". What does this suggest?',
-            right: 'It is a suspension, and the solid settles out when it stands.',
-            wrong: ['It is a saturated solution.', 'Shaking makes the medicine stronger.', 'The medicine evaporates if not shaken.'],
+            right: 'It is a suspension, so the solid settles when it stands.',
+            wrong: ['Shaking makes the medicine more concentrated and stronger.', 'The medicine slowly evaporates unless it is shaken often.', 'The medicine has melted and needs mixing back together.'],
             explain: 'The solid in a suspension settles, so it must be spread through the liquid again before each dose.'
           }),
           rng => C(rng, {
-            prompt: "Why can more sugar dissolve in hot tea than in cold tea?",
-            right: "For sugar, more solute can dissolve at a higher temperature.", wrong: ["Hot tea has more water in it.", "Sugar melts in hot tea.", "Cold tea is already saturated with tea."],
-            explain: "How much solute dissolves depends on temperature."
+            prompt: "Ana finds that more sugar dissolves in a cup of hot tea than in the same cup of cold tea. What does this show?",
+            right: "How much dissolves depends on temperature.", wrong: ["Sugar melts in hot tea instead of dissolving in it.", "Hot tea contains more water than the same cup cold.", "Cold tea is already saturated with the tea itself."],
+            explain: "The cups hold the same amount of tea, so the temperature is the difference. For sugar, more dissolves before the solution is saturated when it is hotter. It dissolves, not melts: the sugar is not turning liquid on its own."
           }),
           rng => C(rng, { learn: "words",
             prompt: "Sea water tastes salty. What is it?",
-            right: "A solution, with salt and other substances dissolved in water", wrong: ["A pure substance", "A suspension of sand", "A gas"],
-            explain: "The salt is the solute and the water is the solvent."
+            right: "A solution", wrong: ["A pure substance", "A suspension", "Salt that has melted in water"],
+            explain: "Salt and other substances are dissolved and spread evenly through the water, so it is a solution, a kind of mixture. It does not settle like a suspension, and dissolving is not melting."
           }),
           rng => C(rng, { learn: "suspension",
             prompt: "A jar of muddy river water is left overnight. By morning the water is clearer. Why?",
-            right: "The mud was in suspension and has settled.", wrong: ["The mud dissolved.", "The mud evaporated.", "The water became saturated."],
-            explain: "In a suspension, the solid settles if left to stand."
+            right: "The mud was in suspension and has settled.", wrong: ["The mud dissolved in the water overnight.", "The mud evaporated into the air overnight.", "The water became saturated and pushed the mud out."],
+            explain: "Mud does not dissolve, so it was only spread through the water as a suspension. Left to stand, the denser solid settles to the bottom. Dissolved mud would never settle out."
           }),
           rng => C(rng, { learn: "suspension",
             prompt: "Paint has to be stirred before use because some of the colour settles at the bottom. What kind of mixture is the paint?",
-            right: "A suspension", wrong: ["A saturated solution", "A pure substance", "A gas"],
-            explain: "Solids that settle out of a liquid show it is a suspension."
+            right: "A suspension", wrong: ["A saturated solution", "A pure substance", "A solution"],
+            explain: "Solid colour particles that settle out of the liquid show it is a suspension. In a solution the dissolved solid stays spread through the liquid and never settles."
+          }),
+          rng => C(rng, { learn: "words",
+            prompt: "Nail polish does not dissolve in water, but it does dissolve in acetone (nail polish remover). What is the acetone here?",
+            right: "The solvent", wrong: ["The solute", "The solution", "A suspension"],
+            explain: "The solvent is the liquid that does the dissolving. Water is the most common solvent, but not the only one: acetone dissolves nail polish, which water cannot."
+          }),
+          rng => C(rng, { learn: "words",
+            prompt: "In a bottle of fizzy water, carbon dioxide is dissolved in water. What is the solute?",
+            right: "Carbon dioxide", wrong: ["Water", "Fizzy water", "Nothing, as gases cannot dissolve"],
+            explain: "The solute is the substance that dissolves, and a solute can be a gas. Carbon dioxide dissolves in the water (the solvent) to make the solution, fizzy water."
           })
+        ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'words',
+        items: [
+          rng => Sci.recall(rng, { learn: 'words',
+            prompt: 'Sugar is stirred into tea and dissolves. What word names the sugar, the substance that dissolves?',
+            answer: ['solute', 'the solute'],
+            explain: 'The solute dissolves; the solvent (the tea) does the dissolving; together they make the solution.' }),
+          rng => Sci.recall(rng, { learn: 'words',
+            prompt: 'Salt dissolves in water. What word names the water, the liquid that does the dissolving?',
+            answer: ['solvent', 'the solvent'],
+            explain: 'The solvent is the liquid the solute dissolves in. Water is the most common one.' }),
+          rng => Sci.recall(rng, { learn: 'words',
+            prompt: 'A solute dissolved in a solvent makes a mixture with the solute spread evenly through it. What is this mixture called?',
+            answer: ['solution', 'a solution'],
+            explain: 'A solution is a kind of mixture: the solute has not disappeared, it is spread through the solvent.' }),
+          rng => Sci.recall(rng, { learn: 'suspension',
+            prompt: 'Flour is stirred into water. It does not dissolve, and it settles to the bottom if left to stand. What is this kind of mixture called?',
+            answer: ['suspension', 'a suspension'], near: ['solution'],
+            explain: 'In a suspension an insoluble solid is only spread through the liquid, so it settles. A dissolved solute never settles.' }),
+          rng => Sci.recall(rng, { learn: 'saturated',
+            prompt: 'A solution holds as much solute as it can at that temperature, and any extra stays as a solid. What word describes this solution?',
+            answer: ['saturated'], near: ['concentrated'],
+            explain: 'A saturated solution cannot dissolve any more at that temperature. Warming it usually lets more dissolve.' }),
+          rng => Sci.recall(rng, { learn: 'conc',
+            prompt: 'What word means how much solute there is in a certain volume of solvent?',
+            answer: ['concentration'], also: ['strength'], near: ['saturated'],
+            explain: 'Concentration compares amounts in the same volume, such as grams per 100 mL. More concentrated coloured solutions look darker.' }),
+          rng => Sci.recall(rng, { learn: 'suspension',
+            prompt: 'Sand will not dissolve in water. What word describes a substance that does not dissolve?',
+            answer: ['insoluble'], near: ['soluble'],
+            explain: 'An insoluble substance stays as a solid. That is why filter paper can trap sand but not dissolved salt.' })
         ]
       }
     ]
@@ -1019,12 +1132,20 @@
             input: { kind: 'number', answer: i, suffix: '°', width: 70 },
             explain: `Light reflects from a flat mirror at the same angle to the normal as it arrives: ${i}°.`
           };
+        }), Sci.gen(rng => {
+          const s = rng.int(3, 15) * 5;
+          return {
+            prompt: `A ray of light hits a flat mirror at ${s}° to the <strong>surface of the mirror</strong>. At what angle to the normal is it reflected?`,
+            tip: 'The normal is at right angles (90°) to the mirror.',
+            input: { kind: 'number', answer: 90 - s, suffix: '°', width: 70 },
+            explain: `Angles are measured from the normal, which is at 90° to the mirror, so the ray arrives at ${m(`90 - ${s} = ${90 - s}`)}° to the normal. It leaves at the same angle to the normal: ${90 - s}°.`
+          };
         })]
       },
 
       // 5 · Which way does it refract?
       {
-        name: 'Light entering water', learn: 'refraction',
+        name: 'Which way it bends', learn: 'refraction',
         items: [Sci.gen(rng => {
           const i = rng.int(9, 12) * 5;          // 45° to 60°, so the three paths are clearly apart
           const letters = rng.shuffle(['A', 'B', 'C']);
@@ -1040,6 +1161,11 @@
             },
             explain: `Light changes direction as it passes into water. Going from air into water, it bends towards the normal: path ${ord.towards}.`
           };
+        }),
+        rng => C(rng, {
+          prompt: 'A ray of light passes at an angle from water into air. Which way does it bend as it enters the air?',
+          right: 'Away from the normal', wrong: ['Towards the normal', 'It carries straight on'], wide: false,
+          explain: 'Going from air into water, light bends towards the normal; going the other way, from water into air, it bends away from it. That is why a pool looks shallower than it is.'
         })]
       },
 
@@ -1066,7 +1192,7 @@
           }),
           rng => C(rng, {
             prompt: "Which observation supports Ibn al-Haytham’s idea rather than Plato’s?",
-            right: "We cannot see anything in a completely dark room, even with our eyes open.", wrong: ["We can see a lit candle.", "We can close our eyes.", "Mirrors are shiny."],
+            right: "In a totally dark room we see nothing, even with eyes open.", wrong: ["We can see a lit candle from right across a room.", "We see things more clearly when we look straight at them.", "A mirror shows a clear image of whatever is in front of it."],
             explain: "If the eyes sent out rays, we could see in total darkness. We cannot, because no light reaches our eyes."
           }),
           rng => TF(rng, { statement: "Ibn al-Haytham contested Plato’s idea about how we see.", answer: true,
@@ -1123,6 +1249,12 @@
             lines: ["A ray hits a flat mirror at 30° to the normal.", "The normal is a line at right angles to the mirror.", "The ray reflects at 60° to the normal.", "Angles are always measured from the normal."],
             wrong: 2,
             explain: "Light leaves at the same angle to the normal as it arrives: 30°."
+          }),
+          rng => Sci.spot(rng, { learn: "reflection",
+            prompt: "A student measures the angle of reflection.",
+            lines: ["A ray hits a flat mirror at 40° to the normal.", "It reflects at 40° to the normal, on the other side.", "So the angle of reflection is 80°, the angle between the two rays.", "Both angles are measured from the normal."],
+            wrong: 2,
+            explain: "The angle of reflection is measured from the normal to the reflected ray: 40°. 80° is the angle between the incoming and reflected rays, the two angles added together."
           })
         ]
       },
@@ -1133,24 +1265,24 @@
         items: [
           rng => C(rng, {
             prompt: 'A straight pencil standing in a glass of water looks bent at the water’s surface. Why?',
-            right: 'Light from the part under water changes direction as it passes from water into air.',
-            wrong: ['The water really bends the pencil.', 'The glass acts like a mirror.', 'The pencil absorbs the water.'],
+            right: 'Light from the under-water part changes direction at the surface.',
+            wrong: ['The water really does bend the pencil slightly at the surface.', 'The curved glass acts like a mirror and reflects the pencil.', 'The pencil soaks up water and goes soft where it is wet.'],
             explain: 'This is refraction. The light changes direction at the surface, so the under-water part appears to be in a different place.'
           }),
           rng => C(rng, {
             prompt: 'A swimming pool looks shallower than it really is. Why?',
-            right: 'Light from the bottom changes direction as it leaves the water, so the bottom appears closer.',
-            wrong: ['The water reflects the sky.', 'Water makes things look smaller.', 'The tiles are painted to look closer.'],
+            right: 'Light from the bottom bends as it leaves the water.',
+            wrong: ['The water reflects the sky, which hides the true depth.', 'The tiles on the bottom are painted to look closer.', 'Water absorbs the light, so deep parts look nearer.'],
             explain: 'Refraction at the surface changes the light’s direction, so we see the bottom higher up than it really is.'
           }),
           rng => C(rng, {
             prompt: "Why does a coin at the bottom of a cup of water seem higher than it really is?",
-            right: "Light from the coin changes direction as it leaves the water.", wrong: ["The water lifts the coin.", "The cup acts as a mirror.", "The coin floats slightly."],
-            explain: "Refraction at the surface makes the coin appear closer to the top."
+            right: "Light from the coin changes direction as it leaves the water.", wrong: ["The water pushes the coin up a little, so it floats.", "The curved side of the cup acts as a mirror and lifts it.", "The shiny coin reflects off the underside of the surface."],
+            explain: "Light from the coin bends away from the normal as it leaves the water. Your eye traces the light back in a straight line, so the coin seems higher than it is."
           }),
           rng => C(rng, {
-            prompt: "A spearfisher aims at where a fish appears to be, and misses. Why?",
-            right: "Refraction at the surface means the fish is not where it appears to be.", wrong: ["The fish saw the spear and moved.", "Water absorbs all the light from the fish.", "Light travels in curves underwater."],
+            prompt: "A spearfisher aims straight at where a fish appears to be, and misses, even though the fish has not moved. Why?",
+            right: "Light from the fish bends as it leaves the water.", wrong: ["Water absorbs all the light from the fish, so it is a guess.", "Light travels in curves under water, so no aim is true.", "The spear bends when it enters the water and goes off course."],
             explain: "Light from the fish changes direction as it leaves the water, so the fish appears in a different place."
           }),
           rng => C(rng, { learn: "refraction",
@@ -1160,8 +1292,8 @@
           }),
           rng => C(rng, {
             prompt: "Your legs look shorter when you stand in a swimming pool. Why?",
-            right: "Light from your legs changes direction at the water’s surface.", wrong: ["Cold water makes your legs shrink.", "The water reflects your legs upwards.", "The pool’s tiles are painted to trick you."],
-            explain: "Refraction makes the part under water look closer to the surface."
+            right: "Light from your legs bends as it leaves the water.", wrong: ["Cold water makes the muscles in your legs shrink.", "The water reflects an image of your legs upwards.", "The pool tiles are painted to trick your eyes."],
+            explain: "Light from your feet bends away from the normal as it leaves the water, so they appear higher than they are, and your legs look shorter. Your legs have not changed."
           })
         ]
       },
@@ -1172,13 +1304,23 @@
         items: [
           rng => C(rng, {
             prompt: `${Sci.name(rng)} shines a ray of light at a mirror at different angles and measures the angle of the reflected ray each time. What is the independent variable?`,
-            right: 'The angle at which the ray hits the mirror', wrong: ['The angle of the reflected ray', 'The size of the mirror', 'The brightness of the room'],
-            explain: 'The independent variable is the one changed on purpose: the angle of the incoming ray.'
+            right: 'The angle of the incoming ray', wrong: ['The angle of the reflected ray', 'The size of the mirror used', 'The brightness of the ray box'],
+            explain: 'The independent variable is the one changed on purpose: the angle of the incoming ray. The reflected angle is what is measured, so it is the dependent variable.'
+          }),
+          rng => C(rng, {
+            prompt: `${Sci.name(rng)} shines a ray at a mirror at different angles and measures the angle of the reflected ray each time. What is the dependent variable, the one measured?`,
+            right: 'The angle of the reflected ray', wrong: ['The angle of the incoming ray', 'The size of the mirror used', 'The number of repeats done'],
+            explain: 'The dependent variable is the one measured to see how it responds: the reflected angle. The incoming angle is the one changed on purpose.'
+          }),
+          rng => C(rng, {
+            prompt: `${Sci.name(rng)} tests how the angle of the incoming ray affects the angle of the reflected ray. What must be kept the same for a fair test?`,
+            right: 'The mirror used', wrong: ['The angle of the incoming ray', 'The angle of the reflected ray', 'Nothing, if each angle is measured'],
+            explain: 'Only the incoming angle is changed on purpose, and the reflected angle is measured. Everything else, such as the mirror, stays the same so it cannot affect the result.'
           }),
           rng => C(rng, {
             prompt: 'In a ray diagram, what does the arrow on a light ray show?',
-            right: 'The direction the light is travelling', wrong: ['How bright the light is', 'The colour of the light', 'Where the eye is looking from'],
-            explain: 'By convention, rays are straight lines with an arrow showing the direction the light travels.'
+            right: 'The direction the light is travelling', wrong: ['How bright the light is along the ray', 'The direction the eye is looking in', 'The colour of the light in the ray'],
+            explain: 'By convention, rays are straight lines with an arrow showing the direction the light travels: from the source, to the object, into the eye. The eye sends nothing out.'
           })
         ]
       },
@@ -1190,15 +1332,15 @@
           rng => TF(rng, { statement: 'Everything we see is either a light source or reflects light.', answer: true,
             explain: 'If an object neither gives out nor reflects light, no light can travel from it to our eyes.' }),
           rng => TF(rng, { learn: 'refraction', statement: 'Light changes direction when it passes from air into water.', answer: true,
-            explain: 'That change of direction at a boundary between materials is refraction.' }),
+            explain: 'Light travels at a different speed in water than in air, so a ray that crosses the boundary at an angle changes direction: refraction.' }),
           rng => TF(rng, { statement: 'We see a book because light travels from our eyes to the book.', answer: false,
             explain: 'Light travels from a source to the book and then into our eyes.' }),
           rng => TF(rng, { learn: 'reflection', statement: 'When we see something in a mirror, the light has travelled from a source to the object, then to the mirror, then to our eyes.', answer: true,
-            explain: 'That is the path of light for a reflection.' }),
+            explain: 'Light starts at a source, reflects off the object to the mirror, then reflects again into our eyes. The mirror itself gives out no light.' }),
           rng => TF(rng, { statement: "The Moon is a light source.", answer: false, learn: 'sources',
             explain: "The Moon gives out no light of its own. It reflects sunlight." }),
           rng => TF(rng, { statement: "A candle flame is a light source.", answer: true, learn: 'sources',
-            explain: "It gives out its own light." }),
+            explain: "The burning flame gives out its own light, so it does not need light from anything else to be seen." }),
           rng => TF(rng, { statement: "In a room with no light at all, you can see a book if you wait long enough.", answer: false, learn: 'seeing',
             explain: "With no light, nothing reflects into your eyes, however long you wait." }),
           rng => TF(rng, { statement: "Ibn al-Haytham argued that light travels from objects into the eye.", answer: true, learn: 'ideas',
@@ -1212,13 +1354,40 @@
           rng => TF(rng, { statement: "The normal is a line at right angles to the mirror.", answer: true, learn: 'reflection',
             explain: "Angles of light rays are measured from it." }),
           rng => TF(rng, { statement: "Light passing from air into water bends towards the normal.", answer: true, learn: 'refraction',
-            explain: "It changes direction at the boundary: that is refraction." }),
+            explain: "Light travels more slowly in water than in air. A ray that enters the water at an angle changes direction as it slows, swinging towards the normal." }),
           rng => TF(rng, { statement: "A swimming pool looks deeper than it really is.", answer: false, learn: 'everyday',
             explain: "Refraction makes it look shallower than it is." }),
           rng => TF(rng, { statement: "A straw in a glass of water can look bent because of refraction.", answer: true, learn: 'everyday',
             explain: "Light from the part under water changes direction as it leaves the water." }),
           rng => TF(rng, { statement: "In a ray diagram, light rays are drawn as straight lines with arrows.", answer: true, learn: 'rays',
-            explain: "The arrow shows which way the light travels." })
+            explain: "The arrow shows which way the light travels: from the source, to the object, into the eye." })
+        ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'refraction',
+        items: [
+          rng => Sci.recall(rng, { learn: 'refraction',
+            prompt: 'Light changes direction as it passes from one material into another, such as from air into water. What is this called?',
+            answer: ['refraction'], also: ['bending'],
+            explain: 'Refraction happens at the boundary between two materials. Light bouncing back off a surface is reflection, a different thing.' }),
+          rng => Sci.recall(rng, { learn: 'reflection',
+            prompt: 'Angles of light rays at a mirror are measured from a line drawn at right angles to the mirror. What is this line called?',
+            answer: ['normal', 'the normal', 'normal line'], also: ['perpendicular'],
+            explain: 'The normal is at 90° to the surface. Angles of reflection and refraction are both measured from it, not from the surface.' }),
+          rng => Sci.recall(rng, { learn: 'reflection',
+            prompt: 'Light bounces off a mirror and leaves at the same angle to the normal as it arrived. What is this called?',
+            answer: ['reflection'], also: ['bouncing'],
+            explain: 'Reflection sends light back off a surface; refraction is light changing direction as it passes into a new material.' }),
+          rng => Sci.recall(rng, { learn: 'sources',
+            prompt: 'The Sun, a candle flame and glow-worms all give out their own light. What is something that gives out its own light called? A light …',
+            answer: ['source', 'light source', 'a light source'],
+            explain: 'A light source gives out its own light. The Moon is not one: it only reflects sunlight.' }),
+          rng => Sci.recall(rng, { learn: 'rays',
+            prompt: 'In a diagram, the path of light is drawn as a straight line with an arrow. What is this line called?',
+            answer: ['ray', 'a ray', 'light ray', 'ray of light'],
+            explain: 'A ray shows the path light takes. Its arrow points the way the light travels, from the source into the eye.' })
         ]
       }
     ]
@@ -1329,6 +1498,14 @@
             input: { kind: 'number', answer: Math.abs(a - b), suffix: 'N', width: 70 },
             explain: `The forces act in opposite directions, so subtract: ${m(`${Math.max(a, b)} - ${Math.min(a, b)} = ${Math.abs(a - b)}`)} N, towards the ${a > b ? 'left' : 'right'}.`
           };
+        }), Sci.gen(rng => {
+          const push = rng.int(4, 12) * 10, net = rng.int(1, push / 10 - 1) * 10;
+          const what = rng.pick(['a box', 'a trolley', 'a sled', 'a kayak']);
+          return {
+            prompt: `${Sci.name(rng)} pushes ${what} to the right with a force of ${push} N. Friction acts to the left. The net force is ${net} N to the right. How big is the friction force?`,
+            input: { kind: 'number', answer: push - net, suffix: 'N', width: 70 },
+            explain: `The net force is the push minus the friction: ${m(`${push} - F = ${net}`)}. Add F to both sides and subtract ${net} from both sides: ${m(`F = ${push} - ${net} = ${push - net}`)} N.`
+          };
         })]
       },
 
@@ -1371,6 +1548,19 @@
           ],
           pick: 6,
           explain: 'If the motion is not changing (still, or steady speed in a straight line), the forces are balanced. Speeding up, slowing down or changing direction all need an unbalanced force.'
+        }), rng => Sci.sort(rng, {
+          prompt: 'A skydiver jumps from a plane, opens a parachute and lands. Are the forces on her balanced or unbalanced at each stage?',
+          bins: ['Balanced', 'Unbalanced'],
+          items: [
+            { text: 'Falling at a steady speed before the parachute opens', bin: 0 },
+            { text: 'Drifting down at a slow, steady speed under the parachute', bin: 0 },
+            { text: 'Standing still on the ground after landing', bin: 0 },
+            { text: 'Just after jumping, speeding up', bin: 1 },
+            { text: 'Just after the parachute opens, slowing down', bin: 1 },
+            { text: 'Hitting the ground and slowing to a stop', bin: 1 }
+          ],
+          pick: 5,
+          explain: 'Steady speed or standing still: gravity and air resistance (or the ground’s push) cancel, so the forces are balanced. Whenever her speed changes, up or down, the forces are unbalanced.'
         })]
       },
 
@@ -1419,6 +1609,16 @@
             input: { kind: 'number', answer: d2, tol: 0.01, decimal: true, suffix: 'm', width: 74 },
             explain: `For balance, weight × distance must match on both sides: ${m(`${big} \\times ${d1} = ${small} \\times d`)}, that is ${m(`${big * d1} = ${small}d`)}. Divide both sides by ${small}: ${m(`d = \\dfrac{${big * d1}}{${small}} = ${d2}`)} m.`
           };
+        }), Sci.gen(rng => {
+          let n, d1, d2;
+          do { n = rng.int(2, 4); d1 = rng.int(1, 4); d2 = rng.int(2, 4); }
+          while (d1 === d2 || (n * d1) % d2 !== 0 || n * d1 / d2 > 8);
+          const k = n * d1 / d2;
+          return {
+            prompt: `On a seesaw, ${n} identical blocks sit ${d1} m to the left of the pivot. How many of the same blocks must sit ${d2} m to the right of the pivot to balance it?`,
+            input: { kind: 'number', answer: k, suffix: 'blocks', width: 70 },
+            explain: `Blocks × distance must match on both sides: ${m(`${n} \\times ${d1} = b \\times ${d2}`)}, that is ${m(`${n * d1} = ${d2}b`)}. Divide both sides by ${d2}: ${m(`b = ${k}`)} blocks. ${d2 > d1 ? 'Further out, fewer blocks are needed.' : 'Closer in, more blocks are needed.'}`
+          };
         })]
       },
 
@@ -1435,21 +1635,21 @@
             explain: 'Objects with greater mass require larger unbalanced forces to produce the same change in motion.' }),
           rng => C(rng, {
             prompt: "A truck and a car are pushed with the same unbalanced force. Which speeds up more?",
-            right: "The car, because it has less mass", wrong: ["The truck, because it is bigger", "They speed up equally", "Neither moves"],
+            right: "The car, because it has less mass", wrong: ["The truck, because it is bigger", "They speed up equally", "Neither, as a truck is too heavy"],
             explain: "More mass needs a larger unbalanced force for the same change in motion."
           }),
           rng => C(rng, {
-            prompt: "A loaded trolley and an empty one are stopped with the same braking force. Which takes longer to stop?",
-            right: "The loaded trolley", wrong: ["The empty trolley", "They stop in the same time", "Neither can be stopped"],
-            explain: "The loaded trolley has more mass, so the same force changes its motion less quickly."
+            prompt: "A loaded trolley and an empty one are both rolling at the same speed. Each is stopped with the same braking force. Which takes longer to stop?",
+            right: "The loaded trolley", wrong: ["The empty trolley", "They stop in the same time", "Whichever was pushed harder"],
+            explain: "They start at the same speed, but the loaded trolley has more mass, so the same force changes its motion less quickly and it takes longer to stop."
           }),
           rng => C(rng, {
             prompt: "To give a heavy box the same change in motion as a light box, you need…",
-            right: "a larger unbalanced force.", wrong: ["a smaller force.", "the same force.", "no force at all."],
-            explain: "Objects with greater mass need larger unbalanced forces for the same change."
+            right: "a larger unbalanced force.", wrong: ["a smaller force, as heavy things keep going.", "the same force, as mass makes no difference.", "no force, as heavy things fall by themselves."],
+            explain: "More mass means the same force changes the motion less, so a larger unbalanced force is needed for the same change. Mass does make a difference: try pushing a full trolley."
           }),
           rng => TF(rng, { statement: "With the same unbalanced force, a lighter object speeds up more than a heavier one.", answer: true,
-            explain: "Less mass means a bigger change in motion for the same force." })
+            explain: "The same force has less mass to move, so it changes the motion more." })
         ]
       },
 
@@ -1522,23 +1722,23 @@
           }),
           rng => C(rng, {
             prompt: "A cyclist brakes and slows down. Which is true of the forces?",
-            right: "They are unbalanced, with the bigger force acting against the motion.", wrong: ["They are balanced.", "There are no forces.", "The forward force is bigger."],
-            explain: "Slowing down is a change in motion, so the forces are unbalanced."
+            right: "Unbalanced: the backward force is bigger.", wrong: ["Balanced, because the bike is still moving.", "Unbalanced: the forward force is bigger.", "There are no forces once pedalling stops."],
+            explain: "Slowing down is a change in motion, so the forces are unbalanced, and the bigger force must act against the motion. A forward force bigger than the backward one would speed it up."
           }),
           rng => C(rng, {
             prompt: "A rugby ball is kicked. What does the kick do?",
-            right: "Gives an unbalanced force that changes the ball’s motion", wrong: ["Balances the forces on the ball", "Makes the ball lighter", "Nothing, until the ball lands"],
-            explain: "An unbalanced force changes speed, direction or both."
+            right: "It changes the ball’s motion with an unbalanced force", wrong: ["It puts a force into the ball that keeps pushing it along", "It balances the forces so the ball can fly", "Nothing changes until the ball hits the ground"],
+            explain: "During the kick, an unbalanced force changes the ball’s speed and direction. Once it leaves the boot, nothing keeps pushing it forward: the ball carries no stored force."
           }),
           rng => C(rng, { learn: "balanced",
             prompt: "A kayak moves at a steady speed in a straight line. Which is true of the forces?",
             right: "They are balanced.", wrong: ["The forward force is bigger.", "The backward force is bigger.", "There are no forces on it."],
-            explain: "Steady speed in a straight line means the motion is not changing."
+            explain: "Steady speed in a straight line means the motion is not changing, so the forward push of the paddles is balanced by the water’s drag. A bigger forward force would make it speed up."
           }),
           rng => C(rng, {
             prompt: "A bus pulls away from a stop and speeds up. Which is true?",
-            right: "The forward force is bigger than the backward force.", wrong: ["The forces are balanced.", "The backward force is bigger.", "There are no forces on the bus."],
-            explain: "Speeding up needs an unbalanced force in the direction of motion."
+            right: "The forward force is bigger than the backward force.", wrong: ["The forces are balanced, as it moves forward smoothly.", "The backward force is bigger than the forward force.", "There are no forces on the bus once it is moving."],
+            explain: "Speeding up is a change in motion, so the forces are unbalanced, with the bigger force in the direction of motion."
           })
         ]
       },
@@ -1554,8 +1754,18 @@
           }),
           rng => C(rng, {
             prompt: 'In a seesaw investigation, why record the results in a table?',
-            right: 'To gather the data systematically, so patterns are easy to see', wrong: ['To make the seesaw balance', 'Because tables are more accurate than measuring', 'So no repeats are needed'],
-            explain: 'Organising data in a table makes it easier to spot patterns and check for mistakes.'
+            right: 'So patterns in the data are easy to see', wrong: ['Because a table makes the measurements more accurate', 'So that no repeat measurements are needed', 'To make the seesaw balance more quickly'],
+            explain: 'Organising data in a table makes it easier to spot patterns and check for mistakes. It does not make the measuring itself any more accurate.'
+          }),
+          rng => C(rng, {
+            prompt: `${Sci.name(rng)} tests how far from the pivot a 50 g mass must be placed to balance different masses on the other side. What is the dependent variable, the one measured?`,
+            right: 'The distance needed to balance it', wrong: ['The mass placed on the other side', 'The length of the ruler used', 'The position of the pivot'],
+            explain: 'The dependent variable is what is measured each time: the balancing distance. The mass on the other side is the one changed on purpose.'
+          }),
+          rng => C(rng, {
+            prompt: `${Sci.name(rng)} tests how far from the pivot a 50 g mass must be placed to balance different masses on the other side. Which must be kept the same?`,
+            right: 'Where the pivot is', wrong: ['The mass on the other side', 'The distance needed to balance', 'Nothing, as long as it balances'],
+            explain: 'Moving the pivot would change every distance, so it must stay put. The mass on the other side is changed on purpose, and the distance is what is measured.'
           })
         ]
       },
@@ -1569,7 +1779,7 @@
           rng => TF(rng, { statement: 'When the forces on a moving object are balanced, it must slow down.', answer: false,
             explain: 'Balanced forces mean the motion does not change: it carries on at the same speed in the same direction.' }),
           rng => TF(rng, { learn: 'seesaw', statement: 'A seesaw is a type of lever.', answer: true,
-            explain: 'A seesaw is a lever with forces acting on both sides of a pivot.' }),
+            explain: 'A lever is a bar that turns about a pivot. A seesaw is exactly that, with forces acting on both sides of the pivot.' }),
           rng => TF(rng, { learn: 'seesaw', statement: 'A small push far from the pivot can balance a larger push close to it.', answer: true,
             explain: 'The turning effect depends on both the size of the force and its distance from the pivot.' }),
           rng => TF(rng, { statement: "Forces of 30 N to the left and 30 N to the right are balanced.", answer: true, learn: 'balanced',
@@ -1595,7 +1805,42 @@
           rng => TF(rng, { statement: "A car at a steady speed in a straight line needs a bigger forward force than backward force.", answer: false, learn: 'myths',
             explain: "At steady speed the forces are balanced. A bigger forward force would make it speed up." }),
           rng => TF(rng, { statement: "In a fair test, only the independent variable is changed on purpose.", answer: true, learn: 'fair',
-            explain: "Everything else is kept the same." })
+            explain: "Everything else is kept the same, so any change in the result must come from the one variable that was changed." })
+        ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'balanced',
+        items: [
+          rng => Sci.recall(rng, { learn: 'seesaw',
+            prompt: 'A seesaw is a simple machine: a bar that turns about a pivot. What is this kind of machine called?',
+            answer: ['lever', 'a lever'],
+            explain: 'A lever turns about a pivot. The turning effect depends on the force and how far from the pivot it acts.' }),
+          rng => Sci.recall(rng, { learn: 'seesaw',
+            prompt: 'What is the point that a seesaw turns about called?',
+            answer: ['pivot', 'the pivot', 'fulcrum'],
+            explain: 'Distances on a seesaw are measured from the pivot. Further from it, a force has a bigger turning effect.' }),
+          rng => Sci.recall(rng, { learn: 'balanced',
+            prompt: 'The forces on a book resting on a table are equal and opposite, so they cancel. What word describes these forces?',
+            answer: ['balanced'], near: ['unbalanced'],
+            explain: 'Balanced forces cancel, so the motion does not change: the book stays still.' }),
+          rng => Sci.recall(rng, { learn: 'unbalanced',
+            prompt: 'A bus speeds up as it pulls away from a stop. What word describes the forces on it?',
+            answer: ['unbalanced'], near: ['balanced'],
+            explain: 'Any change in motion, speeding up, slowing down or turning, needs unbalanced forces.' }),
+          rng => Sci.recall(rng, { learn: 'balanced',
+            prompt: 'The forces on a kayak gliding at a steady speed in a straight line are balanced. What is the size of the net force on it? Type a word.',
+            answer: ['zero', '0', '0 n', 'zero newtons', 'nothing', 'none'],
+            explain: 'Balanced forces cancel, so the net force is zero. Zero net force does not mean still: it means the motion does not change.' }),
+          rng => Sci.recall(rng, { learn: 'myths',
+            prompt: 'A ball rolling across grass slows down and stops. What force acting against its motion causes this?',
+            answer: ['friction'], near: ['gravity'],
+            explain: 'Friction is an unbalanced force against the motion. The ball does not run out of force.' }),
+          rng => Sci.recall(rng, { learn: 'net',
+            prompt: 'Forces are measured in a unit named after Isaac Newton. What is the unit?',
+            answer: ['newton', 'newtons', 'n'],
+            explain: 'Force is measured in newtons (N). Mass is measured in kilograms, a different quantity.' })
         ]
       }
     ]
@@ -1648,7 +1893,8 @@
         id: 'cycle', title: 'The rock cycle',
         diagram: { w: 300, h: 190, caption: 'One route round. Any type can become any other.' },
         draw(d) { SciDia.cycle(d, ['Igneous', 'Sedimentary', 'Metamorphic'], { edges: ['worn down, pressed', 'heat and pressure', 'melted, cooled'] }); },
-        text: '<p>Over very long times, rocks keep changing from one type to another.</p>'
+        text: '<p>Over very long times, rocks keep changing from one type to another.</p>' +
+              '<p><strong>Weathering</strong> breaks rock into small pieces. Water, wind and ice carry them away (<strong>erosion</strong>), and they settle in layers as sediment.</p>'
       },
       {
         id: 'identify', title: 'Clues to a rock’s type',
@@ -1738,13 +1984,16 @@
           { learn: 'types' }))]
       },
 
-      // 4 · How a fossil forms.
+      // 4 · Sedimentary changes in order: a fossil, and rock from sediment.
       {
-        name: 'How a fossil forms', learn: 'fossils',
+        name: 'Changes in order', learn: 'fossils',
         items: [
           rng => order(rng, 'Put the stages of fossil formation in order.',
             ['An organism dies', 'It is buried in sediment', 'Over a long time, minerals replace the organic material', 'The rock is worn away and the fossil is exposed'],
-            'Burial in sediment comes first; over a very long time minerals replace the organism’s material, turning it to stone.')
+            'Burial in sediment comes first; over a very long time minerals replace the organism’s material, turning it to stone.'),
+          rng => Object.assign(order(rng, 'Put the stages in order, from a cliff of rock to new sedimentary rock.',
+            ['Rain, frost and roots break the rock into small pieces (weathering)', 'Rivers carry the pieces away (erosion)', 'The pieces settle in layers on the sea floor', 'The layers are pressed and cemented into rock'],
+            'Rock must be broken up before it can be carried away. The sediment settles, and only after a very long time under more layers is it pressed and cemented into sedimentary rock.'), { learn: 'cycle' })
         ]
       },
 
@@ -1754,34 +2003,34 @@
         items: [
           rng => C(rng, {
             prompt: 'What is the difference between a mineral and a rock?',
-            right: 'A mineral is a natural material with a repeating pattern; a rock is made of one or more minerals.',
-            wrong: ['A rock is always shiny; a mineral never is.', 'Minerals are found only in the mantle.', 'There is no difference.'],
-            explain: 'Minerals have repeating patterns that give them their shapes and properties. Rocks are made of one or more minerals combined.'
+            right: 'A rock is made of one or more minerals.',
+            wrong: ['A mineral is made of one or more rocks.', 'A mineral is always shiny; a rock never is.', 'Minerals are found only deep in the mantle.'],
+            explain: 'Minerals are the building blocks. Each has its particles in a repeating pattern, and a rock is one or more minerals together: granite, for example, contains quartz, feldspar and mica.'
           }),
           rng => C(rng, {
             prompt: 'Why do minerals often form crystals with flat faces and sharp edges?',
-            right: 'Their particles are arranged in a repeating pattern.', wrong: ['They are cut by water.', 'They are made by living things.', 'They are always melted.'],
+            right: 'Their particles are arranged in a repeating pattern.', wrong: ['They are cut and polished smooth by running water.', 'They are shaped by the living things that made them.', 'They split along cracks made by frost each winter.'],
             explain: 'The repeating arrangement of particles in a mineral gives it a regular crystal shape.'
           }),
           rng => C(rng, {
             prompt: 'What gives rocks their different properties, such as colour, texture and hardness?',
-            right: 'The types and arrangement of the minerals they contain', wrong: ['Their age only', 'Their size', 'How far they are from the sea'],
-            explain: 'The types and arrangement of minerals, including any crystals or layers, give a rock its properties.'
+            right: 'Which minerals they contain, and their arrangement', wrong: ['Only how far below the surface they were found', 'The size of the piece that has been broken off', 'How much sunlight they have soaked up over time'],
+            explain: 'A rock is made of minerals, so its properties come from which minerals it has and how they are arranged, as crystals or layers. Breaking off a bigger or smaller piece does not change what it is made of.'
           }),
           rng => C(rng, {
             prompt: "Granite is made of several different minerals. What does this tell you?",
-            right: "A rock can be made of more than one mineral.", wrong: ["Granite is a mineral, not a rock.", "Minerals are made of rocks.", "Every rock contains the same minerals."],
-            explain: "Rocks are made of one or more minerals combined."
+            right: "A rock can be made of more than one mineral.", wrong: ["Granite is a mineral, because it is made of minerals.", "Minerals are made of rocks, not the other way round.", "Every rock in the crust contains these same minerals."],
+            explain: "Granite is a rock because it is several minerals together. A mineral is a single natural material with its own repeating pattern."
           }),
           rng => C(rng, {
             prompt: "Quartz is a mineral. What is true of its particles?",
-            right: "They are arranged in a repeating pattern.", wrong: ["They are arranged randomly.", "They are always melted.", "They are alive."],
-            explain: "Minerals have repeating patterns that give them their shapes and properties."
+            right: "They are arranged in a repeating pattern.", wrong: ["They are scattered at random, like grains of sand.", "They are tiny living cells that once grew.", "They are melted, even at room temperature."],
+            explain: "Every mineral has its particles in a repeating pattern. That pattern gives quartz its regular crystal shape, with flat faces."
           }),
           rng => C(rng, {
             prompt: "Two rocks are made of the same minerals but look different. What could explain this?",
-            right: "Their minerals are arranged differently, for example as larger or smaller crystals.", wrong: ["One of them must be a mineral.", "Rocks with the same minerals always look identical.", "One is older, and age alone changes colour."],
-            explain: "The types and the arrangement of minerals give a rock its properties."
+            right: "Their minerals are arranged differently.", wrong: ["One of them must be a mineral, not a rock.", "One is older, and age alone changes a rock’s colour.", "One has soaked up more sunlight than the other."],
+            explain: "A rock’s properties come from its minerals and how they are arranged. Granite and rhyolite have the same minerals, but granite cooled slowly into big crystals and rhyolite quickly into tiny ones."
           })
         ]
       },
@@ -1799,6 +2048,11 @@
             prompt: 'Which of these in a sample of soil is <strong>living</strong>?',
             right: rng.pick(['Fungi', 'Earthworms', 'Bacteria', 'Plant roots']), wrong: ['Rock particles', 'Air', 'Water'],
             explain: 'Soil contains living organisms (fungi, plants, animals, bacteria) as well as rock particles, air and water, and decaying organic matter.'
+          }),
+          rng => C(rng, {
+            prompt: 'Which part of soil comes from weathered rock?',
+            right: 'Sand and clay particles', wrong: ['Earthworms and roots', 'Rotting leaves', 'Rainwater'],
+            explain: 'Weathering breaks rock into small grains, which become the sand, silt and clay of soil. Rotting leaves come from living things, and the water comes from rain.'
           })
         ]
       },
@@ -1879,7 +2133,7 @@
           }),
           rng => C(rng, {
             prompt: 'A rock is full of tiny holes and is so light it floats on water. What type is it most likely to be?',
-            right: 'Igneous (it is pumice)', wrong: ['Sedimentary', 'Metamorphic', 'A mineral, not a rock'],
+            right: 'Igneous', wrong: ['Sedimentary', 'Metamorphic', 'A mineral, not a rock'],
             explain: 'Pumice forms when frothy lava cools quickly, trapping gas bubbles. It is igneous.'
           }),
           Sci.gen(rng => {
@@ -1897,6 +2151,11 @@
             prompt: 'A rock has interlocking crystals that formed as melted rock slowly cooled underground. What type is it?',
             right: 'Igneous', wrong: ['Sedimentary', 'Metamorphic', 'Soil'],
             explain: 'Rock that forms from cooling melted rock is igneous. Slow cooling underground gives larger crystals.'
+          }),
+          rng => C(rng, {
+            prompt: 'Basalt formed from lava that cooled quickly at the surface. Granite formed from melted rock that cooled slowly, deep underground. Which has the bigger crystals?',
+            right: 'Granite', wrong: ['Basalt', 'They have the same size crystals', 'Neither: igneous rock has no crystals'],
+            explain: 'Crystals grow while melted rock cools. Slow cooling underground gives them a long time to grow, so granite’s crystals are big enough to see; basalt cooled too fast for that.'
           })
         ]
       },
@@ -1906,11 +2165,11 @@
         name: 'True or false', learn: 'layers',
         items: [
           rng => TF(rng, { statement: 'The Earth’s interior has four main layers: the inner core, outer core, mantle and crust.', answer: true,
-            explain: 'Those are the four main layers, from the centre outwards.' }),
+            explain: 'From the centre outwards: inner core, outer core, mantle, crust. The crust is by far the thinnest.' }),
           rng => TF(rng, { learn: 'cycle', statement: 'Rocks never change from one type to another.', answer: false,
             explain: 'The rock cycle describes how rocks continuously change type through geological processes, over very long times.' }),
           rng => TF(rng, { learn: 'fossils', statement: 'Fossils form when organisms are buried in sediment and minerals slowly replace their material.', answer: true,
-            explain: 'That is how most fossils form, over long periods of time.' }),
+            explain: 'Burial stops the remains being eaten or rotting away, and over a very long time minerals from water in the sediment replace the organic material.' }),
           rng => TF(rng, { learn: 'soil', statement: 'Soil contains living organisms as well as rock particles.', answer: true,
             explain: 'Soil includes fungi, plants, animals and bacteria, along with rock particles, air and water.' }),
           rng => TF(rng, { statement: "The crust is the thickest layer of the Earth.", answer: false, learn: 'layers',
@@ -1918,7 +2177,7 @@
           rng => TF(rng, { statement: "The mantle lies between the crust and the outer core.", answer: true, learn: 'layers',
             explain: "From the outside in: crust, mantle, outer core, inner core." }),
           rng => TF(rng, { statement: "A rock can be made of more than one mineral.", answer: true, learn: 'minerals',
-            explain: "Rocks are made of one or more minerals." }),
+            explain: "Granite, for example, is a mix of the minerals quartz, feldspar and mica, which you can see as different coloured grains." }),
           rng => TF(rng, { statement: "The particles in a mineral form a repeating pattern.", answer: true, learn: 'minerals',
             explain: "That pattern gives a mineral its regular crystal shape." }),
           rng => TF(rng, { statement: "Granite is a sedimentary rock.", answer: false, learn: 'types',
@@ -1936,7 +2195,46 @@
           rng => TF(rng, { statement: "Soil contains air and water.", answer: true, learn: 'soil',
             explain: "Soil is rock particles, air, water, decaying organisms and living things." }),
           rng => TF(rng, { statement: "Hāngī stones are chosen because they hold heat without cracking.", answer: true, learn: 'uses',
-            explain: "They are volcanic rocks with properties suited to the job." })
+            explain: "The stones are heated in a fire, then hold that heat for hours to cook the food. Many other rocks would crack or shatter when heated like that." })
+        ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'types',
+        items: [
+          rng => Sci.recall(rng, { learn: 'layers',
+            prompt: 'The thickest layer of the Earth lies between the crust and the outer core. What is it called?',
+            answer: ['mantle', 'the mantle'],
+            explain: 'The mantle is the thickest layer. The crust above it is the thinnest.' }),
+          rng => Sci.recall(rng, { learn: 'layers',
+            prompt: 'What is the thin, rocky outer layer of the Earth called?',
+            answer: ['crust', 'the crust'],
+            explain: 'The crust is made of rocks and minerals, and it is the thinnest of the four layers.' }),
+          rng => Sci.recall(rng, { learn: 'types',
+            prompt: 'Basalt and granite formed when melted rock cooled and hardened. What type of rock are they?',
+            answer: ['igneous', 'igneous rock'],
+            explain: 'Igneous rock forms from melted rock. Slow cooling underground gives bigger crystals.' }),
+          rng => Sci.recall(rng, { learn: 'types',
+            prompt: 'Sandstone formed from layers of sand pressed and cemented together. What type of rock is it?',
+            answer: ['sedimentary', 'sedimentary rock'],
+            explain: 'Sedimentary rock forms from layers of sediment, which is why it can contain fossils.' }),
+          rng => Sci.recall(rng, { learn: 'types',
+            prompt: 'Marble formed when limestone was changed by heat and pressure, without melting. What type of rock is it?',
+            answer: ['metamorphic', 'metamorphic rock'],
+            explain: 'Metamorphic rock is existing rock changed by heat and pressure. If it melted, it would become igneous instead.' }),
+          rng => Sci.recall(rng, { learn: 'cycle',
+            prompt: 'Rain, frost and plant roots break rock into smaller pieces. What is this breaking down called?',
+            answer: ['weathering'], near: ['erosion'],
+            explain: 'Weathering breaks rock down; erosion carries the pieces away. Both start the journey to sedimentary rock.' }),
+          rng => Sci.recall(rng, { learn: 'minerals',
+            prompt: 'Quartz is a natural material whose particles form a repeating pattern, giving it a regular crystal shape. What kind of material is it?',
+            answer: ['mineral', 'a mineral'], near: ['rock'],
+            explain: 'Quartz is a mineral. A rock, such as granite, is made of one or more minerals.' }),
+          rng => Sci.recall(rng, { learn: 'fossils',
+            prompt: 'The shape of a shell that lived long ago, preserved in rock with its material replaced by minerals. What is it called?',
+            answer: ['fossil', 'a fossil', 'fossils'],
+            explain: 'A fossil keeps the shape of the organism, but it is now stone. Fossils are most often found in sedimentary rock.' })
         ]
       }
     ]
@@ -1992,7 +2290,7 @@
       {
         id: 'darwin', title: 'Darwin, Wallace and Lamarck',
         text: '<p><strong>Charles Darwin</strong> and <strong>Alfred Russel Wallace</strong> presented their theories of natural selection together.</p>' +
-              '<p><strong>Lamarck</strong> had proposed that traits acquired in a lifetime are passed on. That idea is contested: only inherited traits pass on.</p>'
+              '<p><strong>Lamarck</strong> had proposed that traits acquired in a lifetime are passed on. That idea is not supported by the evidence: only inherited traits pass on.</p>'
       },
       {
         id: 'evidence', title: 'The evidence',
@@ -2039,7 +2337,7 @@
           'Individuals in a population vary in a heritable trait',
           'A selection pressure, such as limited food, affects survival',
           'Individuals with a helpful version of the trait are more likely to survive and reproduce',
-          'They pass the trait on to their offspring',
+          'The survivors pass the trait on to their offspring',
           'Over many generations, the trait becomes more common'
         ], 4), 'Variation, then selection, then reproduction and inheritance, repeated over many generations.'))]
       },
@@ -2057,25 +2355,30 @@
             { text: 'A tattoo', bin: 1 }, { text: 'Being able to speak te reo Māori', bin: 1 }
           ],
           pick: 6,
-          explain: 'Heritable traits can be passed to offspring. Traits acquired during a lifetime cannot, which is why Lamarck’s idea was contested.'
+          explain: 'Heritable traits can be passed to offspring. Traits acquired during a lifetime cannot, which is why Lamarck’s idea is not supported by the evidence.'
         })]
       },
 
-      // 3 · Selection pressures.
+      // 3 · Selection pressures, and the variation they act on.
       {
-        name: 'Selection pressures', learn: 'pressure',
+        name: 'What selection needs', learn: 'pressure',
         items: [
           rng => C(rng, {
             prompt: 'What is a selection pressure?',
-            right: 'A feature of the environment that affects which individuals survive or reproduce',
-            wrong: ['A force that makes organisms grow bigger', 'The pressure of the air on a living thing', 'A choice an animal makes about its mate'],
-            explain: 'Selection pressures are features of the environment, such as limited food or predators, that affect survival or reproduction.'
+            right: 'Anything in the environment that affects survival or breeding',
+            wrong: ['A force inside an organism that makes it grow bigger and stronger', 'The push of the air on a living thing high up a mountain', 'A choice an animal makes about which traits its young will have'],
+            explain: 'Selection pressures are features of the environment, such as limited food or predators, that affect survival or reproduction. They come from outside the organism, not from its body or its choices.'
           }),
           rng => C(rng, {
             prompt: 'Which of these is a selection pressure?',
             right: rng.pick(['A shortage of food', 'A new predator arriving', 'Extremely cold winters', 'Strong sun exposure']),
-            wrong: ['The colour of the sky', 'The name of the species', 'The number of scientists studying it'],
-            explain: 'Selection pressures are features of the environment that affect which individuals survive or reproduce.'
+            wrong: ['The colour of an animal’s fur', 'The animals trying hard to survive', 'An animal wishing it were faster'],
+            explain: 'A selection pressure is something in the environment. Fur colour is a trait that a pressure acts on, and trying or wishing does not change which traits are inherited.'
+          }),
+          rng => C(rng, { learn: 'selection',
+            prompt: 'In a field of wheat, every plant is a clone, genetically identical to the others. A new disease arrives. Can natural selection make this crop more resistant over generations?',
+            right: 'No, as there is no variation to select from', wrong: ['Yes, as the plants need resistance to survive', 'Yes, as the healthiest plants pass on their health', 'Yes, as each plant fights off the disease and gets stronger'],
+            explain: 'Natural selection needs individuals that differ in a heritable trait. Identical plants are all equally at risk, so none survives better than the rest, and the whole crop could be lost.'
           })
         ]
       },
@@ -2088,7 +2391,7 @@
           const start = rng.int(5, 15), end = rng.int(70, 90);
           const dark = years.map((y, i) => +(start + (end - start) / (1 + Math.exp(-(i - 2.5) * 1.6))).toFixed(0));
           return {
-            prompt: 'In one area, soot from factories darkened the tree bark where a kind of moth rests. The graph shows the percentage of the moths that were the dark form.',
+            prompt: 'In one area, soot from factories darkened the tree bark where a kind of moth rests. The graph shows the percentage of the moths that were the dark form. Which best explains the change?',
             diagram: { w: 300, h: 210 },
             draw: d => SciDia.graph(d, {
               xMax: 50, yMax: 100, xStep: 10, yStep: 20, xLabel: 'Years after the bark darkened', yLabel: 'Dark moths (%)',
@@ -2097,15 +2400,25 @@
             input: {
               kind: 'choice', wide: true,
               options: [
-                { html: 'Dark moths were better camouflaged, so more survived to reproduce and pass on their colour.', right: true },
+                { html: 'Dark moths were better hidden, so more survived to breed.', right: true },
                 { html: 'The soot dyed the moths’ wings darker during their lives.', right: false },
-                { html: 'Each moth decided to become darker to hide.', right: false },
-                { html: 'Pale moths stopped laying eggs because the soot made them sick.', right: false }
+                { html: 'Each moth decided to become darker so it could hide.', right: false },
+                { html: 'Pale moths stopped laying eggs because soot made them ill.', right: false }
               ],
               correct: 0
             },
-            explain: 'This is natural selection: on dark bark, birds spotted pale moths more easily. Dark moths survived and reproduced more, so the heritable dark colour became more common.'
+            explain: 'This is natural selection: on dark bark, birds spotted pale moths more easily. Dark moths survived and reproduced more, so the heritable dark colour became more common. Soot on a moth’s wings is not passed to its young.'
           };
+        }), Sci.gen(rng => {
+          const pct = [rng.int(1, 4), rng.int(8, 15), rng.int(30, 45), rng.int(65, 80), rng.int(85, 95)];
+          return C(rng, {
+            prompt: 'A farmer sprays the same pesticide on a crop every year. Each year, scientists test some of the crop’s beetles:' +
+                    Sci.table(['Year', '0', '2', '4', '6', '8'], [['Beetles the spray cannot kill (%)', ...pct]]) +
+                    'Which best explains the change?',
+            right: 'Beetles that resisted the spray survived and bred.',
+            wrong: ['Each beetle got used to the spray and grew tougher.', 'The beetles chose to resist so that they would not die.', 'The spray itself slowly turned into food for the beetles.'],
+            explain: `A few beetles (${pct[0]}%) could already survive the spray. They lived to breed while the others died, and passed on their resistance, so it became more common each year. No beetle changed during its own life.`
+          });
         })]
       },
 
@@ -2119,25 +2432,25 @@
             explain: 'Darwin and Wallace, working at the same time, presented their theories of natural selection together.'
           }),
           rng => C(rng, {
-            prompt: 'Lamarck suggested that traits an animal develops during its life are passed to its offspring. Why is this idea contested?',
-            right: 'Traits acquired during a lifetime, such as bigger muscles, are not inherited.',
-            wrong: ['Animals never change during their lives.', 'Offspring never resemble their parents.', 'Darwin proved that traits are not inherited at all.'],
-            explain: 'Only heritable traits can be passed on. Thick fur in cold places spread because individuals that inherited thicker fur survived better and had more offspring.'
+            prompt: 'Lamarck suggested that traits an animal develops during its life are passed to its offspring. Why is this idea not supported by the evidence?',
+            right: 'Traits gained in a lifetime are not passed on.',
+            wrong: ['Animals never change in any way during their lives.', 'Offspring never resemble their parents at all.', 'Darwin showed that no traits are inherited at all.'],
+            explain: 'Only heritable traits can be passed on. A weightlifter’s big muscles are acquired, so her children are not born with them. Traits spread only when individuals that inherited them survive and reproduce more.'
           }),
           rng => C(rng, {
             prompt: "What did Jean-Baptiste Lamarck propose?",
-            right: "That traits acquired during a lifetime are passed to offspring", wrong: ["That populations change by natural selection", "That all organisms are made of cells", "That light travels into the eye"],
-            explain: "Lamarck’s idea was later contested: acquired traits are not inherited."
+            right: "That traits gained in a lifetime pass to offspring", wrong: ["That populations change by natural selection over time", "That all living things are made of one or more cells", "That species never change once they have formed"],
+            explain: "Lamarck’s idea is not supported by the evidence: acquired traits, like a stretched neck or trained muscles, are not inherited. Natural selection was Darwin and Wallace’s idea."
           }),
           rng => C(rng, {
             prompt: "Which explanation fits natural selection?",
-            right: "Giraffes with longer necks reached more food, survived and had more young, so long necks became more common.", wrong: ["Giraffes stretched their necks and passed the longer necks on.", "Giraffes decided to grow longer necks.", "Necks get longer in every generation, whatever happens."],
-            explain: "Natural selection: heritable variation, then the better-suited individuals survive and reproduce more."
+            right: "Long-necked giraffes reached more food and had more young.", wrong: ["Giraffes stretched their necks and passed the longer necks on.", "Giraffes decided to grow longer necks to reach the food.", "Necks get longer in every generation, whatever happens."],
+            explain: "Natural selection: giraffes already varied in neck length. Those that inherited longer necks reached more food, survived and had more young, so long necks became more common. Stretching a neck is acquired, so it is not passed on."
           }),
           rng => C(rng, {
             prompt: "Which explanation fits Lamarck’s idea?",
-            right: "Giraffes stretched their necks and passed the longer necks on.", wrong: ["Giraffes with longer necks survived and had more young.", "Neck length varies among giraffes.", "Giraffe necks never change over generations."],
-            explain: "Passing on a trait gained during a lifetime is Lamarck’s idea, which has been contested."
+            right: "Giraffes stretched their necks and passed the stretch on.", wrong: ["Giraffes with longer necks survived and had more young.", "Neck length varies, and some of that variation is inherited.", "Giraffe necks never change, however many generations pass."],
+            explain: "Passing on a trait gained during a lifetime is Lamarck’s idea, which is not supported by the evidence. Survival of the longer-necked giraffes is natural selection, Darwin and Wallace’s idea."
           }),
           rng => TF(rng, { statement: "Alfred Russel Wallace developed a theory of natural selection at the same time as Charles Darwin.", answer: true,
             explain: "Darwin and Wallace presented their theories of natural selection together." })
@@ -2152,18 +2465,18 @@
             explain: 'Evolution is a change in traits within a population over generations, not a change within one individual.' }),
           rng => C(rng, {
             prompt: 'Evolution describes changes in traits…',
-            right: 'within populations, over many generations', wrong: ['within one animal, during its life', 'that happen overnight', 'only in plants'],
-            explain: 'Evolution happens to populations, over generations.'
+            right: 'within populations, over many generations', wrong: ['within one animal, during the course of its life', 'that happen overnight when the weather changes', 'only in plants, and never in animals'],
+            explain: 'One animal cannot change the traits it inherited. Evolution is the mix of traits in a population shifting as some individuals leave more offspring than others, generation after generation.'
           }),
           rng => C(rng, {
             prompt: "A single moth is born with darker wings than its parents. Has the moth evolved?",
-            right: "No: evolution is a change in a population over many generations.", wrong: ["Yes: any change in one animal is evolution.", "Yes, but only if its wings get darker during its life.", "No: moths cannot vary."],
+            right: "No: one moth is variation; populations evolve.", wrong: ["Yes: any change in one animal counts as evolution.", "Yes, but only if its wings darken during its own life.", "No: moths are not able to vary in colour at all."],
             explain: "One individual differing is variation. Evolution is the population changing over generations."
           }),
           rng => C(rng, {
             prompt: "Over 50 years, the share of dark moths in a population rose from 10% to 80%. What has evolved?",
             right: "The population", wrong: ["Each individual moth", "Only the oldest moth", "Nothing: this is not evolution"],
-            explain: "Evolution is a change in the traits of a population over generations."
+            explain: "No single moth changed colour. Dark moths survived and bred more, so the share of dark moths in the population rose over many generations: the population evolved."
           }),
           rng => C(rng, {
             prompt: "How long does evolution usually take?",
@@ -2171,7 +2484,7 @@
             explain: "Traits become more or less common in a population over many generations."
           }),
           rng => TF(rng, { statement: "Evolution changes the traits within a population over generations.", answer: true,
-            explain: "That is what evolution means. Individuals do not evolve." })
+            explain: "Individuals that inherit helpful traits leave more offspring, so the mix of traits in the population shifts each generation. No single individual changes." })
         ]
       },
 
@@ -2181,33 +2494,33 @@
         items: [
           rng => C(rng, {
             prompt: 'Which of these is evidence that populations and species have changed over time?',
-            right: 'Fossils of organisms that no longer exist, such as trilobites', wrong: ['The colour of today’s sky', 'The number of moons of Jupiter', 'How fast water boils'],
-            explain: 'Fossils, shared traits and DNA evidence all support the theory that species have changed over time.'
+            right: 'Fossils of trilobites, which no longer exist', wrong: ['Animals growing stronger when they exercise', 'A pet dog learning new tricks in its life', 'Rocks slowly changing type in the rock cycle'],
+            explain: 'Fossils show that different kinds of living things existed in the past. Changes within one animal’s life are not passed on, and the rock cycle is about rocks, not living things.'
           }),
           rng => C(rng, {
             prompt: 'All vertebrates (fish, frogs, lizards, birds, mammals) have a backbone. What does this shared feature suggest?',
-            right: 'They are related through a common ancestor.', wrong: ['They all live in water.', 'They all evolved separately from scratch.', 'They are all the same species.'],
+            right: 'They are related through a common ancestor.', wrong: ['They all happen to live in similar places.', 'They all evolved separately from scratch.', 'They are all the same species.'],
             explain: 'Shared features among vertebrates support the theory that all living organisms are related through common ancestry.'
           }),
           rng => C(rng, {
             prompt: 'A fossil animal has long, thin legs and webbed feet. What environment did it most likely live in?',
-            right: 'Shallow water, such as a wetland or shore', wrong: ['A dry desert', 'High in the treetops', 'Deep underground'],
+            right: 'Shallow water', wrong: ['A dry desert', 'High in the treetops', 'Deep underground'],
             explain: 'Fossil features let us infer how an organism lived: wading legs and webbed feet suit shallow water.'
           }),
           rng => C(rng, {
             prompt: "What can the features of a fossil tell us?",
-            right: "How the organism probably lived, such as what it ate or where it lived", wrong: ["The exact day it died", "What colour it was, every time", "Nothing at all"],
-            explain: "Fossil features, such as teeth or feet, let us infer how an organism lived."
+            right: "How the organism probably lived", wrong: ["The exact day the organism died", "What colour the organism was, every time", "The sounds the organism used to make"],
+            explain: "Features such as teeth or feet show how an organism lived: sharp teeth suggest a meat-eater, webbed feet a life in water. Colours, sounds and dates are rarely preserved in stone."
           }),
           rng => C(rng, {
             prompt: "Trilobites are found as fossils but are not alive today. What does this show?",
-            right: "Some groups of organisms that once lived no longer exist.", wrong: ["Trilobites are still common in the sea.", "Fossils are not real organisms.", "Nothing has changed since trilobites lived."],
+            right: "Some groups of organisms that once lived no longer exist.", wrong: ["Trilobites are still common, but hide in the deep sea.", "Fossils are rocks shaped by chance, not real organisms.", "Nothing about life has changed since trilobites lived."],
             explain: "Fossils show organisms in many forms through Earth’s history, including groups that have died out."
           }),
           rng => C(rng, {
             prompt: "Besides fossils and shared features, what other evidence supports evolution?",
-            right: "DNA evidence", wrong: ["The weather", "The positions of the stars", "The colour of rocks"],
-            explain: "Fossils, shared traits and DNA all support the theory that species have changed over time."
+            right: "DNA evidence", wrong: ["Muscles that grow with exercise", "The positions of the stars", "Lamarck’s acquired traits"],
+            explain: "DNA is passed from parents to offspring, and closely related species have more similar DNA. Muscles from exercise are acquired, so they say nothing about how species change."
           })
         ]
       },
@@ -2218,27 +2531,27 @@
         items: [
           rng => C(rng, {
             prompt: 'Kākā, kea and kākāpō are different kinds of New Zealand parrot. What does evolution suggest about them?',
-            right: 'Over long periods they developed from a shared ancestor.', wrong: ['They have always been exactly as they are now.', 'Kea evolved from kākā last year.', 'They are unrelated to each other.'],
+            right: 'Over long periods they developed from a shared ancestor.', wrong: ['They have always been exactly as they are now, unchanged.', 'Kea evolved from a single kākā within the last century.', 'They look alike by chance and are not related at all.'],
             explain: 'Over long periods, trait changes accumulate, and new species can form from a shared ancestor.'
           }),
           rng => TF(rng, { statement: 'Over long periods, trait changes can build up until a new species forms.', answer: true,
             explain: 'This is how species such as kākā, kea and kākāpō arose from a shared ancestor.' }),
           rng => C(rng, {
             prompt: "How do new species form?",
-            right: "Over long periods, trait changes build up in populations until a new species forms.", wrong: ["One individual changes into a new species during its life.", "New species appear from nothing.", "Animals choose to become a new species."],
-            explain: "Changes accumulate over long periods of time."
+            right: "Changes build up in a population over long periods.", wrong: ["One individual changes into a new species during its life.", "New species appear suddenly, fully formed, from nothing.", "Animals choose to become a new species when they need to."],
+            explain: "Small changes in a population’s traits build up over many generations until it is different enough to be a new species. Individuals do not change species, and no choice is involved."
           }),
           rng => C(rng, {
             prompt: "Kea live in mountains and kākā in forests. They share an ancestor. Which best explains why they differ?",
-            right: "Over long periods, their populations changed in different ways in different environments.", wrong: ["Kea decided to live in the mountains.", "They have always been exactly as they are now.", "One kākā turned into a kea during its life."],
+            right: "Their populations changed differently in different places.", wrong: ["Kea decided to live in the mountains and changed to suit.", "They have always been exactly as they are now, unchanged.", "One kākā turned into a kea during its own lifetime."],
             explain: "Populations in different environments face different selection pressures, so they change in different ways."
           }),
           rng => TF(rng, { statement: "New species usually form over long periods of time.", answer: true,
             explain: "Trait changes build up over many generations." }),
           rng => C(rng, {
             prompt: "What do kākā, kea and kākāpō have in common?",
-            right: "They descend from a shared parrot ancestor.", wrong: ["They are the same species.", "They have never changed.", "They are not related."],
-            explain: "They are different species that developed from a common ancestor."
+            right: "They descend from a shared parrot ancestor.", wrong: ["They are all one species with different names.", "They have never changed since the first parrots.", "They are not related, despite all being parrots."],
+            explain: "They are three different species, but their shared parrot features point to a common ancestor, from which each developed over a very long time."
           })
         ]
       },
@@ -2249,28 +2562,28 @@
         items: [
           rng => C(rng, {
             prompt: 'Why did the moa become extinct?',
-            right: 'It could not survive the environmental changes after people arrived, including hunting and habitat loss.',
-            wrong: ['It evolved into the kiwi.', 'It flew away to Australia.', 'It is not extinct; it is just hiding.'],
+            right: 'It could not survive hunting and habitat loss.',
+            wrong: ['It slowly evolved into the kiwi we have today.', 'It flew away to Australia when people arrived.', 'It is not extinct; it is still hiding in the bush.'],
             explain: 'Some species cannot survive environmental change and become extinct, as the moa did.'
           }),
           rng => C(rng, {
             prompt: 'Which change in the environment is most likely to cause a species to become extinct?',
-            right: 'Its habitat being destroyed', wrong: ['A new park being named after it', 'Scientists studying it', 'A sunny day'],
+            right: 'Its habitat being destroyed', wrong: ['A new park being named after it', 'Scientists counting it every year', 'Its numbers rising for a few years'],
             explain: 'Environmental changes such as habitat destruction or changes in temperature can drive species to extinction.'
           }),
           rng => C(rng, {
             prompt: "What does it mean when a species is extinct?",
-            right: "No living members of the species are left anywhere.", wrong: ["It lives only in zoos.", "It has moved to another country.", "Its numbers are low but stable."],
-            explain: "An extinct species has no living members."
+            right: "No living members of the species are left anywhere.", wrong: ["It now lives only in zoos and wildlife parks.", "It has moved away to live in another country.", "Its numbers are low, but some are still breeding."],
+            explain: "Extinct means gone for good: not one living member anywhere, so it can never breed again. A species in zoos or another country still exists."
           }),
           rng => C(rng, {
-            prompt: "Which is most likely to lead to a species becoming extinct?",
-            right: "A change in its environment that it cannot survive, such as losing its habitat", wrong: ["Being studied by scientists", "Having a long lifespan", "Living in a large population"],
-            explain: "Species that cannot survive environmental change become extinct."
+            prompt: "Kākāpō nearly became extinct after stoats, cats and rats arrived in New Zealand. Why were they at such risk?",
+            right: "They could not survive the new predators.", wrong: ["They chose to stop breeding when predators came.", "They evolved to be slower so predators caught them.", "They flew away from New Zealand to escape."],
+            explain: "Kākāpō evolved with no mammal predators, so they freeze rather than flee, and they cannot fly. The new predators changed their environment faster than the population could; only conservation work has saved them."
           }),
           rng => C(rng, {
             prompt: "Why are fossils of extinct organisms useful to scientists?",
-            right: "They show that some species that lived in the past no longer exist.", wrong: ["They prove nothing has ever changed.", "They show what the weather was like each day.", "They can bring the species back to life."],
+            right: "They show that some past species no longer exist.", wrong: ["They prove that nothing has ever changed on Earth.", "They show what the weather was like on each day.", "They can be used to bring the species back to life."],
             explain: "Fossils record organisms through Earth’s history, including those now extinct."
           }),
           rng => TF(rng, { statement: "Introduced predators such as stoats and rats threaten some New Zealand species with extinction.", answer: true,
@@ -2299,13 +2612,13 @@
           rng => TF(rng, { statement: "In natural selection, individuals with helpful traits are more likely to survive and reproduce.", answer: true, learn: 'selection',
             explain: "They pass those traits on, so the traits become more common." }),
           rng => TF(rng, { statement: "Evolution happens over many generations.", answer: true, learn: 'populations',
-            explain: "It is a change in a population’s traits over generations." }),
+            explain: "Traits change only as some individuals leave more offspring than others, so each step takes a generation and big changes take many." }),
           rng => TF(rng, { statement: "An individual animal evolves as it gets older.", answer: false, learn: 'populations',
             explain: "Populations evolve, over many generations. Individuals do not." }),
           rng => TF(rng, { statement: "Darwin and Wallace both developed theories of natural selection.", answer: true, learn: 'darwin',
             explain: "They presented their theories together." }),
           rng => TF(rng, { statement: "Lamarck proposed the theory of natural selection.", answer: false, learn: 'darwin',
-            explain: "Darwin and Wallace did. Lamarck proposed that acquired traits are passed on, an idea since contested." }),
+            explain: "Darwin and Wallace did. Lamarck proposed that acquired traits are passed on, an idea not supported by the evidence." }),
           rng => TF(rng, { statement: "All vertebrates have a backbone, which suggests a shared ancestor.", answer: true, learn: 'evidence',
             explain: "Shared features support common ancestry." }),
           rng => TF(rng, { statement: "Kākā, kea and kākāpō descend from a shared ancestor.", answer: true, learn: 'species',
@@ -2313,7 +2626,71 @@
           rng => TF(rng, { statement: "The moa is extinct.", answer: true, learn: 'extinction',
             explain: "It did not survive the changes after people arrived." }),
           rng => TF(rng, { statement: "Habitat destruction can cause a species to become extinct.", answer: true, learn: 'extinction',
-            explain: "Some species cannot survive changes to their environment." })
+            explain: "A species that loses the place where it finds food, shelter and mates may not be able to survive or breed anywhere else." })
+        ]
+      },
+
+      // 11 · Spot the misconception.
+      {
+        name: 'Spot the misconception', learn: 'selection',
+        items: [
+          rng => Sci.spot(rng, {
+            prompt: 'A student explains how polar bears came to have thick fur.',
+            lines: ['Polar bears live in a very cold place.', 'Long ago, bears varied in how thick their fur was.', 'Because they needed to stay warm, their fur grew thicker.', 'Over many generations, thick fur became common.'],
+            wrong: 2,
+            explain: 'Needing a trait does not make it appear. Bears that happened to inherit thicker fur survived the cold better and had more cubs, so thick fur became more common.'
+          }),
+          rng => Sci.spot(rng, { learn: 'darwin',
+            prompt: 'A student predicts what a weightlifter’s children will be like.',
+            lines: ['Aroha trains at the gym for years.', 'Her muscles grow much bigger.', 'Muscles grow when they are used hard.', 'So her children will be born with big muscles.'],
+            wrong: 3,
+            explain: 'Big muscles from training are acquired, not inherited, so they are not passed on. Thinking they would be is Lamarck’s idea, which is not supported by the evidence.'
+          }),
+          rng => Sci.spot(rng, { learn: 'populations',
+            prompt: 'A student explains why rat poison stopped working on an island.',
+            lines: ['Poison is laid for rats on an island.', 'Each rat that eats it slowly evolves resistance.', 'Rats that happened to be resistant survive and breed.', 'Over generations, more of the rats are resistant.'],
+            wrong: 1,
+            explain: 'A single rat cannot evolve. A few were already resistant; they survived and bred, so the population changed over generations.'
+          })
+        ]
+      },
+
+      // 12 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'selection',
+        items: [
+          rng => Sci.recall(rng, { learn: 'evidence',
+            prompt: 'Besides fossils and shared features, evidence for evolution comes from the chemical in cells that parents pass to offspring. What is its three-letter name?',
+            answer: ['dna', 'deoxyribonucleic acid'],
+            explain: 'DNA carries inherited information. Closely related species have more similar DNA.' }),
+          rng => Sci.recall(rng, { learn: 'darwin',
+            prompt: 'Which scientist proposed that traits acquired during a lifetime are passed to offspring? Give his surname.',
+            answer: ['lamarck', 'jean-baptiste lamarck', 'jean baptiste lamarck'], near: ['darwin'],
+            explain: 'Lamarck’s idea is not supported by the evidence: only inherited traits are passed on.' }),
+          rng => Sci.recall(rng, { learn: 'darwin',
+            prompt: 'Alfred Russel Wallace presented his theory of natural selection together with which scientist? Give his surname.',
+            answer: ['darwin', 'charles darwin'], near: ['lamarck'],
+            explain: 'Charles Darwin and Alfred Russel Wallace presented their theories of natural selection together.' }),
+          rng => Sci.recall(rng, { learn: 'pressure',
+            prompt: 'A feature of the environment, such as a shortage of food or a new predator, that affects which individuals survive and reproduce. What is it called?',
+            answer: ['selection pressure', 'a selection pressure', 'selective pressure'],
+            explain: 'A selection pressure acts on variation that is already there; it does not create new traits.' }),
+          rng => Sci.recall(rng, { learn: 'extinction',
+            prompt: 'The moa has no living members left anywhere. What word describes a species like this?',
+            answer: ['extinct'], also: ['extinction'], near: ['endangered'],
+            explain: 'An extinct species is gone for good. Endangered means at risk, with some still alive.' }),
+          rng => Sci.recall(rng, { learn: 'variation',
+            prompt: 'Male wētā differ from each other in the size of their heads and jaws. What are differences like this between individuals of a species called?',
+            answer: ['variation', 'variations'],
+            explain: 'Variation is the raw material for natural selection. Without it, there is nothing to select.' }),
+          rng => Sci.recall(rng, { learn: 'variation',
+            prompt: 'A trait that can be passed from parents to offspring, such as natural eye colour, is described as what? (The opposite is acquired.)',
+            answer: ['inherited', 'heritable', 'inheritable'], near: ['acquired'],
+            explain: 'Only inherited traits can be passed on. A scar or trained muscles are acquired.' }),
+          rng => Sci.recall(rng, { learn: 'selection',
+            prompt: 'Individuals with helpful inherited traits survive and reproduce more, so those traits become more common. What did Darwin and Wallace call this process?',
+            answer: ['natural selection'],
+            explain: 'Natural selection is how populations evolve. No individual chooses or needs its way into a trait.' })
         ]
       }
     ]
@@ -2361,7 +2738,7 @@
       {
         id: 'fungi', title: 'Fungi',
         text: '<p>Most fungi reproduce by <strong>spores</strong>, which spread and grow into new fungi.</p>' +
-              '<p>A mushroom makes its spores in a structure you can see, such as its gills. Moulds produce spores directly.</p>'
+              '<p>A mushroom makes its spores in its <strong>gills</strong>, the thin flaps under its cap. Bread mould makes its spores in the tiny black dots on its surface.</p>'
       },
       {
         id: 'hormones', title: 'Hormones',
@@ -2458,8 +2835,8 @@
           }),
           rng => C(rng, {
             prompt: "Cuttings taken from one plant all grow into plants that are…",
-            right: "genetically identical to the parent plant.", wrong: ["a mix of two parents.", "a new species.", "completely unlike the parent."],
-            explain: "Cuttings are asexual reproduction: one parent, genetically identical offspring."
+            right: "genetically identical to the parent plant.", wrong: ["a mix of the parent and a second plant.", "a new species, different from the parent.", "completely unlike the parent in every way."],
+            explain: "A cutting is part of one plant growing on its own: asexual reproduction, with only one parent, so nothing is mixed in. Each new plant is genetically identical to the parent."
           }),
           rng => C(rng, {
             prompt: "A gardener wants new plants exactly like a prize-winning plant. Which is the best method?",
@@ -2469,7 +2846,12 @@
           rng => C(rng, {
             prompt: "Which kind of reproduction gives offspring a mix of traits from two parents?",
             right: "Sexual reproduction", wrong: ["Asexual reproduction", "Splitting in two", "Growing from a runner"],
-            explain: "Sexual reproduction joins gametes from two parents."
+            explain: "Sexual reproduction joins gametes from two parents. Splitting in two and growing from a runner each have only one parent, so they are asexual."
+          }),
+          rng => C(rng, {
+            prompt: "A banana farm grows only cuttings of one plant, so every plant is genetically identical. Why could one new disease wipe out the whole farm?",
+            right: "If one plant cannot resist it, none can", wrong: ["Clones are always weaker than plants grown from seed", "Diseases spread only between plants that are clones", "Clones cannot make any seeds of their own at all"],
+            explain: "Identical plants have identical strengths and weaknesses. In a crop grown from seed, sexual reproduction gives variation, so some plants might happen to resist the disease."
           })
         ]
       },
@@ -2480,25 +2862,25 @@
         items: [
           rng => C(rng, {
             prompt: 'How do most fungi reproduce?',
-            right: 'By forming spores that spread and then grow into new fungi', wrong: ['By making seeds in flowers', 'By laying eggs', 'By splitting in two like bacteria'],
+            right: 'By spores that spread and grow into new fungi', wrong: ['By making seeds inside small hidden flowers', 'By laying tiny eggs in the soil', 'By splitting in two, as bacteria do'],
             explain: 'Most fungi form spores, which disperse and germinate to form new fungi.'
           }),
-          rng => TF(rng, { statement: 'Mushrooms produce their spores from structures you can see, while moulds produce spores directly.', answer: true,
-            explain: 'Both reproduce by spores; a mushroom makes them in a visible structure such as its gills.' }),
+          rng => TF(rng, { statement: 'A mushroom makes its spores in its gills.', answer: true,
+            explain: 'The gills are the thin flaps under the cap. Spores drop from them and are carried away by the air to grow into new fungi.' }),
           rng => C(rng, {
             prompt: "Where does a mushroom make its spores?",
-            right: "In a structure you can see, such as its gills", wrong: ["In its roots underground", "In flowers", "In seeds"],
-            explain: "Mushrooms produce spores from visible structures such as gills."
+            right: "In its gills, under the cap", wrong: ["In its roots, under the ground", "In flowers hidden in the cap", "In seeds inside the stalk"],
+            explain: "A mushroom makes spores in its gills, the thin flaps under the cap. Fungi make no flowers or seeds; those belong to flowering plants."
           }),
           rng => C(rng, {
             prompt: "Why does mould often appear on bread left out for several days?",
-            right: "Mould spores land on the bread and grow.", wrong: ["The bread turns into mould by itself.", "Mould grows from seeds in the flour.", "The bread makes its own spores."],
-            explain: "Spores spread and, where conditions suit them, grow into new fungi."
+            right: "Mould spores land on the bread and grow.", wrong: ["The bread slowly turns into mould all by itself.", "Mould grows from seeds that were in the flour.", "The bread makes its own spores as it goes stale."],
+            explain: "Mould spores float in the air almost everywhere. When one lands on moist bread it grows into a new fungus. Bread is not alive, so it cannot turn into mould or make spores."
           }),
           rng => C(rng, {
             prompt: "How do fungal spores reach new places?",
-            right: "They are spread, for example by air or water.", wrong: ["They walk.", "They are planted by people only.", "They never leave the parent fungus."],
-            explain: "Spores are tiny and spread easily before they grow into new fungi."
+            right: "They are spread, for example by air or water.", wrong: ["They are planted only by people and animals.", "They stay on the parent fungus and grow there.", "They crawl slowly across the ground on their own."],
+            explain: "Spores are tiny and light, so air currents and water carry them a long way before they grow into new fungi. They cannot move by themselves."
           }),
           rng => TF(rng, { statement: "Fungi reproduce by making seeds.", answer: false,
             explain: "Most fungi reproduce by spores. Seeds are made by plants." })
@@ -2511,9 +2893,9 @@
         items: [
           rng => C(rng, {
             prompt: 'What is a hormone?',
-            right: 'A chemical substance carried by the blood that changes the activity of specific target cells or tissues',
-            wrong: ['A type of cell that carries oxygen', 'A muscle that controls growth', 'A nerve that carries signals to the brain'],
-            explain: 'Hormones are chemical messengers carried in the blood to particular target cells or tissues.'
+            right: 'A chemical messenger carried in the blood',
+            wrong: ['A blood cell that carries oxygen around the body', 'A muscle that controls how fast the body grows', 'A nerve that carries signals to the brain'],
+            explain: 'A hormone is a chemical carried in the blood to particular target cells or tissues, whose activity it changes. Nerves carry electrical signals instead, and blood cells carry oxygen.'
           }),
           rng => TF(rng, { statement: 'Sperm production in males is regulated by hormones.', answer: true,
             explain: 'Hormones regulate sperm production, just as they control the menstrual cycle in females.' }),
@@ -2533,7 +2915,7 @@
             explain: "Hormones control the menstrual cycle and regulate sperm production."
           }),
           rng => TF(rng, { statement: "A hormone is a chemical substance.", answer: true,
-            explain: "It is a chemical carried by the blood that changes the activity of target cells." })
+            explain: "A hormone is a chemical, not a cell or a nerve signal. It is carried by the blood and changes the activity of its target cells." })
         ]
       },
 
@@ -2543,8 +2925,8 @@
         items: [
           rng => C(rng, {
             prompt: 'What is puberty?',
-            right: 'The stage when a person develops the ability to reproduce', wrong: ['The moment of fertilisation', 'The stage just before birth', 'A disease of teenagers'],
-            explain: 'Puberty is when organisms develop reproductive ability.'
+            right: 'When the body becomes able to reproduce', wrong: ['The moment a sperm cell joins an egg cell', 'The stage just before a baby is born', 'An illness that many teenagers catch'],
+            explain: 'Puberty is the stage of growing up when, controlled by hormones, the body develops the ability to reproduce. The joining of sperm and egg is fertilisation.'
           }),
           rng => C(rng, {
             prompt: 'In the menstrual cycle, what happens to the lining of the uterus if fertilisation does not occur?',
@@ -2553,7 +2935,7 @@
           }),
           rng => C(rng, {
             prompt: "What is ovulation?",
-            right: "The release of an egg (ovum) from an ovary", wrong: ["The shedding of the uterus lining", "The joining of sperm and egg", "The birth of a baby"],
+            right: "An ovary releasing an egg", wrong: ["The shedding of the lining of the uterus", "The joining of a sperm and an egg cell", "The growth of an embryo into a foetus"],
             explain: "Ovulation releases an egg. Hormones control it as part of the menstrual cycle."
           }),
           rng => C(rng, {
@@ -2562,11 +2944,11 @@
             explain: "Hormones control ovulation and the growth and shedding of the uterus lining."
           }),
           rng => TF(rng, { statement: "In the menstrual cycle, the lining of the uterus grows, and is shed if fertilisation does not happen.", answer: true,
-            explain: "That shedding is menstruation." }),
+            explain: "Hormones make the lining grow, ready for a fertilised egg. With no fertilisation it is not needed, so it is shed: menstruation." }),
           rng => C(rng, {
             prompt: "What changes during puberty?",
-            right: "The body develops the ability to reproduce.", wrong: ["The body stops making hormones.", "A person’s blood group changes.", "The body stops growing completely."],
-            explain: "Puberty is the stage when the ability to reproduce develops."
+            right: "The body develops the ability to reproduce.", wrong: ["The body stops making any hormones at all.", "A person’s blood group changes to an adult one.", "The body stops growing completely, for good."],
+            explain: "Hormones made in larger amounts at puberty bring the changes that make reproduction possible. Hormone levels rise, not stop, and blood group never changes."
           })
         ]
       },
@@ -2615,7 +2997,12 @@
           rng => C(rng, {
             prompt: "What must flowering plants, animals and fungi all do for their kind to continue?",
             right: "Reproduce", wrong: ["Make seeds", "Make spores", "Make flowers"],
-            explain: "All living organisms reproduce, in different ways."
+            explain: "All living organisms reproduce, though in different ways: animals do not make seeds, flowers or spores, but every kind of organism reproduces."
+          }),
+          rng => C(rng, { learn: "plants",
+            prompt: "Which of these is an example of seed dispersal?",
+            right: "A kererū dropping a seed far away", wrong: ["A tūī carrying pollen to a flower", "A seed starting to grow roots", "Pollen joining an egg in a flower"],
+            explain: "Dispersal carries seeds away from the parent plant, so the seedlings do not compete with it for light and water. Carrying pollen is pollination; a seed growing is germination."
           })
         ]
       },
@@ -2639,7 +3026,7 @@
           rng => TF(rng, { statement: "Pollination happens after fertilisation.", answer: false, learn: 'plants',
             explain: "Pollination comes first: pollen must arrive before fertilisation can happen." }),
           rng => TF(rng, { statement: "Germination is when a seed starts to grow into a new plant.", answer: true, learn: 'plants',
-            explain: "It is the last stage, after seeds are dispersed." }),
+            explain: "Given water, warmth and air, the seed’s stored food lets it grow a root and shoot. It is the last stage, after seeds are dispersed." }),
           rng => TF(rng, { statement: "Birds such as tūī can carry pollen between flowers.", answer: true, learn: 'plants',
             explain: "Pollen is carried by wind, insects or birds." }),
           rng => TF(rng, { statement: "An embryo develops into a foetus.", answer: true, learn: 'mammals',
@@ -2653,7 +3040,52 @@
           rng => TF(rng, { statement: "Puberty is when a person develops the ability to reproduce.", answer: true, learn: 'puberty',
             explain: "Hormones control the changes." }),
           rng => TF(rng, { statement: "Flowering plants usually reproduce by spores.", answer: false, learn: 'compare',
-            explain: "Flowering plants make seeds. Most fungi reproduce by spores." })
+            explain: "Flowering plants make seeds. Most fungi reproduce by spores." }),
+          rng => TF(rng, { statement: "Seed dispersal helps young plants avoid competing with their parent for light and water.", answer: true, learn: 'plants',
+            explain: "A seed that lands under its parent must share light, water and nutrients with a much bigger plant. Carried far away, for example by kererū, it has a better chance." })
+        ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'two',
+        items: [
+          rng => Sci.recall(rng, { learn: 'fungi',
+            prompt: 'Most fungi reproduce by tiny cells that spread through the air and grow into new fungi. What are these called?',
+            answer: ['spores', 'spore'], near: ['seeds', 'seed'],
+            explain: 'Fungi make spores, not seeds. Seeds come from flowering plants after fertilisation.' }),
+          rng => Sci.recall(rng, { learn: 'fungi',
+            prompt: 'Under the cap of a mushroom are thin flaps where its spores are made. What are they called?',
+            answer: ['gills', 'gill'],
+            explain: 'A mushroom’s spores form in its gills and drop out to be carried away by the air.' }),
+          rng => Sci.recall(rng, { learn: 'plants',
+            prompt: 'Pollen is carried to a flower by wind, insects or birds such as tūī. What is this stage called?',
+            answer: ['pollination'], near: ['fertilisation', 'germination'],
+            explain: 'Pollination comes first. Fertilisation follows, when a male gamete from the pollen joins a female gamete.' }),
+          rng => Sci.recall(rng, { learn: 'plants',
+            prompt: 'A seed that has been dispersed starts to grow into a new plant. What is this stage called?',
+            answer: ['germination', 'germinating'], near: ['pollination', 'fertilisation'],
+            explain: 'Germination is the last stage of the cycle: pollination, fertilisation, seed formation, dispersal, germination.' }),
+          rng => Sci.recall(rng, { learn: 'two',
+            prompt: 'In sexual reproduction, a male gamete joins with a female gamete. What is this joining called?',
+            answer: ['fertilisation', 'fertilization'], near: ['pollination'],
+            explain: 'Fertilisation joins two gametes, one from each parent, so the offspring get a mix of traits.' }),
+          rng => Sci.recall(rng, { learn: 'mammals',
+            prompt: 'What is the first cell formed when a sperm and an egg join?',
+            answer: ['zygote', 'a zygote'], near: ['embryo'],
+            explain: 'The zygote divides again and again to become an embryo, then a foetus.' }),
+          rng => Sci.recall(rng, { learn: 'puberty',
+            prompt: 'In the menstrual cycle, an egg is released from an ovary. What is this release called?',
+            answer: ['ovulation'],
+            explain: 'Ovulation releases an egg; menstruation is the later shedding of the uterus lining if there is no fertilisation.' }),
+          rng => Sci.recall(rng, { learn: 'puberty',
+            prompt: 'If fertilisation does not happen, the lining of the uterus is shed. What is this shedding called?',
+            answer: ['menstruation'], also: ['period', 'a period', 'having a period'],
+            explain: 'Menstruation is the shedding of the uterus lining. Hormones control it, as they control ovulation.' }),
+          rng => Sci.recall(rng, { learn: 'hormones',
+            prompt: 'Hormones are chemicals that travel from where they are made to their target cells. What carries them there?',
+            answer: ['blood', 'the blood', 'bloodstream', 'the bloodstream'],
+            explain: 'Hormones travel in the blood, which reaches every part of the body, so they can act on target cells far away.' })
         ]
       }
     ]
@@ -2675,13 +3107,17 @@
     ['Tūī drink nectar from harakeke (flax) flowers and carry their pollen', 1],
     ['In a lichen, a fungus and an alga live together, each helping the other', 1],
     ['Fleas feed on a dog’s blood', 2],
-    ['A tapeworm lives in another animal’s gut, taking its food', 2]
+    ['A tapeworm lives in another animal’s gut, taking its food', 2],
+    ['Tūī and korimako (bellbirds) both feed on the nectar of the same flowers', 3],
+    ['Two kōwhai seedlings grow side by side, both needing the same light and water', 3]
   ];
-  const REL_NAMES = ['Predator and prey', 'Mutualism', 'Parasitism'];
+  // Predation is the predator and prey relationship. Short names, so the
+  // right one never stands out by its length.
+  const REL_NAMES = ['Predation', 'Mutualism', 'Parasitism', 'Competition'];
   const ROLES = [
-    { text: 'A kōwhai tree', bin: 0 }, { text: 'Seaweed', bin: 0 }, { text: 'Grass', bin: 0 }, { text: 'Phytoplankton', bin: 0 },
-    { text: 'A kererū', bin: 1 }, { text: 'A rabbit', bin: 1 }, { text: 'A snapper', bin: 1 }, { text: 'A stoat', bin: 1 },
-    { text: 'Fungi growing on a fallen log', bin: 2 }, { text: 'Bacteria breaking down a dead leaf', bin: 2 },
+    { text: 'A kōwhai tree in flower', bin: 0 }, { text: 'Seaweed on a rocky shore', bin: 0 }, { text: 'Grass in a paddock', bin: 0 }, { text: 'Phytoplankton in the sea', bin: 0 },
+    { text: 'A kererū eating berries', bin: 1 }, { text: 'A rabbit nibbling grass', bin: 1 }, { text: 'A snapper on a reef', bin: 1 }, { text: 'A stoat hunting a rat', bin: 1 },
+    { text: 'Fungi on a fallen log', bin: 2 }, { text: 'Bacteria in a dead leaf', bin: 2 },
     { text: 'Mould on an old orange', bin: 2 }
   ];
 
@@ -2710,9 +3146,10 @@
       {
         id: 'relations', title: 'Living together', wide: true,
         text: Sci.table(['Relationship', 'Who gains', 'Example'], [
-                ['<strong>Predator and prey</strong>', 'one hunts and eats the other', 'kārearea and a small bird'],
+                ['<strong>Predation</strong> (predator and prey)', 'one hunts and eats the other', 'kārearea and a small bird'],
                 ['<strong>Mutualism</strong>', 'both benefit', 'tūī and harakeke; bees and flowers'],
-                ['<strong>Parasitism</strong>', 'one benefits, the other is harmed', 'fleas on a dog']]) +
+                ['<strong>Parasitism</strong>', 'one benefits, the other is harmed', 'fleas on a dog'],
+                ['<strong>Competition</strong>', 'both lose some of a resource they need', 'tūī and bellbirds at the same flowers']]) +
               '<p>Organisms in an ecosystem are <strong>interdependent</strong>.</p>'
       },
       {
@@ -2777,9 +3214,10 @@
         items: RELATIONS.map(([text, k]) => rng => ({
           prompt: `<em>${text}.</em> What kind of relationship is this?`,
           input: { kind: 'choice', options: REL_NAMES.map((r, i) => ({ html: r, right: i === k })), correct: k },
-          explain: ['One organism hunts and eats the other: predator and prey.',
-                    'Both organisms benefit: mutualism.',
-                    'One benefits while the other is harmed: parasitism.'][k]
+          explain: ['One organism hunts and eats the other: predation, a predator and prey relationship.',
+                    'Both organisms benefit, each getting something from the other: mutualism.',
+                    'One benefits by living on or in the other, which is harmed but usually not killed straight away: parasitism.',
+                    'Both need the same limited resource, so each gets less of it: competition. Neither gains from the other.'][k]
         }))
       },
 
@@ -2794,7 +3232,7 @@
         ], 'These are some of the ways organisms in an ecosystem are connected.'),
         Sci.gen(rng => match(rng, 'Match each relationship to an example.',
           REL_NAMES.map((nm, k) => [nm, rng.pick(RELATIONS.filter(r => r[1] === k))[0]]),
-          'Predator and prey: one hunts and eats the other. Mutualism: both benefit. Parasitism: one benefits and the other is harmed.'))]
+          'Predation: one hunts and eats the other. Mutualism: both benefit. Parasitism: one benefits and the other is harmed. Competition: both need the same limited resource.'))]
       },
 
       // 4 · What decomposers do.
@@ -2803,20 +3241,20 @@
         items: [
           rng => C(rng, {
             prompt: 'What do decomposers do in an ecosystem?',
-            right: 'Break down dead organisms and waste, releasing nutrients back into the ecosystem',
-            wrong: ['Make glucose by photosynthesis', 'Hunt and eat live animals', 'Pollinate flowers'],
-            explain: 'Decomposers return nutrients from dead material so producers can use them again.'
+            right: 'Break down dead things and waste',
+            wrong: ['Make glucose from sunlight by photosynthesis', 'Hunt and eat live animals for energy', 'Carry pollen from flower to flower'],
+            explain: 'Decomposers break down dead material and waste, returning nutrients to the soil so producers can use them again.'
           }),
           rng => C(rng, {
             prompt: 'What would most likely happen in a forest with no decomposers?',
-            right: 'Dead leaves and logs would pile up, and nutrients would not return to the soil.',
-            wrong: ['Plants would grow faster.', 'There would be more sunlight.', 'Nothing would change.'],
+            right: 'Dead leaves would pile up, and plants would lack nutrients.',
+            wrong: ['Plants would grow faster with nothing taking their food.', 'There would be more sunlight reaching the forest floor.', 'Nothing would change, as decomposers are not needed.'],
             explain: 'Without decomposers, matter is not cycled back into the soil for producers to use.'
           }),
           Sci.gen(rng => C(rng, {
             prompt: 'Which of these is <strong>a decomposer</strong>?',
             ...oneOf(rng, ROLES, 2), wide: false,
-            explain: 'It is a decomposer: it breaks down dead material and waste.'
+            explain: 'Decomposers feed by breaking down dead material and waste. The others are producers, which make their own food, or consumers, which eat living things.'
           }))
         ]
       },
@@ -2835,7 +3273,7 @@
           Sci.gen(rng => C(rng, {
             prompt: 'Which of these is <strong>a producer</strong>?',
             ...oneOf(rng, ROLES, 0), wide: false,
-            explain: 'It is a producer: it makes its own food by photosynthesis.'
+            explain: 'Producers make their own food by photosynthesis, using light. The others are consumers, which eat other organisms, or decomposers, which break down dead material.'
           }))
         ]
       },
@@ -2846,30 +3284,30 @@
         items: [
           rng => C(rng, {
             prompt: 'Grass → rabbit → stoat. What does each arrow show?',
-            right: 'The direction energy is transferred, from the food to the organism that eats it',
-            wrong: ['Which animal is biggest', 'The direction each animal walks', 'Which organism eats the one before it in the wrong order'],
-            explain: 'Arrows in a food chain point from the food to the eater: the direction energy moves.'
+            right: 'The way energy moves, from food to eater',
+            wrong: ['Which organism eats the one the arrow points to', 'The direction each animal moves to find food', 'Which animal in the chain is the biggest'],
+            explain: 'Arrows in a food chain point from the food to the eater, the direction energy moves: the rabbit eats the grass, not the other way round.'
           }),
           rng => C(rng, {
             prompt: 'Which statement about an ecosystem is correct?',
-            right: 'Matter is cycled, while energy is transferred through the system.',
-            wrong: ['Energy is recycled forever, but matter is used up.', 'Neither energy nor matter moves.', 'Only animals take part.'],
+            right: 'Matter cycles, but energy flows through.',
+            wrong: ['Energy is recycled forever, but matter is used up.', 'Neither energy nor matter moves between organisms.', 'Energy and matter are both used up and lost for good.'],
             explain: 'Nutrients go round again and again through decomposers and producers; energy flows through and does not cycle.'
           }),
           rng => C(rng, {
             prompt: "A kōwhai tree dies and decays. Where do its nutrients go?",
-            right: "Back into the soil, where plants can use them again", wrong: ["They disappear completely.", "Into the air as sunlight", "They stay locked in the wood for ever"],
-            explain: "Decomposers release the nutrients: matter is cycled."
+            right: "Into the soil, for plants to use again", wrong: ["They disappear completely as the wood rots", "Up into the air, as sunlight and heat", "They stay locked in the rotting wood for ever"],
+            explain: "Decomposers break down the dead tree and release its nutrients into the soil, where roots take them up again. Matter is cycled, not destroyed."
           }),
           rng => C(rng, {
             prompt: "Which is cycled through an ecosystem?",
-            right: "Matter, such as nutrients", wrong: ["Energy", "Sunlight", "Heat"],
-            explain: "Matter goes round again and again; energy flows through."
+            right: "Nutrients", wrong: ["Energy", "Sunlight", "Heat energy"],
+            explain: "Nutrients go round again and again, from soil to plants to animals to decomposers and back. Energy, including sunlight and heat, flows through and is not reused."
           }),
           rng => C(rng, { learn: "roles",
             prompt: "Where does the energy for almost every ecosystem first come from?",
             right: "The Sun", wrong: ["The soil", "Decomposers", "The top predators"],
-            explain: "Producers capture the Sun’s energy by photosynthesis."
+            explain: "Producers capture the Sun’s energy by photosynthesis, and every consumer and decomposer gets its energy from them, directly or indirectly."
           }),
           rng => TF(rng, { statement: "Energy flows through an ecosystem rather than cycling round it.", answer: true,
             explain: "Matter cycles; energy is transferred through the system." })
@@ -2899,6 +3337,18 @@
             explain: `Average per m²: ${m(`(${counts.join(' + ')}) \\div 5 = ${avg}`)}. Area: ${m(`${L} \\times ${W} = ${area}`)} m². ` +
                      `Estimate: ${m(`${avg} \\times ${area} = ${avg * area}`)}.`
           };
+        }), Sci.gen(rng => {
+          const avg = rng.int(2, 9);
+          const L = rng.pick([10, 20, 25, 40]), W = rng.pick([10, 20, 50]);
+          const area = L * W;
+          const plant = rng.pick(['daisies', 'clover plants', 'dandelions']);
+          return {
+            prompt: `A field is ${L} m by ${W} m. Using 1 m² quadrats, a class estimates there are ${avg * area} ${plant} in the whole field. ` +
+                    `What was the average number of ${plant} per quadrat?`,
+            input: { kind: 'number', answer: avg, width: 70 },
+            explain: `Area: ${m(`${L} \\times ${W} = ${area}`)} m². The estimate is average × area, so ${m(`${area} \\times a = ${avg * area}`)}. ` +
+                     `Divide both sides by ${area}: ${m(`a = ${avg}`)} per quadrat.`
+          };
         })]
       },
 
@@ -2908,8 +3358,8 @@
         items: [
           rng => C(rng, {
             prompt: 'How does soil support nutrient cycling in an ecosystem?',
-            right: 'Decomposers in the soil break down dead material, releasing nutrients that plants take up again.',
-            wrong: ['Soil makes new nutrients out of nothing.', 'Soil stops nutrients from moving.', 'Only rocks in the soil matter.'],
+            right: 'Its decomposers release nutrients from dead material.',
+            wrong: ['Soil makes brand-new nutrients out of nothing.', 'Soil locks nutrients away so they never move again.', 'Only the rock particles in soil hold any nutrients.'],
             explain: 'Soil is made of decaying organic matter, living organisms, rock particles, air and water, and supports nutrient cycling.'
           }),
           rng => C(rng, {
@@ -2919,62 +3369,67 @@
           }),
           rng => C(rng, { learn: "decomposers",
             prompt: "What do earthworms, fungi and bacteria in soil help to do?",
-            right: "Break down dead material, returning nutrients to the soil", wrong: ["Make glucose by photosynthesis", "Remove all water from the soil", "Turn soil into rock"],
-            explain: "They are decomposers, keeping nutrients cycling."
+            right: "Break down dead material", wrong: ["Make glucose for the soil by photosynthesis", "Remove all the water from the soil", "Turn the soil slowly back into rock"],
+            explain: "They are decomposers: breaking down dead material returns its nutrients to the soil. Only producers, such as plants, make glucose by photosynthesis."
           }),
           rng => C(rng, { learn: "decomposers",
             prompt: "Why does a forest floor covered in leaf litter usually have rich soil?",
-            right: "Decaying leaves are broken down and release nutrients.", wrong: ["Leaves keep all nutrients out of the soil.", "Leaf litter is made of rock.", "Sunlight adds nutrients to the leaves on the ground."],
-            explain: "Decomposers break down the litter, releasing nutrients."
+            right: "Decaying leaves are broken down and release nutrients.", wrong: ["Fallen leaves stop any nutrients reaching the soil.", "Leaf litter slowly turns into rock particles.", "Sunlight adds nutrients to the leaves on the ground."],
+            explain: "Decomposers in the soil break down the litter, releasing the nutrients the leaves held, so the soil is rich. Sunlight gives energy, not nutrients."
           }),
           rng => C(rng, {
             prompt: "Which of these is a living part of soil?",
-            right: "Bacteria", wrong: ["Sand", "Water", "Air"],
-            explain: "Soil contains living organisms as well as rock particles, air and water."
+            right: "Bacteria", wrong: ["Sand grains", "Rainwater", "Air spaces"],
+            explain: "Bacteria are living organisms. Sand comes from weathered rock, and the air and water fill the gaps between the grains; none of those is alive."
           }),
           rng => C(rng, { learn: "decomposers",
             prompt: "Plants take up nutrients from the soil. Where did many of those nutrients come from?",
-            right: "Dead organisms and waste, broken down by decomposers", wrong: ["The Sun", "The rain alone", "Nowhere: plants make nutrients from nothing"],
-            explain: "Nutrients cycle from organisms back into the soil."
+            right: "Dead things broken down by decomposers", wrong: ["The Sun, which shines nutrients into the ground", "Rain alone, which brings all the nutrients down", "Nowhere: plants make nutrients from nothing"],
+            explain: "Nutrients cycle: plants take them up, animals eat the plants, and decomposers return them to the soil from dead things and waste. The Sun provides energy, not nutrients."
           })
         ]
       },
 
-      // 9 · Patterns in recorded data.
+      // 9 · Patterns in recorded data, and predictions from them.
       {
-        name: 'Patterns in data', learn: 'patterns',
+        name: 'Patterns and predictions', learn: 'patterns',
         items: [
           rng => C(rng, {
             prompt: 'Students count invertebrates in leaf litter under trees and on bare, exposed ground nearby. They find many more in the leaf litter. Which is the best explanation?',
-            right: 'Leaf litter gives shelter, moisture and food, so more invertebrates can live there.',
-            wrong: ['Invertebrates dislike trees.', 'The students counted the bare ground too quickly to find any.', 'Exposed ground has more food.'],
-            explain: 'Abiotic and biotic conditions, such as moisture, shelter and food, affect where organisms are found.'
+            right: 'Leaf litter gives them shelter, moisture and food.',
+            wrong: ['The students searched the bare ground too quickly.', 'Exposed ground has more food, so they eat and leave.', 'Invertebrates hatch in leaf litter and never move.'],
+            explain: 'Conditions affect where organisms are found. Damp, sheltered leaf litter is also food for many invertebrates, while bare ground dries out and gives no cover from predators.'
           }),
           rng => C(rng, {
             prompt: 'On a sand dune, students record that marram grass and sandhoppers are found in different zones. What should they also measure to explain the pattern?',
-            right: 'Abiotic conditions such as temperature, moisture and how far from the sea each zone is',
-            wrong: ['The colour of their clipboards', 'How many students are in the group', 'The time the bus arrived'],
-            explain: 'Measuring abiotic conditions along a transect helps explain why organisms are found where they are.'
+            right: 'Abiotic conditions in each zone',
+            wrong: ['The same counts again, more slowly', 'The colour of each sandhopper', 'How many students are in the group'],
+            explain: 'Abiotic conditions such as temperature, moisture and distance from the sea, measured along a transect, help explain why organisms are found where they are. Counting again only checks the pattern; it does not explain it.'
           }),
           rng => C(rng, {
             prompt: "Students find more ferns in a shady gully than on an open, sunny ridge. What should they measure to help explain this?",
-            right: "Abiotic conditions such as light and moisture in both places", wrong: ["The colour of the ferns only", "How long the walk took", "The number of students in each group"],
-            explain: "Measuring abiotic conditions helps explain where organisms are found."
+            right: "Light and moisture in both places", wrong: ["The colour of the ferns in each place", "How long the walk between them took", "How many ferns there are, counted again"],
+            explain: "Light and moisture are abiotic conditions that differ between a gully and a ridge, so measuring them can explain where ferns grow. Counting again only confirms the pattern."
           }),
           rng => C(rng, {
             prompt: "What is a transect?",
-            right: "A line across an area along which organisms and conditions are recorded", wrong: ["A square frame for counting plants", "A type of decomposer", "A chart of a food chain"],
-            explain: "Recording along a transect shows how organisms change as conditions change."
+            right: "A line along which samples are recorded", wrong: ["A square frame used for counting plants", "A kind of decomposer found in soil", "A chart showing who eats whom"],
+            explain: "Recording organisms and conditions at intervals along a transect shows how they change across an area, such as from the sea up a dune. The square frame is a quadrat."
           }),
           rng => C(rng, { learn: "quadrat",
             prompt: "Why do scientists count in several quadrats, not just one?",
-            right: "One quadrat may not be typical, so several give a fairer estimate.", wrong: ["One quadrat is always enough.", "To find the biggest plant.", "Because quadrats wear out."],
-            explain: "Averaging several random quadrats gives a better estimate."
+            right: "One quadrat may not be typical of the area.", wrong: ["One quadrat is always enough for a good estimate.", "So they can find the single biggest plant.", "Because the quadrat frames wear out quickly."],
+            explain: "One quadrat might land on a patch with unusually many or few. Averaging several random quadrats gives a fairer estimate."
+          }),
+          rng => C(rng, { learn: "relations",
+            prompt: "Stoats eat kiwi chicks. A community group traps all the stoats in a forest. What is most likely to happen over the next few years?",
+            right: "More kiwi chicks survive to adulthood", wrong: ["Fewer kiwi chicks survive, as nothing controls them", "Nothing changes, as kiwi do not depend on stoats", "Kiwi leave the forest because it is too quiet"],
+            explain: "Removing a predator lets more of its prey survive, so more chicks grow up. Kiwi and stoats are linked as prey and predator, which is why trapping is used to protect kiwi."
           }),
           rng => C(rng, {
             prompt: "Records show fewer wētā on an island after rats arrived. What does this pattern suggest?",
             right: "Rats may be preying on the wētā.", wrong: ["Wētā were never on the island.", "Rats make wētā bigger.", "Rats and wētā never interact."],
-            explain: "Data over time can reveal patterns, such as a predator affecting its prey."
+            explain: "Data over time can reveal patterns. Wētā falling just as rats arrive suggests the rats are eating them, a predator affecting its prey."
           })
         ]
       },
@@ -2988,11 +3443,11 @@
           rng => TF(rng, { statement: 'Organisms in an ecosystem are interdependent.', answer: true,
             explain: 'They depend on each other for food, pollination, shelter and the cycling of nutrients.' }),
           rng => TF(rng, { learn: 'decomposers', statement: 'Decomposers release nutrients back into the ecosystem.', answer: true,
-            explain: 'That is their role: breaking down dead material and waste.' }),
+            explain: 'As they break down dead material and waste, the nutrients locked in it go back into the soil for producers to use.' }),
           rng => TF(rng, { learn: 'quadrat', statement: 'A quadrat is used to sample a small area so a larger area can be estimated.', answer: true,
             explain: 'Counting in several quadrats and averaging gives an estimate for the whole area.' }),
           rng => TF(rng, { statement: "Producers make glucose by photosynthesis.", answer: true, learn: 'roles',
-            explain: "That is how producers get their energy." }),
+            explain: "Producers capture light energy and store it in glucose, which is why they need no food from other organisms." }),
           rng => TF(rng, { statement: "A rabbit is a producer.", answer: false, learn: 'roles',
             explain: "A rabbit eats plants, so it is a consumer." }),
           rng => TF(rng, { statement: "Fungi growing on a fallen log are decomposers.", answer: true, learn: 'roles',
@@ -3015,6 +3470,49 @@
             explain: "They are placed at random, so the sample is fair." }),
           rng => TF(rng, { statement: "Abiotic conditions can affect where organisms are found.", answer: true, learn: 'patterns',
             explain: "Light, temperature and moisture all affect where organisms live." })
+        ]
+      },
+
+      // 11 · Name the term: typed recall.
+      {
+        name: 'Name the term', learn: 'roles',
+        items: [
+          rng => Sci.recall(rng, { learn: 'roles',
+            prompt: 'Producers use light energy to make glucose. What is this process called?',
+            answer: ['photosynthesis'],
+            explain: 'Photosynthesis captures the Sun’s energy, and every food chain depends on it.' }),
+          rng => Sci.recall(rng, { learn: 'roles',
+            prompt: 'Where does the energy for almost every food chain first come from?',
+            answer: ['sun', 'the sun', 'sunlight', 'light'],
+            explain: 'Producers capture energy from the Sun; consumers and decomposers get it from them.' }),
+          rng => Sci.recall(rng, { learn: 'patterns',
+            prompt: 'A line across an area, along which organisms and conditions are recorded at intervals. What is it called?',
+            answer: ['transect', 'a transect', 'line transect'], near: ['quadrat'],
+            explain: 'A transect shows how organisms change across an area. A quadrat is the square frame used to sample.' }),
+          rng => Sci.recall(rng, { learn: 'quadrat',
+            prompt: 'A square frame, often 1 m², placed on the ground so the organisms inside it can be counted. What is it called?',
+            answer: ['quadrat', 'a quadrat'], near: ['transect'],
+            explain: 'Counts from several random quadrats are averaged and scaled up by the area.' }),
+          rng => Sci.recall(rng, { learn: 'decomposers',
+            prompt: 'Fungi on a fallen log break down dead material and return its nutrients to the soil. What role do they have in the ecosystem?',
+            answer: ['decomposer', 'decomposers', 'a decomposer'], near: ['consumer', 'producer'],
+            explain: 'Decomposers keep matter cycling. Without them, nutrients would stay locked in dead things.' }),
+          rng => Sci.recall(rng, { learn: 'roles',
+            prompt: 'Grass makes its own food by photosynthesis. What role does it have in the ecosystem?',
+            answer: ['producer', 'producers', 'a producer'], near: ['consumer', 'decomposer'],
+            explain: 'Producers make glucose by photosynthesis, and every consumer depends on them.' }),
+          rng => Sci.recall(rng, { learn: 'relations',
+            prompt: 'Tūī feed on harakeke nectar and carry the plant’s pollen, so both benefit. What is this kind of relationship called?',
+            answer: ['mutualism'], near: ['parasitism'],
+            explain: 'In mutualism both organisms benefit. In parasitism one benefits and the other is harmed.' }),
+          rng => Sci.recall(rng, { learn: 'relations',
+            prompt: 'Fleas feed on a dog’s blood: the fleas benefit and the dog is harmed. What is this kind of relationship called?',
+            answer: ['parasitism'], near: ['mutualism'],
+            explain: 'In parasitism one organism (the parasite) benefits and the other (the host) is harmed.' }),
+          rng => Sci.recall(rng, { learn: 'soil',
+            prompt: 'Non-living conditions in an ecosystem, such as temperature, light and moisture, are called what kind of conditions?',
+            answer: ['abiotic'],
+            explain: 'Abiotic means non-living. Living parts of the ecosystem, such as predators or food, are biotic.' })
         ]
       }
     ]

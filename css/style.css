@@ -1359,6 +1359,9 @@ h2.home-col-head { display: block; }
   opacity: 0.88;
 }
 .qfeedback .why  { color: var(--ink-faint); font-style: italic; }
+/* A forgiven slip in a typed term: the right spelling, on its own line before the explanation. */
+.qfeedback .spell { display: block; color: var(--ink-soft); margin-bottom: 0.3rem; }
+.qfeedback .spell b { color: var(--ink); }
 .qfeedback .work { color: var(--ink-soft); font-style: italic; }
 
 .pts {
