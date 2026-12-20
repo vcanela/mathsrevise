@@ -8,11 +8,23 @@
   const Topics = window.Topics || (window.Topics = {});
   const T = Fmt.term, S = Fmt.sum, m = Fmt.tex;
 
-  /** Two distinct letters for a question. */
   /** The last balance step, left out when the coefficient is already 1. */
   const divStep = (k, v, x) => k === 1 ? ''
     : k === -1 ? ` Multiply both sides by −1: \\(${v} = ${Fmt.num(x)}\\).`
     : ` Divide both sides by ${Fmt.num(k)}: \\(${v} = ${Fmt.num(x)}\\).`;
+
+  /** Any box that sits after a printed "+" may need a negative number, so
+   *  every such question says how to type one (always, so the note itself
+   *  never hints at the sign). */
+  const SIGN_NOTE = 'If a number is negative, type its minus sign in the box, as in <code>-3</code>. Leave the + sign as it is.';
+  const signNote = out => out.map(q => {
+    const p = q.input && q.input.kind === 'fill' && q.input.parts;
+    if (!p || /minus sign/.test(q.note || '')) return q;
+    if (!p.some((part, k) => part.input && k > 0 && p[k - 1].text === '+')) return q;
+    return { ...q, note: q.note ? q.note + ' ' + SIGN_NOTE : SIGN_NOTE };
+  });
+
+  /** Two distinct letters for a question. */
   const twoVars = rng => rng.sample(['a', 'b', 'c', 'd', 'g', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w', 'x', 'y'], 2);
 
   // ═══ 2.1 Collecting like terms ════════════════════════════════════════════
@@ -230,7 +242,7 @@
         });
       })();
 
-      return out;
+      return signNote(out);
     }
   };
 
@@ -420,7 +432,7 @@
         });
       })();
 
-      return out;
+      return signNote(out);
     }
   };
 
@@ -590,7 +602,7 @@
         });
       })();
 
-      return out;
+      return signNote(out);
     }
   };
 
