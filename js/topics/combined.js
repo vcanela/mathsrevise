@@ -566,6 +566,9 @@
       const out = [];
       const hard = diff !== 'core';
 
+      // Diagram labels are plain SVG text: MathJax output cannot show inside
+      // an SVG, so a \( \) label would vanish. Use a real minus sign instead.
+      const lab = s => s.replace(/-/g, '−');
       const rectDraw = (w, l, labW, labL) => (d, G) => {
         const asp = l / w;
         const bw = Math.min(200, 130 * Math.max(1, Math.min(asp, 1.9)));
@@ -612,7 +615,7 @@
         out.push({
           prompt: `A rectangle is ${m(r.texW)} cm wide and ${m(r.texL)} cm long. Write its perimeter in collected form.`,
           diagram: { w: 230, h: 150 },
-          draw: rectDraw(r.w, r.l, m(r.texW), m(r.texL)),
+          draw: rectDraw(r.w, r.l, lab(r.texW), lab(r.texL)),
           input: {
             kind: 'fill',
             parts: [
@@ -631,7 +634,7 @@
         out.push({
           prompt: `A rectangle is ${m(r.texW)} cm wide and ${m(r.texL)} cm long. Its perimeter is ${P} cm. Find ${m('x')}.`,
           diagram: { w: 230, h: 150 },
-          draw: rectDraw(r.w, r.l, m(r.texW), m(r.texL)),
+          draw: rectDraw(r.w, r.l, lab(r.texW), lab(r.texL)),
           input: { kind: 'number', prefix: m('x') + ' =', answer: r.x, width: 76 },
           explain: `<span class="work">The perimeter is the sum of all four sides: \\(${r.sumTex} = ${r.collected}\\). So \\(${r.collected} = ${P}\\). ${Fmt.solveSteps(r.coef, r.cons, P)} The rectangle is ${r.w} cm by ${r.l} cm.</span>`
         });
@@ -663,7 +666,7 @@
             d.polygon(p);
             // Angle k sits opposite side k, so side k runs from vertex k + 1
             // to vertex k + 2: that is sideLabel index (k + 1) % 3.
-            a.forEach((c, i) => d.sideLabel(p, (i + 1) % 3, m(S([[c, 'x'], [b[i], '']])), { gap: 15, size: 11.5 }));
+            a.forEach((c, i) => d.sideLabel(p, (i + 1) % 3, lab(S([[c, 'x'], [b[i], '']])), { gap: 15, size: 11.5 }));
           },
           input: { kind: 'number', prefix: m('x') + ' =', answer: x, width: 76 },
           explain: `<span class="work">The perimeter is the sum of the three sides. Collect like terms: \\(${S([[coefSum, 'x'], [constSum, '']])} = ${P}\\). ${Fmt.solveSteps(coefSum, constSum, P)} The sides are ${sides.join(', ')} cm.</span>`
@@ -684,7 +687,7 @@
           draw: (d, G) => {
             const p = G.fit(G.regularPolygon(n), 175, 155, 30);
             d.polygon(p);
-            d.sideLabel(p, 0, m(S([[a, 'x'], [b, '']])), { gap: 13, size: 11 });
+            d.sideLabel(p, 0, lab(S([[a, 'x'], [b, '']])), { gap: 13, size: 11 });
           },
           input: {
             kind: 'fill',
@@ -723,7 +726,7 @@
           tag: 'Challenge',
           tip: 'Area is width × length, not the sides added.',
           diagram: { w: 225, h: 148 },
-          draw: rectDraw(x, x + k, m('x'), m(`x + ${k}`)),
+          draw: rectDraw(x, x + k, lab('x'), lab(`x + ${k}`)),
           input: { kind: 'number', suffix: 'cm²', answer: x * (x + k), width: 84 },
           explain: `<span class="work">Area is width × length. With \\(x = ${x}\\) the sides are ${x} cm and ${x + k} cm, so the area is \\(${x} \\times ${x + k} = ${x * (x + k)}\\) cm².</span>`
         });
