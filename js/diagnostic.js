@@ -8,8 +8,10 @@
 //   A ladder of every topic, easiest first, then the Years 9–10 look-ahead
 //   units, then the problem-solving puzzles. Each topic asks one question at
 //   normal difficulty; only if that is right does a harder one on the same
-//   topic follow. Every Units 1–5 topic is always asked, since those are the
-//   ones being considered for retiring. From the look-ahead units on, the
+//   topic follow. In maths, Units 1–5 get the one question only, with no
+//   harder follow-up: otherwise a strong student runs out of time before the
+//   look-ahead units and their ceiling is never found. Every Units 1–5 topic
+//   is always asked, since those are the ones being considered for retiring. From the look-ahead units on, the
 //   sitting ends once the student has missed or skipped the first question
 //   of STOP_AFTER topics in a row: that is the ceiling. It also ends after
 //   30 minutes.
@@ -51,6 +53,9 @@ const Diagnostic = (() => {
     const section = e => (puzzle(e) ? 'Problem solving' : stretch(e) ? (subject === 'maths' ? 'Looking ahead: Years 9–10' : 'Years 9–10') : e.unit.short || e.unit.name);
     return [...base, ...upper, ...live.filter(puzzle)].map(e => ({ id: e.id, label: e.label, title: e.title, unit: e.unit.name, section: section(e), stretch: stretch(e) || puzzle(e) }));
   }
+
+  /** Whether a right first answer earns a harder one: not for maths Units 1–5. */
+  const followUp = (subject, t) => !(subject === 'maths' && !t.stretch);
 
   // ── Building one question ─────────────────────────────────────────────────
   const SKIP_KINDS = ['code', 'write'];
@@ -115,13 +120,43 @@ const Diagnostic = (() => {
   }
 
   // ── Plain text, for the export ────────────────────────────────────────────
-  /** HTML (with TeX left as written) to readable text. */
+  /** TeX source to text a teacher can read in a plain file: 2/5, ×, n². */
+  const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻' };
+  const SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+  const SYMBOL = { times: '×', div: '÷', approx: '≈', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', pm: '±',
+                   cdot: '·', circ: '°', degree: '°', pi: 'π', theta: 'θ', to: '→', rightarrow: '→', infty: '∞', lt: '<', gt: '>' };
+  function texText(s) {
+    const group = x => (/^[\w.]+$/.test(x) ? x : `(${x})`);
+    let prev;
+    do {   // innermost first, so nested fractions and roots unwrap
+      prev = s;
+      s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, a, b) => `${group(a)}/${group(b)}`)
+           .replace(/\\sqrt\{([^{}]*)\}/g, (_, a) => `√${group(a)}`)
+           .replace(/\\(?:text|mathrm|textbf|mathbf|operatorname)\{([^{}]*)\}/g, '$1');
+    } while (s !== prev);
+    return s
+      .replace(/\^\{?\\circ\}?/g, '°')
+      .replace(/\^\{?(-?\d+)\}?/g, (_, d) => [...d].map(c => SUP[c]).join(''))
+      .replace(/_\{?(\d+)\}?/g, (_, d) => [...d].map(c => SUB[c]).join(''))
+      .replace(/\\(left|right)\b/g, '')
+      .replace(/\\(?:quad|qquad|[,;:!])/g, ' ')
+      .replace(/\\([%$&#{}])/g, '$1')
+      .replace(/\\([a-zA-Z]+)/g, (m, w) => SYMBOL[w] || w)
+      .replace(/[{}]/g, '')
+      .replace(/ {2,}/g, ' ');
+  }
+
+  /** HTML (with TeX in \( \)) to readable text. */
   function plain(html) {
     if (html === undefined || html === null) return '';
     const div = document.createElement('div');
     div.innerHTML = String(html)
-      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|tr|h\d|div)>/gi, '\n').replace(/<(td|th)[^>]*>/gi, ' | ');
-    return div.textContent.replace(/\\\(|\\\)/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|h\d|div)>/gi, '\n');
+    // A table becomes one line per row, cells split by " | ".
+    div.querySelectorAll('table').forEach(tb => tb.replaceWith(document.createTextNode('\n' +
+      [...tb.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent.trim()).join(' | ')).join('\n') + '\n')));
+    return div.textContent.replace(/\\\(([\s\S]*?)\\\)/g, (_, t) => texText(t)).replace(/\\\(|\\\)/g, '')
+      .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
   /** A question's text, with a reading passage already in the file replaced by a pointer to it. */
@@ -144,7 +179,7 @@ const Diagnostic = (() => {
     if (s.kind === 'spot') return s.lines.map((l, i) => `  line ${i + 1}: ${plain(l)}`).join('\n');
     if (s.kind === 'order') return s.items.map(x => '  - ' + plain(x)).join('\n');
     if (s.kind === 'match') return 'Left: ' + s.left.map(plain).join(' / ') + '\nRight: ' + s.right.map((r, j) => `${s.tags[j]}. ${plain(r)}`).join(' / ');
-    if (s.kind === 'sort') return 'Groups: ' + s.bins.join(' / ') + '\n' + s.items.map(x => '  - ' + plain(x.text || x)).join('\n');
+    if (s.kind === 'sort') return 'Groups: ' + s.bins.join(' / ') + '\n' + s.items.map(x => '  - ' + plain(x.html !== undefined ? x.html : x.text || x)).join('\n');
     if (s.kind === 'label') return 'Labels to choose from: ' + s.options.join(', ');
     return '';
   }
@@ -161,16 +196,20 @@ const Diagnostic = (() => {
     const src = new Map();
     try { doc.getMathItemsWithin(el).forEach(it => src.set(it.typesetRoot, it.math)); } catch (e) { return copy; }
     const orig = el.querySelectorAll('mjx-container'), dup = copy.querySelectorAll('mjx-container');
-    orig.forEach((m, i) => { if (src.has(m) && dup[i]) dup[i].replaceWith(document.createTextNode(src.get(m))); });
+    orig.forEach((m, i) => { if (src.has(m) && dup[i]) dup[i].replaceWith(document.createTextNode('\\(' + src.get(m) + '\\)')); });
     return copy;
   }
 
-  /** The answer row as the student left it: printed text with each box shown as [value]. */
-  function rowText(row) {
-    const box = b => `[${b.value.trim()}]`;
+  /**
+   * The answer row as the student left it: printed text with each box shown
+   * as [value]. Given values, those fill the boxes instead, in order.
+   */
+  function rowText(row, values) {
+    let k = 0;
+    const box = b => `[${values ? values[k++] : b.value.trim()}]`;
     return [...row.children].map(c => {
       if (c.matches('input')) return box(c);
-      if (c.classList.contains('frac-input')) { const b = c.querySelectorAll('input'); return `[${b[0].value.trim()}]/[${b[1].value.trim()}]`; }
+      if (c.classList.contains('frac-input')) { const b = c.querySelectorAll('input'); return `${box(b[0])}/${box(b[1])}`; }
       return plain(texClone(c).innerHTML);
     }).join(' ').replace(/\s+/g, ' ').trim();
   }
@@ -202,6 +241,27 @@ const Diagnostic = (() => {
     if (k === 'label') return [...node.querySelectorAll('select')].map((s, i) => `${i + 1}: ${s.value || '(none)'}`).join(', ');
     if (k === 'write') { const t = node.querySelector('textarea'); return t ? t.value.trim() : ''; }
     return plain(node.innerHTML);
+  }
+
+  /**
+   * The right answer laid out the way the question shows it, where that reads
+   * better than the engine's list of box values: "= [10] n + [17] x" rather
+   * than "10, 17", and a sort as its full groups. Empty when there is no
+   * better layout, so the engine's own wording is used.
+   */
+  function correctRow(q, node) {
+    const s = q.input;
+    if (s.kind === 'sort') {
+      return 'Correct groups:\n' + s.bins.map((b, j) =>
+        `  ${b}: ${s.items.filter(x => x.bin === j).map(x => plain(x.html !== undefined ? x.html : x.text || x)).join('; ')}`).join('\n');
+    }
+    if (s.kind !== 'fill' && s.kind !== 'number') return '';
+    const row = node.matches('.ans-row') ? node : node.querySelector('.ans-row');
+    if (!row || !row.querySelector('.ans-text')) return '';
+    const answers = s.kind === 'number' ? [s.answer]
+      : s.parts.flatMap(p => (p.input ? [p.input.answer] : p.frac ? [p.frac.num.answer, p.frac.den.answer] : []));
+    if (row.querySelectorAll('input').length !== answers.length) return '';
+    return rowText(row, answers.map(a => Fmt.num(a)));
   }
 
   /** Whether anything at all has been given, so an empty Next counts as a skip. */
@@ -444,7 +504,11 @@ const Diagnostic = (() => {
         const blank = skipped || !anyGiven(q, input.node);
         let ok = false, correct = '';
         if (!blank || q.input.kind !== 'write') {
-          try { const r = input.check(); ok = !blank && !!(r && r.ok); correct = r ? plain(r.correctHTML).replace(/^Answer:\s*/, '') : ''; } catch (err) { console.error(err); }
+          try {
+            const r = input.check(); ok = !blank && !!(r && r.ok);
+            correct = r ? plain(r.correctHTML).replace(/^Answer:\s*/, '') : '';
+            correct = correctRow(q, input.node) || correct;
+          } catch (err) { console.error(err); }
         }
         if (q.input.kind === 'write') ok = !blank;
         const labels = svg ? [...svg.querySelectorAll('text')].map(t => t.textContent.trim()).filter(Boolean) : [];
@@ -456,7 +520,7 @@ const Diagnostic = (() => {
         });
         // Up the ladder: right at stage 1 earns the harder question; anything
         // else moves on to the next topic.
-        if (st.stage === 1 && ok && q.input.kind !== 'write') { st.stage = 2; st.misses = 0; }
+        if (st.stage === 1 && ok && q.input.kind !== 'write' && followUp(subject, t)) { st.stage = 2; st.misses = 0; }
         else {
           if (st.stage === 1 && t.stretch) st.misses = ok ? 0 : st.misses + 1;
           st.pos++; st.stage = 1;
@@ -489,7 +553,9 @@ const Diagnostic = (() => {
     const reached = new Set(st.answers.map(a => a.topic));
     L.push(`Topics reached: ${reached.size} of ${topics.length}` + (reached.size < topics.length ? `; not reached: ${topics.filter(t => !reached.has(t.id)).map(t => t.label).join(', ')}` : ''));
     L.push('');
-    L.push('How to read this: each topic starts with a question at normal difficulty (stage 1). Only if that was right did a harder one (stage 2) follow.');
+    L.push(subject === 'maths'
+      ? 'How to read this: each topic starts with a question at normal difficulty (stage 1). Units 1–5 ask that one question only. From the Years 9–10 topics on, a right answer was followed by a harder one (stage 2).'
+      : 'How to read this: each topic starts with a question at normal difficulty (stage 1). Only if that was right did a harder one (stage 2) follow.');
     L.push(`Every Years 7–8 topic${subject === 'maths' ? ' (Units 1–5)' : ''} is asked. From the Years 9–10 topics on, the sitting stops after ${STOP_AFTER} topics in a row missed or skipped, or at ${LIMIT_MIN} minutes${info.writing ? `, keeping the last ${WRITE_MIN} minutes for the writing piece` : ''}.`);
     L.push('The student saw no marks during the sitting.');
     L.push('');

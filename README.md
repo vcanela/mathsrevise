@@ -285,7 +285,8 @@ method on even-sized data sets only, so every common school method gives the sam
 student is up to, sent by the teacher and not linked from home. It walks a ladder of every topic,
 easiest first: the Years 7–8 topics (maths Units 1–5; science and English by year), then the
 Years 9–10 topics, then maths Unit 6. Each topic asks one question at normal
-difficulty, and a harder one only if that was right. Every Years 7–8 topic is always asked; from
+difficulty, and a harder one only if that was right (except maths Units 1–5, which ask the one
+question only, so a strong student has time to reach the look-ahead units). Every Years 7–8 topic is always asked; from
 the Years 9–10 topics on, six topics in a row missed or skipped ends the sitting (the ceiling). It also
 ends at 30 minutes of time on the page. English stops its questions at 22 minutes and ends with
 one of the site's short writing tasks (40 to 60 words asked for), with about 8 minutes suggested;
