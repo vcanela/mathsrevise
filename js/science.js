@@ -123,7 +123,18 @@ const Sci = (() => {
       // Typed recall goes first: once a set has shown the word in another
       // question ("Convection can happen in a solid"), asking for it is no
       // longer recall. Retrieving before seeing anything is a good warm-up too.
-      const first = q => q.input && q.input.kind === 'word' && q.input.forgive ? 0 : 1;
+      // The decision is made per slot, not per drawn item: a slot that mixes
+      // typed recall with other items must sit in the same place every time,
+      // or "try one like it", which regenerates at the same position, would
+      // hand back a different kind of question.
+      const recall = q => !!(q && q.input && q.input.kind === 'word' && q.input.forgive);
+      const first = q => {
+        const slot = def.slots[q.pick.slot];
+        if (slot._first === undefined) {
+          slot._first = slot.items.some(item => { try { return recall(item(new RNG(1), 'core')); } catch (_) { return false; } });
+        }
+        return slot._first ? 0 : 1;
+      };
       return out.map((q, i) => [q, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(x => x[0]);
     };
     const Topics = window.Topics || (window.Topics = {});

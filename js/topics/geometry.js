@@ -58,29 +58,66 @@
       const out = [];
       const hard = diff !== 'core';
 
-      // Q1–2: name the drawn angle.
-      const usedTypes = [];
-      for (let i = 0; i < 2; i++) {
-        const kind = rng.pick(['acute angle', 'obtuse angle', 'reflex angle', 'right angle'].filter(k => !usedTypes.includes(k)));
-        usedTypes.push(kind);
-        const a = kind === 'right angle' ? 90
-                : kind === 'acute angle' ? rng.int(15, 80)
-                : kind === 'obtuse angle' ? rng.int(100, 170)
-                : rng.int(200, 330);
-        const reflex = a > 180;
+      // Q1–2: naming angles. The first is typed: the name of a drawn angle, or
+      // of a pair that adds to 90° or 180°. The second is chosen from a list,
+      // or is an estimate of a drawn angle's size.
+      const RULE = { acute: 'less than 90°', right: 'exactly 90°', obtuse: 'between 90° and 180°', reflex: 'more than 180°' };
+      const angleOf = kind => kind === 'right' ? 90 : kind === 'acute' ? rng.int(15, 80)
+                            : kind === 'obtuse' ? rng.int(100, 170) : rng.int(200, 330);
+      const drawAngle = (a, label) => d => Dia.angleFan(d, {
+        rays: [0, a > 180 ? 360 - a : a],
+        marks: [a > 180 ? { from: 1, to: 0, label, r: 30, unknown: label === '?' }
+                        : { from: 0, to: 1, label, unknown: label === '?' }]
+      });
+      const kind1 = rng.pick(['acute', 'obtuse', 'reflex', 'right']);
+      if (rng.chance(0.6)) {
+        const a = angleOf(kind1);
+        out.push({
+          prompt: 'What kind of angle is marked? Type its name.',
+          diagram: { w: 210, h: 150 },
+          draw: drawAngle(a, deg(a)),
+          input: { kind: 'word', answer: [kind1, kind1 + ' angle'], forgive: true, placeholder: 'type the name',
+                   near: ['acute', 'right', 'obtuse', 'reflex', 'straight'].filter(k => k !== kind1) },
+          explain: `<span class="work">${deg(a)} is ${Fmt.an(kind1 + ' angle')}: it is ${RULE[kind1]}.</span>`
+        });
+      } else {
+        const [word, total, other] = rng.pick([['complementary', 90, 'supplementary'], ['supplementary', 180, 'complementary']]);
+        out.push({
+          prompt: `Two angles that add up to ${total}° are called ____ angles. Type the missing word.`,
+          input: { kind: 'word', answer: word, forgive: true, near: [other], placeholder: 'type the word' },
+          explain: `<span class="work">Complementary angles add to 90°; supplementary angles add to 180°. ` +
+                   `To keep them apart: C comes before S in the alphabet, as 90 comes before 180.</span>`
+        });
+      }
+
+      if (rng.chance()) {
+        const kind = rng.pick(['acute', 'obtuse', 'reflex', 'right'].filter(k => k !== kind1));
+        const a = angleOf(kind);
+        const names = ['acute angle', 'right angle', 'obtuse angle', 'reflex angle'];
         out.push({
           prompt: 'What kind of angle is marked?',
           diagram: { w: 210, h: 150 },
-          draw: d => Dia.angleFan(d, {
-            rays: [0, reflex ? 360 - a : a],
-            marks: [reflex ? { from: 1, to: 0, label: deg(a), r: 30 } : { from: 0, to: 1, label: deg(a) }]
-          }),
-          input: {
-            kind: 'choice',
-            options: ['acute angle', 'right angle', 'obtuse angle', 'reflex angle'],
-            correct: ['acute angle', 'right angle', 'obtuse angle', 'reflex angle'].indexOf(kind)
-          },
-          explain: `<span class="work">${deg(a)} is ${Fmt.an(kind)}.</span>`
+          draw: drawAngle(a, deg(a)),
+          input: { kind: 'choice', options: names, correct: names.indexOf(kind + ' angle') },
+          explain: `<span class="work">${deg(a)} is ${Fmt.an(kind + ' angle')}: it is ${RULE[kind]}.</span>`
+        });
+      } else {
+        // Estimating. The angles are drawn to scale; 180 − a is what you read
+        // off the wrong scale of a protractor, so it is always an option.
+        const a = rng.pick([25, 35, 40, 50, 65, 70, 110, 115, 130, 140, 155]);
+        const vals = [a, 180 - a];
+        for (const v of rng.shuffle([a + 40, a - 40, a + 70, a - 70, a + 55, a - 55])) {
+          if (vals.length < 4 && v > 5 && v < 178 && vals.every(x => Math.abs(x - v) >= 20)) vals.push(v);
+        }
+        const opts = rng.shuffle(vals.map((v, k) => ({ html: deg(v), right: k === 0 })));
+        out.push({
+          prompt: 'Without a protractor, which is closest to the size of the marked angle?',
+          tip: 'Is it more or less than a right angle? Then compare it with half a right angle, or with a right angle and a half.',
+          diagram: { w: 210, h: 150 },
+          draw: drawAngle(a, '?'),
+          input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right) },
+          explain: `<span class="work">The angle is ${a < 90 ? 'acute, so less than 90°' : 'obtuse, so between 90° and 180°'}. It is ${deg(a)}. ` +
+                   `${deg(180 - a)} is what you get if you read the wrong scale on a protractor.</span>`
         });
       }
 
@@ -102,9 +139,9 @@
         });
       })();
 
-      // Q4–5: angles on a straight line.
-      for (let i = 0; i < 2; i++) {
-        const known = hard || i === 1 ? rng.int(25, 155) : rng.int(30, 150);
+      // Q4: angles on a straight line.
+      (() => {
+        const known = hard ? rng.int(25, 155) : rng.int(30, 150);
         out.push({
           prompt: 'Find the missing angle on the straight line.',
           diagram: { w: 240, h: 145 },
@@ -113,12 +150,47 @@
             marks: [{ from: 0, to: 1, label: deg(known) }, { from: 1, to: 2, label: 'x', unknown: true, r: 36 }]
           }),
           input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: 180 - known, width: 76 },
-          explain: `<span class="work">\\(180 - ${known} = ${180 - known}\\)</span>`
+          explain: `<span class="work">Angles on a straight line add to 180°: \\(180 - ${known} = ${180 - known}\\)</span>`
         });
-      }
+      })();
 
-      // Q6: angles at a point.
+      // Q5: two lines cross. The angle opposite is equal; the one beside it
+      // makes a straight line.
       (() => {
+        const a = rng.intExcept(25, 155, [90]);
+        const askOpposite = rng.chance(0.6);
+        out.push({
+          prompt: 'Two straight lines cross. Find ' + m('x') + '.',
+          diagram: { w: 210, h: 160 },
+          draw: d => Dia.angleFan(d, {
+            lowCentre: false,
+            rays: [0, a, 180, 180 + a],
+            marks: askOpposite
+              ? [{ from: 0, to: 1, label: deg(a) }, { from: 2, to: 3, label: 'x', unknown: true, r: 34 }]
+              : [{ from: 0, to: 1, label: deg(a) }, { from: 1, to: 2, label: 'x', unknown: true, r: 34 }]
+          }),
+          input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: askOpposite ? a : 180 - a, width: 76 },
+          explain: askOpposite
+            ? `<span class="work">Vertically opposite angles are equal, so \\(x = ${a}\\).</span>`
+            : `<span class="work">These two sit side by side on a straight line, so they add to 180°: \\(180 - ${a} = ${180 - a}\\).</span>`
+        });
+      })();
+
+      // Q6: angles at a point: three angles, or one angle and the reflex one
+      // that completes the turn.
+      if (rng.chance(0.35)) {
+        const a = rng.int(40, 160);
+        out.push({
+          prompt: 'Two angles meet at a point. Find the reflex angle ' + m('x') + '.',
+          diagram: { w: 220, h: 160 },
+          draw: d => Dia.angleFan(d, {
+            rays: [0, a],
+            marks: [{ from: 0, to: 1, label: deg(a) }, { from: 1, to: 0, label: 'x', unknown: true, r: 30 }]
+          }),
+          input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: 360 - a, width: 76 },
+          explain: `<span class="work">Angles at a point add to 360°: \\(360 - ${a} = ${360 - a}\\)</span>`
+        });
+      } else (() => {
         const parts = rng.partition(360, 3, 50);
         const a1 = parts[0], a2 = parts[1], a3 = parts[2];
         out.push({
@@ -138,8 +210,27 @@
         });
       })();
 
-      // Q7: spot the mistake — used 360 instead of 180.
-      (() => {
+      // Q7: spot the mistake: 360 used for a straight line, or vertically
+      // opposite angles treated as if they added to 180°.
+      if (rng.chance(0.4)) {
+        const a = rng.intExcept(40, 140, [90]);
+        out.push({
+          prompt: 'Two straight lines cross. Somebody found ' + m('x') + ' like this.',
+          diagram: { w: 210, h: 160 },
+          draw: d => Dia.angleFan(d, {
+            lowCentre: false,
+            rays: [0, a, 180, 180 + a],
+            marks: [{ from: 0, to: 1, label: deg(a) }, { from: 2, to: 3, label: 'x', unknown: true, r: 34 }]
+          }),
+          input: { kind: 'spot', lines: [
+            'The two angles are vertically opposite.',
+            'Vertically opposite angles add to 180°.',
+            m(`x = 180 - ${a}`),
+            m(`x = ${180 - a}`)
+          ], wrong: 1 },
+          explain: `<span class="work">Line 2 is the mistake: vertically opposite angles are <em>equal</em>, so \\(x = ${a}\\). Angles that add to 180° sit side by side on a straight line.</span>`
+        });
+      } else (() => {
         const known = rng.int(40, 140);
         const lines = [
           'The two angles are on a straight line.',
@@ -191,7 +282,7 @@
             ]
           }),
           input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: parts[2], width: 76 },
-          explain: `<span class="work">\\(180 - ${parts[0]} - ${parts[1]} = ${parts[2]}\\)</span>`
+          explain: `<span class="work">Angles on a straight line add to 180°: \\(180 - ${parts[0]} - ${parts[1]} = ${parts[2]}\\)</span>`
         });
       })();
 
@@ -215,7 +306,7 @@
             : Dia.angleFan(d, { lowCentre: false, rays: Array.from({ length: n }, (_, i) => i * each),
                                 marks: [{ from: 0, to: 1, label: '?', unknown: true, r: 26 }] }),
           input: { kind: 'number', suffix: '°', answer: each, width: 76 },
-          explain: `<span class="work">\\(${total} \\div ${n} = ${each}\\)</span>`
+          explain: `<span class="work">${onLine ? 'Angles on a straight line add to 180°' : 'Angles at a point add to 360°'}, shared equally: \\(${total} \\div ${n} = ${each}\\)</span>`
         });
       })();
 
@@ -300,7 +391,7 @@
             });
           },
           input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: ang[hide], width: 76 },
-          explain: `<span class="work">\\(180 - ${ang.filter((_, k) => k !== hide).join(' - ')} = ${ang[hide]}\\)</span>`
+          explain: `<span class="work">The angles in a triangle add to 180°: \\(180 - ${ang.filter((_, k) => k !== hide).join(' - ')} = ${ang[hide]}\\)</span>`
         });
       }
 
@@ -336,35 +427,53 @@
         });
       })();
 
-      // Q5: name the triangle.
+      // Q5: name a triangle by its angles or by its sides (never both at
+      // once, so there is only ever one right answer), or decide whether
+      // three angles could make a triangle at all.
       (() => {
-        const kinds = [
-          { name: 'right-angled', make: () => { const x = rng.int(25, 65); return [90, x, 90 - x]; } },
-          { name: 'obtuse',       make: () => { const a = rng.int(100, 140); const b = rng.int(20, 180 - a - 20); return [a, b, 180 - a - b]; } },
-          { name: 'equilateral',  make: () => [60, 60, 60] },
-          { name: 'isosceles',    make: () => { const b = rng.intExcept(35, 75, [60]); return [b, b, 180 - 2 * b]; } }
-        ];
-        const pick = rng.pick(kinds);
-        const ang = pick.make();
-        const isRight  = ang.includes(90);
-        const isObtuse = ang.some(a => a > 90);
-        const equal    = ang.filter((a, i) => ang.indexOf(a) !== i).length;
-        const name = ang.every(a => a === 60) ? 'equilateral'
-                   : isRight ? 'right-angled'
-                   : isObtuse ? 'obtuse'
-                   : equal ? 'isosceles' : 'scalene';
-        const opts = ['equilateral', 'isosceles', 'right-angled', 'obtuse'];
-        if (!opts.includes(name)) opts[3] = name;
+        const mode = rng.pick(['angles', 'sides', 'exists']);
+        if (mode === 'exists') {
+          const ok = rng.chance();
+          let ang;
+          if (ok) ang = triAngles(25);
+          else { const t3 = triAngles(25); const k = rng.int(0, 2); t3[k] += rng.pick([-20, -10, 10, 20]); ang = t3; }
+          const sum = ang.reduce((x, y) => x + y, 0);
+          out.push({
+            prompt: `Could a triangle have angles of ${ang.map(deg).join(', ').replace(/, ([^,]*)$/, ' and $1')}?`,
+            input: { kind: 'choice', options: ['Yes', 'No'], correct: ok ? 0 : 1 },
+            explain: `<span class="work">\\(${ang.join(' + ')} = ${sum}\\). ${ok ? 'That is 180°, so yes.' : 'The angles of a triangle must add to exactly 180°, so no.'}</span>`
+          });
+          return;
+        }
+        let ang, name, opts, why;
+        if (mode === 'angles') {
+          name = rng.pick(['acute', 'right-angled', 'obtuse']);
+          if (name === 'right-angled') { const x = rng.intExcept(25, 65, [45]); ang = rng.shuffle([90, x, 90 - x]); }
+          else if (name === 'obtuse') { const a1 = rng.int(100, 140); const b1 = rng.int(20, 180 - a1 - 20); ang = rng.shuffle([a1, b1, 180 - a1 - b1]); }
+          else { do { ang = triAngles(35); } while (ang.some(x => x >= 90)); }
+          opts = ['acute', 'right-angled', 'obtuse'];
+          why = name === 'acute' ? 'every angle is less than 90°' : name === 'right-angled' ? 'one angle is exactly 90°' : 'one angle is more than 90°';
+        } else {
+          name = rng.pick(['equilateral', 'isosceles', 'scalene']);
+          if (name === 'equilateral') ang = [60, 60, 60];
+          else if (name === 'isosceles') { const b1 = rng.intExcept(35, 75, [60, 45]); ang = rng.shuffle([b1, b1, 180 - 2 * b1]); }
+          else { do { ang = triAngles(30); } while (new Set(ang).size < 3 || ang.includes(90)); }
+          opts = ['equilateral', 'isosceles', 'scalene'];
+          why = name === 'equilateral' ? 'all three angles are equal, so all three sides are too'
+              : name === 'isosceles' ? 'two angles are equal, so the two sides opposite them are equal'
+              : 'no two angles are equal, so no two sides are equal';
+        }
         out.push({
-          prompt: 'What kind of triangle is this?',
+          prompt: `Name this triangle by its <strong>${mode}</strong>.`,
+          tip: mode === 'sides' ? 'Equal angles sit opposite equal sides.' : 'Look for the biggest angle.',
           diagram: { w: 200, h: 155 },
           draw: (d, G) => {
             const p = G.fit(G.triangleFromAngles(ang[0], ang[1], ang[2]), 200, 155, 32);
             d.polygon(p);
-            ang.forEach((a, k) => d.angleArc(p, k, { label: deg(a), size: 12 }));
+            ang.forEach((x, k) => d.angleArc(p, k, { label: deg(x), size: 12 }));
           },
           input: { kind: 'choice', options: opts, correct: opts.indexOf(name) },
-          explain: `<span class="work">Its angles are ${ang.map(deg).join(', ')}.</span>`
+          explain: `<span class="work">Its angles are ${ang.map(deg).join(', ')}: ${why}, so it is ${Fmt.an(name)} triangle.</span>`
         });
       })();
 
@@ -385,11 +494,34 @@
         });
       })();
 
-      // Q7: exterior angle.
+      // Q7: exterior angle. Sometimes the exterior angle is given and one of
+      // the two opposite interior angles is the unknown.
       (() => {
         const ang = triAngles(30);
         const [a, b, c] = ang;
         const ext = 180 - c;
+        const inside = rng.chance(0.4);
+        if (inside) {
+          out.push({
+            prompt: `The exterior angle at one corner of a triangle is ${deg(ext)}. One of the two opposite angles is ${deg(a)}. Find the other, ${m('x')}.`,
+            diagram: { w: 235, h: 160 },
+            draw: (d, G) => {
+              const p = G.fit(G.triangleFromAngles(a, b, c), 235, 160, 40);
+              d.polygon(p);
+              d.angleArc(p, 0, { label: deg(a) });
+              d.angleArc(p, 1, { label: 'x', unknown: true });
+              const u = G.norm(G.sub(p[2], p[1]));
+              const far = G.add(p[2], G.scale(u, 34));
+              d.line(p[2], far, { stroke: 'var(--dia-muted)', width: 1.8, dash: '4 3' });
+              d.markAngle(p[2], G.dirOf(G.sub(p[0], p[2])), -(180 - c) * Math.sign(
+                ((G.dirOf(G.sub(far, p[2])) - G.dirOf(G.sub(p[0], p[2])) + 360) % 360) > 180 ? 1 : -1),
+                { r: 20, label: deg(ext), colour: 'var(--dia-known)' });
+            },
+            input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: b, width: 76 },
+            explain: `<span class="work">An exterior angle equals the two opposite interior angles added together, so \\(${a} + x = ${ext}\\) and \\(x = ${ext} - ${a} = ${b}\\).</span>`
+          });
+          return;
+        }
         out.push({
           prompt: `Two angles of a triangle are ${deg(a)} and ${deg(b)}. The exterior angle at the third corner is ${m('x')}. Find ${m('x')}.`,
           diagram: { w: 235, h: 160 },
@@ -411,28 +543,35 @@
         });
       })();
 
-      // Q8: vertically opposite.
-      (() => {
-        const a = rng.int(25, 155);
-        const askOpposite = rng.chance();
+      // Q8: the third angle when one is a right angle, or from two given in
+      // words with no diagram to lean on.
+      if (rng.chance(0.6)) {
+        const x = rng.intExcept(20, 70, [45]);
+        const ang = rng.shuffle([90, x, 90 - x]);
+        const hide = ang.indexOf(90 - x);
         out.push({
-          prompt: askOpposite
-            ? 'Two straight lines cross. Find ' + m('x') + '.'
-            : 'Two straight lines cross. Find ' + m('x') + '.',
-          diagram: { w: 210, h: 160 },
-          draw: d => Dia.angleFan(d, {
-            lowCentre: false,
-            rays: [0, a, 180, 180 + a],
-            marks: askOpposite
-              ? [{ from: 0, to: 1, label: deg(a) }, { from: 2, to: 3, label: 'x', unknown: true, r: 34 }]
-              : [{ from: 0, to: 1, label: deg(a) }, { from: 1, to: 2, label: 'x', unknown: true, r: 34 }]
-          }),
-          input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: askOpposite ? a : 180 - a, width: 76 },
-          explain: askOpposite
-            ? `<span class="work">Vertically opposite angles are equal, so \\(x = ${a}\\).</span>`
-            : `<span class="work">These two are on a straight line: \\(180 - ${a} = ${180 - a}\\).</span>`
+          prompt: 'This triangle has a right angle. Find ' + m('x') + '.',
+          diagram: { w: 215, h: 160 },
+          draw: (d, G) => {
+            const p = G.fit(G.triangleFromAngles(ang[0], ang[1], ang[2]), 215, 160, 32);
+            d.polygon(p);
+            ang.forEach((a, k) => {
+              if (k === hide) d.angleArc(p, k, { label: 'x', unknown: true });
+              else if (a === 90) d.angleArc(p, k, {});
+              else d.angleArc(p, k, { label: deg(a), colour: 'var(--dia-known)' });
+            });
+          },
+          input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: 90 - x, width: 76 },
+          explain: `<span class="work">The right angle uses 90° of the 180°, so the other two angles add to 90°: \\(90 - ${x} = ${90 - x}\\).</span>`
         });
-      })();
+      } else {
+        const [a, b, c] = triAngles(20);
+        out.push({
+          prompt: `Two angles of a triangle are ${deg(a)} and ${deg(b)}. How big is the third angle?`,
+          input: { kind: 'number', suffix: '°', answer: c, width: 76 },
+          explain: `<span class="work">The angles in a triangle add to 180°: \\(180 - ${a} - ${b} = ${c}\\).</span>`
+        });
+      }
 
       // Q9: angles in a given ratio.
       (() => {
@@ -547,18 +686,37 @@
       ];
 
       const angleAt = (a, pos) => {
-        // The transversal makes angle `a` with the lines. Around each crossing
-        // the four angles are a, 180-a, a, 180-a going round.
+        // Dia.transversal draws angle `a` between the line going right and the
+        // transversal going down: the BR corner, and TL opposite it. The other
+        // two corners are 180 − a. Labels must come from here so they match
+        // the picture.
         const quad = pos.slice(1);
-        return (quad === 'TR' || quad === 'BL') ? a : 180 - a;
+        return (quad === 'BR' || quad === 'TL') ? a : 180 - a;
       };
+      const VOPP = { name: 'vertically opposite', pairs: [['1TL', '1BR'], ['1TR', '1BL'], ['2TL', '2BR'], ['2TR', '2BL']] };
+      const NAMES = ['corresponding', 'alternate', 'co-interior', 'vertically opposite'];
 
-      // Q1–2: name the relationship.
-      for (let i = 0; i < 2; i++) {
-        const rel = RELATIONS[i % RELATIONS.length];
-        const rel2 = rng.pick(RELATIONS);
-        const use = i === 0 ? rel : rel2;
-        const [p1, p2] = rng.pick(use.pairs);
+      // Q1: type the relationship between two marked angles.
+      const [rel1, rel2] = rng.sample(RELATIONS.concat([VOPP]), 2);
+      (() => {
+        const [p1, p2] = rng.pick(rel1.pairs);
+        const a = rng.int(40, 75) + (rng.chance() ? 0 : 35);
+        out.push({
+          prompt: 'What is the relationship between the two marked angles? Type its name.',
+          diagram: { w: 250, h: 170 },
+          draw: d => Dia.transversal(d, a, {
+            mark: [{ at: p1, label: 'a' }, { at: p2, label: 'b', colour: 'var(--dia-known)' }]
+          }),
+          input: { kind: 'word', placeholder: 'type the name', forgive: true,
+                   answer: rel1.name === 'co-interior' ? ['co-interior', 'cointerior', 'co interior'] : [rel1.name],
+                   near: NAMES.filter(n => n !== rel1.name) },
+          explain: `<span class="work">${rel1.name === 'vertically opposite' ? 'They are opposite each other where two lines cross, so they are equal.' : rel1.why}</span>`
+        });
+      })();
+
+      // Q2: choose the relationship, or pick which angle has it.
+      if (rng.chance()) {
+        const [p1, p2] = rng.pick(rel2.pairs);
         const a = rng.int(40, 75) + (rng.chance() ? 0 : 35);
         out.push({
           prompt: 'What is the relationship between the two marked angles?',
@@ -566,18 +724,37 @@
           draw: d => Dia.transversal(d, a, {
             mark: [{ at: p1, label: 'a' }, { at: p2, label: 'b', colour: 'var(--dia-known)' }]
           }),
-          input: {
-            kind: 'choice',
-            options: ['corresponding', 'alternate', 'co-interior', 'vertically opposite'],
-            correct: ['corresponding', 'alternate', 'co-interior', 'vertically opposite'].indexOf(use.name)
-          },
-          explain: `<span class="work">${use.why}</span>`
+          input: { kind: 'choice', options: NAMES, correct: NAMES.indexOf(rel2.name) },
+          explain: `<span class="work">${rel2.name === 'vertically opposite' ? 'They are opposite each other where two lines cross, so they are equal.' : rel2.why}</span>`
+        });
+      } else {
+        const rel = rng.pick(RELATIONS);
+        const from = rng.pick(['1BL', '1BR']);
+        const target = rel.name === 'corresponding' ? '2' + from.slice(1)
+                     : rel.name === 'alternate' ? (from === '1BL' ? '2TR' : '2TL')
+                     : (from === '1BL' ? '2TL' : '2TR');
+        const spots = ['2TL', '2TR', '2BL', '2BR'];
+        const letters = rng.shuffle(['p', 'q', 'r', 's']);
+        const a = rng.int(45, 75) + (rng.chance() ? 0 : 30);
+        const opts = ['p', 'q', 'r', 's'];
+        out.push({
+          prompt: `Which angle is <strong>${rel.name}</strong> to the angle marked ${m('a')}?`,
+          diagram: { w: 250, h: 170 },
+          draw: d => Dia.transversal(d, a, {
+            mark: [{ at: from, label: 'a' }].concat(spots.map((sp, k) => ({ at: sp, label: letters[k], colour: 'var(--dia-known)', r: sp === '2TL' || sp === '2BR' ? 14 : 24 })))
+          }),
+          input: { kind: 'choice', options: opts.map(o => ({ html: m(o) })), correct: opts.indexOf(letters[spots.indexOf(target)]) },
+          explain: `<span class="work">${rel.name === 'corresponding' ? 'Corresponding angles sit in the same position at each crossing (the F shape).'
+                    : rel.name === 'alternate' ? 'Alternate angles are between the parallel lines, on opposite sides of the transversal (the Z shape).'
+                    : 'Co-interior angles are between the parallel lines, on the same side of the transversal (the C shape).'} ` +
+                   `That is angle \\(${letters[spots.indexOf(target)]}\\).</span>`
         });
       }
 
       // Q3–5: find the angle.
+      const order35 = rng.shuffle([0, 1, 2]);
       for (let i = 0; i < 3; i++) {
-        const rel = RELATIONS[i % 3];
+        const rel = RELATIONS[order35[i]];
         const [p1, p2] = rng.pick(rel.pairs);
         const a = rng.int(35, 80) + (rng.chance() ? 0 : 30);
         const known = angleAt(a, p1);
@@ -593,8 +770,25 @@
         });
       }
 
-      // Q6: spot the mistake — treated co-interior as equal.
-      (() => {
+      // Q6: spot the mistake: co-interior treated as equal, or alternate
+      // angles treated as if they added to 180°.
+      if (rng.chance(0.4)) {
+        const a = rng.intExcept(50, 120, [90]);
+        out.push({
+          prompt: 'Somebody worked out ' + m('x') + ' like this.',
+          diagram: { w: 235, h: 165 },
+          draw: d => Dia.transversal(d, a, {
+            mark: [{ at: '1BR', label: deg(a) }, { at: '2TL', label: 'x', unknown: true }]
+          }),
+          input: { kind: 'spot', lines: [
+            'These angles are alternate.',
+            'Alternate angles add to 180°.',
+            m(`x = 180 - ${a}`),
+            `So ${m('x')} is ${deg(180 - a)}.`
+          ], wrong: 1 },
+          explain: `<span class="work">Alternate angles (the Z shape) are equal, so \\(x = ${a}\\). It is co-interior angles that add to 180°.</span>`
+        });
+      } else (() => {
         const a = rng.int(50, 120);
         const lines = [
           'These angles are co-interior.',
@@ -640,21 +834,40 @@
         });
       })();
 
-      // Q8–9: two-step.
-      for (let i = 0; i < 2; i++) {
-        const a = rng.int(40, 80) + (i ? 30 : 0);
-        const known = angleAt(a, '1BR');
+      // Q8–9: two steps. In Q8 the second step is a straight line; in Q9
+      // it is a vertically opposite angle. No single rule joins the pair.
+      (() => {
+        const a = rng.int(40, 80) + (rng.chance() ? 30 : 0);
+        const [p1, p2] = rng.pick([['1TR', '2BR', '2TR'], ['1TL', '2BL', '2TL']]);
+        const known = angleAt(a, p1);
         out.push({
           prompt: 'Find ' + m('x') + '. You will need two steps.',
           tag: 'Challenge',
           diagram: { w: 250, h: 170 },
           draw: d => Dia.transversal(d, a, {
-            mark: [{ at: '1TR', label: deg(180 - known) }, { at: '2BR', label: 'x', unknown: true }]
+            mark: [{ at: p1, label: deg(known) }, { at: p2, label: 'x', unknown: true }]
           }),
           input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: 180 - known, width: 76 },
-          explain: `<span class="work">The marked angles are corresponding, so they are equal: \\(x = ${180 - known}\\).</span>`
+          explain: `<span class="work">First, the angle in the same position at the lower crossing is corresponding, so it is also ${deg(known)}. ` +
+                   `It sits on a straight line with \\(x\\), so \\(x = 180 - ${known} = ${180 - known}\\).</span>`
         });
-      }
+      })();
+      (() => {
+        const a = rng.int(40, 80) + (rng.chance() ? 30 : 0);
+        const [p1, p2] = rng.pick([['1TL', '2BR'], ['1TR', '2BL']]);
+        const known = angleAt(a, p1);
+        out.push({
+          prompt: 'Find ' + m('x') + '. You will need two steps.',
+          tag: 'Challenge',
+          diagram: { w: 250, h: 170 },
+          draw: d => Dia.transversal(d, a, {
+            mark: [{ at: p1, label: deg(known) }, { at: p2, label: 'x', unknown: true }]
+          }),
+          input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: known, width: 76 },
+          explain: `<span class="work">First, the angle vertically opposite ${deg(known)} is equal to it. ` +
+                   `That angle and \\(x\\) are corresponding, so \\(x = ${known}\\) too.</span>`
+        });
+      })();
 
       // Q10: are the lines parallel?
       (() => {

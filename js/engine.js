@@ -99,6 +99,7 @@ const Exercise = (() => {
   /** fill — a row of static text and answer boxes. The general-purpose type. */
   Inputs.fill = spec => {
     const boxes = [];
+    const fracs = [];    // [numerator box, denominator box] pairs, for the simplest-form note
     const row = h('div', { class: 'ans-row' });
     for (const part of spec.parts) {
       if (part.text !== undefined) {
@@ -113,6 +114,7 @@ const Exercise = (() => {
         const bot = numberBox({ ...part.frac.den, width: part.frac.width || 56, label: 'denominator' });
         boxes.push({ el: top, spec: part.frac.num });
         boxes.push({ el: bot, spec: part.frac.den });
+        fracs.push([boxes[boxes.length - 2], boxes[boxes.length - 1]]);
         row.appendChild(h('span', { class: 'frac-input' }, top, h('span', { class: 'frac-bar' }), bot));
       }
     }
@@ -129,8 +131,26 @@ const Exercise = (() => {
           b.el.classList.add(good ? 'ok' : 'bad');
           if (!good) ok = false;
         }
+        // A fraction typed as an equal but unsimplified one (2/4 for 1/2) is
+        // still wrong, since simplifying is the skill, but it is a different
+        // mistake from a wrong value and deserves to be told apart.
+        let note = '';
+        const restOk = boxes.filter(x => !fracs.some(f => f.includes(x))).every(x => x.el.classList.contains('ok'));
+        if (!ok && restOk) {
+          for (const [t, b] of fracs) {
+            const n = Number(t.el.value.trim()), d = Number(b.el.value.trim());
+            const N = t.spec.answer, D = b.spec.answer;
+            if (Number.isInteger(n) && Number.isInteger(d) && d > 0 && n * D === d * N && d !== D && N !== 0) {
+              const k = d / D;
+              note = `<span class="spell">Your fraction has the right value, but it is not in its simplest form: ` +
+                     `divide the top and the bottom by ${Fmt.num(k)}.</span>`;
+            }
+          }
+        }
         const want = boxes.map(b => Fmt.num(b.spec.answer)).join(', ');
-        return { ok, correctHTML: 'Answer: ' + want };
+        const shown = fracs.length === 1 && boxes.length === 2
+          ? `${Fmt.num(fracs[0][0].spec.answer)}/${Fmt.num(fracs[0][1].spec.answer)}` : want;
+        return { ok, correctHTML: note + 'Answer: ' + shown };
       }
     };
   };

@@ -368,7 +368,7 @@ the question they came from so the record of where help was needed stays visible
 The engine renders ten kinds of answer control. A generator picks whichever suits the question.
 
 - **`number`** — one box, optionally with a prefix or unit.
-- **`fill`** — a row of text and boxes, for example `= □x + □`. Also does stacked fractions.
+- **`fill`** — a row of text and boxes, for example `= □x + □`. Also does stacked fractions. A stacked fraction typed as an equal but unsimplified one (2/4 for 1/2) is still marked wrong, but the feedback says the value is right and what to divide by.
 - **`choice`** — multiple choice.
 - **`expr`** — the student types an expression. Compared by value, not spelling, so `3 + 2n`
   and `2n + 3` both pass. With `mode: 'factorised'` it also insists the answer really is
