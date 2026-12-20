@@ -16,24 +16,40 @@
 
   /**
    * A bank of phrase patterns. Each gives the English, the algebra as a
-   * string the parser accepts, and how it should be displayed.
+   * string the parser accepts, how it should be displayed, and `why`: the
+   * rule that turns the words into the algebra, used in the explanation.
    * `v` is the letter, `a` and `b` are small whole numbers.
    */
+  const L = v => `\\(${v}\\)`;
   const PHRASES = [
-    { key: 'moreThan',   en: (v, a) => `${a} more than ${v}`,                  ex: (v, a) => `${v} + ${a}`,        tex: (v, a) => `${v} + ${a}` },
-    { key: 'lessThan',   en: (v, a) => `${a} less than ${v}`,                  ex: (v, a) => `${v} - ${a}`,        tex: (v, a) => `${v} - ${a}`, trap: 'order' },
-    { key: 'increased',  en: (v, a) => `${v} increased by ${a}`,               ex: (v, a) => `${v} + ${a}`,        tex: (v, a) => `${v} + ${a}` },
-    { key: 'decreased',  en: (v, a) => `${v} decreased by ${a}`,               ex: (v, a) => `${v} - ${a}`,        tex: (v, a) => `${v} - ${a}` },
-    { key: 'sum',        en: (v, a) => `the sum of ${v} and ${a}`,             ex: (v, a) => `${v} + ${a}`,        tex: (v, a) => `${v} + ${a}` },
-    { key: 'times',      en: (v, a) => `${a} times ${v}`,                      ex: (v, a) => `${a}*${v}`,          tex: (v, a) => T(a, v) },
-    { key: 'product',    en: (v, a) => `the product of ${a} and ${v}`,         ex: (v, a) => `${a}*${v}`,          tex: (v, a) => T(a, v) },
-    { key: 'double',     en: v => `double ${v}`,                               ex: v => `2*${v}`,                  tex: v => T(2, v) },
-    { key: 'dividedBy',  en: (v, a) => `${v} divided by ${a}`,                 ex: (v, a) => `${v}/${a}`,          tex: (v, a) => `\\frac{${v}}{${a}}`, trap: 'order' },
-    { key: 'half',       en: v => `half of ${v}`,                              ex: v => `${v}/2`,                  tex: v => `\\frac{${v}}{2}` },
-    { key: 'timesPlus',  en: (v, a, b) => `${b} more than ${a} times ${v}`,    ex: (v, a, b) => `${a}*${v} + ${b}`, tex: (v, a, b) => S([[a, v], [b, '']]) },
-    { key: 'timesMinus', en: (v, a, b) => `${b} less than ${a} times ${v}`,    ex: (v, a, b) => `${a}*${v} - ${b}`, tex: (v, a, b) => S([[a, v], [-b, '']]), trap: 'order' },
-    { key: 'sumTimes',   en: (v, a, b) => `${a} times the sum of ${v} and ${b}`, ex: (v, a, b) => `${a}*(${v} + ${b})`, tex: (v, a, b) => `${a}(${v} + ${b})`, trap: 'bracket' },
-    { key: 'lessTimes',  en: (v, a, b) => `${a} times ${b} less than ${v}`,    ex: (v, a, b) => `${a}*(${v} - ${b})`, tex: (v, a, b) => `${a}(${v} - ${b})`, trap: 'bracket' }
+    { key: 'moreThan',   en: (v, a) => `${a} more than ${v}`,                  ex: (v, a) => `${v} + ${a}`,        tex: (v, a) => `${v} + ${a}`,
+      why: (v, a) => `“More than” means add on: start at ${L(v)} and add ${a}.` },
+    { key: 'lessThan',   en: (v, a) => `${a} less than ${v}`,                  ex: (v, a) => `${v} - ${a}`,        tex: (v, a) => `${v} - ${a}`, trap: 'order',
+      why: (v, a) => `“Less than” reverses the order of the words: start at ${L(v)} and take ${a} away.` },
+    { key: 'increased',  en: (v, a) => `${v} increased by ${a}`,               ex: (v, a) => `${v} + ${a}`,        tex: (v, a) => `${v} + ${a}`,
+      why: (v, a) => `“Increased by” means add: start at ${L(v)} and add ${a}.` },
+    { key: 'decreased',  en: (v, a) => `${v} decreased by ${a}`,               ex: (v, a) => `${v} - ${a}`,        tex: (v, a) => `${v} - ${a}`,
+      why: (v, a) => `“Decreased by” means subtract: start at ${L(v)} and take ${a} away.` },
+    { key: 'sum',        en: (v, a) => `the sum of ${v} and ${a}`,             ex: (v, a) => `${v} + ${a}`,        tex: (v, a) => `${v} + ${a}`,
+      why: () => '“The sum of” means add the two together.' },
+    { key: 'times',      en: (v, a) => `${a} times ${v}`,                      ex: (v, a) => `${a}*${v}`,          tex: (v, a) => T(a, v),
+      why: () => '“Times” means multiply, and the number is written in front of the letter.' },
+    { key: 'product',    en: (v, a) => `the product of ${a} and ${v}`,         ex: (v, a) => `${a}*${v}`,          tex: (v, a) => T(a, v),
+      why: () => '“The product” means multiply, and the number is written in front of the letter.' },
+    { key: 'double',     en: v => `double ${v}`,                               ex: v => `2*${v}`,                  tex: v => T(2, v),
+      why: () => '“Double” means multiply by 2.' },
+    { key: 'dividedBy',  en: (v, a) => `${v} divided by ${a}`,                 ex: (v, a) => `${v}/${a}`,          tex: (v, a) => `\\frac{${v}}{${a}}`, trap: 'order',
+      why: v => `${L(v)} is the amount being divided, so it goes on top of the fraction.` },
+    { key: 'half',       en: v => `half of ${v}`,                              ex: v => `${v}/2`,                  tex: v => `\\frac{${v}}{2}`,
+      why: () => '“Half of” means divide by 2.' },
+    { key: 'timesPlus',  en: (v, a, b) => `${b} more than ${a} times ${v}`,    ex: (v, a, b) => `${a}*${v} + ${b}`, tex: (v, a, b) => S([[a, v], [b, '']]),
+      why: (v, a, b) => `Only ${L(v)} is multiplied by ${a}, so there is no bracket. Then “${b} more than” adds ${b} on.` },
+    { key: 'timesMinus', en: (v, a, b) => `${b} less than ${a} times ${v}`,    ex: (v, a, b) => `${a}*${v} - ${b}`, tex: (v, a, b) => S([[a, v], [-b, '']]), trap: 'order',
+      why: (v, a, b) => `Only ${L(v)} is multiplied by ${a}, so there is no bracket. “Less than” reverses the order: start at ${L(T(a, v))} and take ${b} away.` },
+    { key: 'sumTimes',   en: (v, a, b) => `${a} times the sum of ${v} and ${b}`, ex: (v, a, b) => `${a}*(${v} + ${b})`, tex: (v, a, b) => `${a}(${v} + ${b})`, trap: 'bracket',
+      why: (v, a, b) => `The whole sum ${L(`${v} + ${b}`)} is multiplied by ${a}, so it goes in a bracket.` },
+    { key: 'lessTimes',  en: (v, a, b) => `${a} times the amount ${b} less than ${v}`, ex: (v, a, b) => `${a}*(${v} - ${b})`, tex: (v, a, b) => `${a}(${v} - ${b})`, trap: 'bracket',
+      why: (v, a, b) => `“${b} less than ${v}” is ${L(`${v} - ${b}`)}. All of it is multiplied by ${a}, so it goes in a bracket.` }
   ];
 
   const byKey = k => PHRASES.find(p => p.key === k);
@@ -42,8 +58,9 @@
   function phrase(rng, keys, v) {
     const p = rng.pick(keys.map(byKey));
     const a = rng.int(2, 9);
-    const b = rng.int(2, 9);
-    return { p, v, a, b, en: p.en(v, a, b), ex: p.ex(v, a, b), tex: p.tex(v, a, b) };
+    // a and b differ, or "a more than a times v" gives two options that read alike.
+    const b = rng.intExcept(2, 9, [a]);
+    return { p, v, a, b, en: p.en(v, a, b), ex: p.ex(v, a, b), tex: p.tex(v, a, b), why: p.why(v, a, b) };
   }
 
   /** Plausible wrong answers built from the classic misreadings. */
@@ -63,12 +80,13 @@
       case 'half':       out.push(`2${v}`, `${v} - 2`, `${v} + 2`); break;
       case 'timesPlus':  out.push(S([[a, v], [-b, '']]), `${a}(${v} + ${b})`, S([[b, v], [a, '']])); break;
       case 'timesMinus': out.push(S([[a, v], [b, '']]), `${b} - ${T(a, v)}`, `${a}(${v} - ${b})`); break;
-      case 'sumTimes':   out.push(S([[a, v], [b, '']]), `${v} + ${T(a, b)}`, `${a} + ${v} + ${b}`); break;
+      case 'sumTimes':   out.push(S([[a, v], [b, '']]), `${v} + ${a * b}`, `${a} + ${v} + ${b}`); break;
       case 'lessTimes':  out.push(S([[a, v], [-b, '']]), `${b} - ${T(a, v)}`, `${a}(${b} - ${v})`); break;
       default:           out.push(`${v} + ${a}`, `${v} - ${a}`, `${T(a, v)}`);
     }
-    // Never offer a distractor that is actually right.
-    return out.filter(d => !Algebra.equal(d.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)'), q.ex));
+    // Never offer a distractor that is actually right, or the same one twice.
+    return out.filter((d, i) => out.indexOf(d) === i &&
+      !Algebra.equal(d.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)'), q.ex));
   }
 
   // ═══ 5.1 Words to expressions ═════════════════════════════════════════════
@@ -113,16 +131,19 @@
       const SIMPLE = ['moreThan', 'lessThan', 'increased', 'decreased', 'sum', 'times', 'product', 'double', 'dividedBy', 'half'];
       const TWO    = ['timesPlus', 'timesMinus', 'sumTimes', 'lessTimes'];
 
-      // Q1–3: choose the matching expression.
+      // Q1–3: choose the matching expression. Each one uses a different
+      // phrase type, so the questions do not repeat each other.
+      const simpleKeys = rng.sample(SIMPLE, 3);
       for (let i = 0; i < 3; i++) {
         const v = rng.pick(LETTERS);
-        const q = phrase(rng, i < 2 ? SIMPLE : (hard ? TWO : SIMPLE), v);
-        const wrong = rng.sample(distractors(q), Math.min(3, distractors(q).length));
+        const q = phrase(rng, i < 2 || !hard ? [simpleKeys[i]] : TWO, v);
+        const ds = distractors(q);
+        const wrong = rng.sample(ds, Math.min(3, ds.length));
         const opts = rng.shuffle([{ html: m(q.tex), right: true }, ...wrong.map(w => ({ html: m(w), right: false }))]);
         out.push({
           prompt: `Which expression means <strong>“${q.en}”</strong>?`,
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right) },
-          explain: `<span class="work">\\(${q.tex}\\)</span>`
+          explain: `<span class="work">${q.why} That gives \\(${q.tex}\\).</span>`
         });
       }
 
@@ -134,7 +155,7 @@
           prompt: `Write <strong>“${q.en}”</strong> as an expression.`,
           tip: 'Type it as you would write it, for example <code>2k + 5</code> or <code>3(k - 1)</code>.',
           input: { kind: 'expr', answer: q.ex, display: m(q.tex) },
-          explain: `<span class="work">\\(${q.tex}\\)</span>`
+          explain: `<span class="work">${q.why} That gives \\(${q.tex}\\).</span>`
         });
       }
 
@@ -177,7 +198,7 @@
             tags: ['A', 'B', 'C', 'D'],
             answer: [0, 1, 2, 3].map(i => order.indexOf(i))
           },
-          explain: '<span class="work">Watch which ones need a bracket.</span>'
+          explain: `<span class="work">Only “times the sum of” multiplies a whole sum, so only \\(${a}(${v} + ${b})\\) has a bracket. In \\(${S([[a, v], [b, '']])}\\) and \\(${S([[a, v], [-b, '']])}\\) only \\(${v}\\) is multiplied, and “less than” means take ${b} away from \\(${T(a, v)}\\).</span>`
         });
       })();
 
@@ -209,16 +230,20 @@
         const v = 'n';
         const a = rng.int(2, 8), b = rng.int(2, 15);
         const kind = rng.pick([
-          { en: `A taxi charges $${b} to start, plus $${a} for every kilometre. Write the cost of a journey of ${m(v)} kilometres.`, ex: `${a}*${v} + ${b}`, tex: S([[a, v], [b, '']]) },
-          { en: `A pack holds ${a} pens. Write the number of pens in ${m(v)} packs, after ${b} are given away.`,                    ex: `${a}*${v} - ${b}`, tex: S([[a, v], [-b, '']]) },
-          { en: `${m(v)} sweets are shared equally between ${a} people. Write how many each person gets.`,                          ex: `${v}/${a}`,        tex: `\\frac{${v}}{${a}}` },
-          { en: `A rectangle is ${m(v)} cm wide and ${b} cm longer than it is wide. Write its length.`,                             ex: `${v} + ${b}`,      tex: `${v} + ${b}` }
+          { en: `A taxi charges $${b} to start, plus $${a} for every kilometre. Write the cost of a journey of ${m(v)} kilometres.`, ex: `${a}*${v} + ${b}`, tex: S([[a, v], [b, '']]),
+            why: `The $${a} is paid for every kilometre, so it multiplies \\(${v}\\). The $${b} start charge is added once.` },
+          { en: `A pack holds ${a} pens. Write the number of pens in ${m(v)} packs, after ${b} are given away.`,                    ex: `${a}*${v} - ${b}`, tex: S([[a, v], [-b, '']]),
+            why: `\\(${v}\\) packs of ${a} pens is \\(${T(a, v)}\\) pens. Then ${b} are taken away.` },
+          { en: `${m(v)} sweets are shared equally between ${a} people. Write how many each person gets.`,                          ex: `${v}/${a}`,        tex: `\\frac{${v}}{${a}}`,
+            why: `Sharing equally between ${a} people means dividing the \\(${v}\\) sweets by ${a}.` },
+          { en: `A rectangle is ${m(v)} cm wide and ${b} cm longer than it is wide. Write its length.`,                             ex: `${v} + ${b}`,      tex: `${v} + ${b}`,
+            why: `${b} cm longer than the width means add ${b} to the width.` }
         ]);
         out.push({
           prompt: kind.en,
           tag: 'Challenge',
           input: { kind: 'expr', answer: kind.ex, display: m(kind.tex) },
-          explain: `<span class="work">\\(${kind.tex}\\)</span>`
+          explain: `<span class="work">${kind.why} That gives \\(${kind.tex}\\).</span>`
         });
       })();
 
@@ -249,24 +274,31 @@
       const out = [];
       const LETTERS = ['n', 'x', 'y', 'p', 't'];
 
-      // Q1–3: which sentence means this expression?
+      // Q1–3: which sentence means this expression? Three of the five forms,
+      // a different one at each position.
+      const formOrder = rng.sample([0, 1, 2, 3, 4], 3);
       for (let i = 0; i < 3; i++) {
         const v = rng.pick(LETTERS);
         const a = rng.int(2, 6), b = rng.int(2, 9);
         const forms = [
-          { tex: S([[a, v], [b, '']]),  en: `${b} more than ${a} times ${v}` },
-          { tex: S([[a, v], [-b, '']]), en: `${b} less than ${a} times ${v}` },
-          { tex: `${a}(${v} + ${b})`,   en: `${a} times the sum of ${v} and ${b}` },
-          { tex: `${a}(${v} - ${b})`,   en: `${a} times the amount ${b} less than ${v}` },
-          { tex: `\\frac{${v}}{${a}}`,  en: `${v} shared equally into ${a} parts` }
+          { tex: S([[a, v], [b, '']]),  en: `${b} more than ${a} times ${v}`,
+            why: `There is no bracket, so only \\(${v}\\) is multiplied by ${a}. Then ${b} is added on.` },
+          { tex: S([[a, v], [-b, '']]), en: `${b} less than ${a} times ${v}`,
+            why: `There is no bracket, so only \\(${v}\\) is multiplied by ${a}. Then ${b} is taken off, which is “${b} less than”.` },
+          { tex: `${a}(${v} + ${b})`,   en: `${a} times the sum of ${v} and ${b}`,
+            why: `The bracket is worked out first, so ${a} multiplies the whole sum \\(${v} + ${b}\\).` },
+          { tex: `${a}(${v} - ${b})`,   en: `${a} times the amount ${b} less than ${v}`,
+            why: `The bracket is worked out first: take ${b} from \\(${v}\\), then multiply all of it by ${a}.` },
+          { tex: `\\frac{${v}}{${a}}`,  en: `${v} shared equally into ${a} parts`,
+            why: `\\(${v}\\) is on top of the fraction, so it is the amount being shared into ${a} parts.` }
         ];
-        const right = forms[i % forms.length];
+        const right = forms[formOrder[i]];
         const wrong = rng.sample(forms.filter(f => f.en !== right.en), 3);
         const opts = rng.shuffle([{ html: right.en, right: true }, ...wrong.map(w => ({ html: w.en, right: false }))]);
         out.push({
           prompt: 'Which sentence means ' + m(right.tex) + '?',
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right), wide: true },
-          explain: `<span class="work">${right.en}.</span>`
+          explain: `<span class="work">${right.why} In words: “${right.en}”.</span>`
         });
       }
 
@@ -274,7 +306,8 @@
       (() => {
         const v = rng.pick(LETTERS);
         const a = rng.int(2, 5), b = rng.int(2, 8);
-        const n = rng.int(3, 12);
+        // n is bigger than b, so the bracket stays positive.
+        const n = rng.int(Math.max(3, b + 1), 12);
         out.push({
           prompt: `With ${m(`${v} = ${n}`)}, work out both expressions.`,
           note: 'This is how you check that a bracket really does change the answer.',
@@ -285,7 +318,7 @@
               { text: '&nbsp;&nbsp;' + m(`${a}(${v} - ${b})`) + ' =' }, { input: { answer: a * (n - b), width: 62 } }
             ]
           },
-          explain: `<span class="work">\\(${a} \\times ${n} - ${b} = ${a * n - b}\\), but \\(${a}(${n} - ${b}) = ${a} \\times ${n - b} = ${a * (n - b)}\\).</span>`
+          explain: `<span class="work">Substitute \\(${v} = ${n}\\). With no bracket, multiply before you subtract (order of operations): \\(${a} \\times ${n} - ${b} = ${a * n} - ${b} = ${a * n - b}\\). With a bracket, work out the bracket first: \\(${a}(${n} - ${b}) = ${a} \\times ${n - b} = ${a * (n - b)}\\).</span>`
         });
       })();
 
@@ -326,7 +359,7 @@
             tags: ['A', 'B', 'C', 'D'],
             answer: [0, 1, 2, 3].map(i => order.indexOf(i))
           },
-          explain: ''
+          explain: `<span class="work">The bracket is shared out first: \\(${a}(${v} + ${b}) = ${S([[a, v], [a * b, '']])}\\), which is not \\(${S([[a, v], [b, '']])}\\) or \\(${S([[1, v], [a * b, '']])}\\). In the fraction, the whole of \\(${v} + ${b}\\) is shared into ${a} parts.</span>`
         });
       })();
 
@@ -419,7 +452,8 @@
 
       // Q1–2: which equation models the problem?
       for (let i = 0; i < 2; i++) {
-        const a = rng.int(2, 6), b = rng.int(3, 15), n = rng.int(2, 12);
+        // b differs from a, or "a + bn" would be the right equation too.
+        const a = rng.int(2, 6), b = rng.intExcept(3, 15, [a]), n = rng.int(2, 12);
         const total = a * n + b;
         const opts = rng.shuffle([
           { html: m(`${T(a, 'n')} + ${b} = ${total}`), right: true },
@@ -436,36 +470,45 @@
       }
 
       // Q3–5: solve a worded problem.
+      // Each context has one unknown, found from a total. `what` names the
+      // unknown and `made` says what the total is made of.
       const CONTEXTS = [
         (a, b, n) => ({
-          text: `A taxi charges a $${b} flag fall plus $${a} per kilometre. A trip costs $${a * n + b}. How far was it?`,
-          unit: 'km', eq: `${T(a, 'd')} + ${b} = ${a * n + b}`, letter: 'd', solve: [a, b, a * n + b]
+          text: `A taxi charges $${b} flag fall plus $${a} per kilometre. A trip costs $${a * n + b}. How far was it?`,
+          unit: 'km', letter: 'd', what: 'the distance in kilometres',
+          made: `${a} dollars for each of the \\(d\\) kilometres, plus the $${b} flag fall`,
+          eq: `${T(a, 'd')} + ${b} = ${a * n + b}`, solve: [a, b, a * n + b]
         }),
         (a, b, n) => ({
-          text: `${a} friends share the cost of a present equally. They each pay $${n}, and the wrapping cost another $${b}. What did the present and wrapping cost together?`,
-          unit: '$', eq: `${a} \\times ${n} + ${b}`, letter: null, direct: a * n + b
+          text: `${a} friends each put the same amount towards a present, and a parent adds $${b}. The present costs $${a * n + b}. How much did each friend put in?`,
+          unit: '$', letter: 's', what: 'what each friend put in, in dollars',
+          made: `${a} friends paying \\(s\\) each, plus the parent's $${b}`,
+          eq: `${T(a, 's')} + ${b} = ${a * n + b}`, solve: [a, b, a * n + b]
         }),
         (a, b, n) => ({
           text: `A gym charges $${b} to join plus $${a} a month. Someone has paid $${a * n + b} in total. How many months have they been a member?`,
-          unit: 'months', eq: `${T(a, 'm')} + ${b} = ${a * n + b}`, letter: 'm', solve: [a, b, a * n + b]
+          unit: 'months', letter: 'm', what: 'the number of months',
+          made: `${a} dollars for each of the \\(m\\) months, plus the $${b} joining fee`,
+          eq: `${T(a, 'm')} + ${b} = ${a * n + b}`, solve: [a, b, a * n + b]
         }),
         (a, b, n) => ({
           text: `A rectangle is ${b} cm longer than it is wide, and its perimeter is ${2 * (n + n + b)} cm. How wide is it?`,
-          unit: 'cm', eq: `4w + ${2 * b} = ${2 * (n + n + b)}`, letter: 'w', solve: [4, 2 * b, 2 * (n + n + b)]
+          unit: 'cm', letter: 'w', what: 'the width in cm',
+          made: `two widths and two lengths, \\(w + w + (w + ${b}) + (w + ${b})\\)`,
+          eq: `4w + ${2 * b} = ${2 * (n + n + b)}`, solve: [4, 2 * b, 2 * (n + n + b)]
         })
       ];
 
       rng.sample([0, 1, 2, 3], 3).forEach(ci => {
         const a = rng.int(2, 8), b = rng.int(2, 20), n = rng.int(2, 14);
         const c = CONTEXTS[ci](a, b, n);
-        const answer = c.direct !== undefined ? c.direct : n;
+        const answer = n;
+        const said = c.unit === '$' ? `$${answer}` : `${answer} ${c.unit}`;
         out.push({
           prompt: c.text,
-          tip: 'The equation is ' + m(c.eq) + '.',
+          tip: 'Let the letter stand for what you want to find, then write what the total is made of.',
           input: { kind: 'number', suffix: c.unit === '$' ? null : c.unit, prefix: c.unit === '$' ? '$' : null, answer, width: 84 },
-          explain: c.solve
-            ? `<span class="work">\\(${c.eq}\\). ${Fmt.solveSteps(...c.solve, c.letter)} So the answer is ${answer} ${c.unit}.</span>`
-            : `<span class="work">Working out \\(${c.eq}\\) gives $${answer}.</span>`
+          explain: `<span class="work">Let \\(${c.letter}\\) be ${c.what}. The total is ${c.made}: \\(${c.eq}\\). ${Fmt.solveSteps(...c.solve, c.letter)} So the answer is ${said}.</span>`
         });
       });
 
@@ -538,7 +581,10 @@
 
       // Q10: ages.
       (() => {
-        const child = rng.int(6, 18), times = rng.int(2, 4);
+        // The parent is at least 18 years older than the child:
+        // child × (times − 1) ≥ 18, with the parent no older than 48.
+        const times = rng.int(2, 4);
+        const child = rng.int(Math.ceil(18 / (times - 1)), Math.floor(48 / times));
         const total = child * (times + 1);
         out.push({
           prompt: `A parent is ${times} times as old as their child. Their ages add to ${total}. How old is the child?`,
