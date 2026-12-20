@@ -327,7 +327,8 @@ const Geo = (() => {
 
         const colour = o.colour || (o.unknown ? UNKNOWN : ACCENT);
 
-        if (o.right || Math.abs(theta - 90) < 0.3) {
+        // noRight: an unknown angle is never given away by a square mark.
+        if (o.right || (!o.noRight && Math.abs(theta - 90) < 0.3)) {
           // Square corner mark rather than an arc.
           const s = o.markSize || Math.min(13, shortest * 0.22);
           const u = scale(norm(sub(P, V)), s), v = scale(norm(sub(N, V)), s);
@@ -445,7 +446,7 @@ const Geo = (() => {
         o = o || {};
         const colour = o.colour || (o.unknown ? UNKNOWN : ACCENT);
         const r = o.r || 24;
-        if (Math.abs(Math.abs(span) - 90) < 0.3) {
+        if (!o.noRight && Math.abs(Math.abs(span) - 90) < 0.3) {
           const u = fromDir(a1, 13), w2 = fromDir(a1 + span, 13);
           api.add('path', {
             d: `M ${v[0] + u[0]} ${v[1] + u[1]} L ${v[0] + u[0] + w2[0]} ${v[1] + u[1] + w2[1]} L ${v[0] + w2[0]} ${v[1] + w2[1]}`,

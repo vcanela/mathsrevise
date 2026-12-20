@@ -15,6 +15,7 @@
 
   /** Round to whole degrees, for labels read off a measured shape. */
   const r0 = v => Math.round(v);
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 
   // ═══ 3.1 Angle types and rules ════════════════════════════════════════════
   Topics.u3e1 = {
@@ -951,7 +952,7 @@
             d.polygon(p);
           },
           input: { kind: 'number', suffix: '°', answer: 180 * (n - 2), width: 84 },
-          explain: `<span class="work">\\(180(${n} - 2) = 180 \\times ${n - 2} = ${180 * (n - 2)}\\)</span>`
+          explain: `<span class="work">The interior angles of an \\(n\\)-sided polygon add to \\(180(n - 2)\\), because it splits into \\(n - 2\\) triangles. Here \\(180(${n} - 2) = 180 \\times ${n - 2} = ${180 * (n - 2)}°\\).</span>`
         });
       })();
 
@@ -989,7 +990,7 @@
           default:
             choice(`Which calculation gives the angle sum of ${Fmt.an(Fmt.polyName(n))}?`,
               m(`180(${n} - 2)`), [m(`180 \\times ${n}`), m(`180(${n} - 1)`), m(`360(${n} - 2)`)],
-              `\\(180(n - 2)\\) with \\(n = ${n}\\).`);
+              `The angle sum of an \\(n\\)-sided polygon is \\(180(n - 2)\\). ${cap(Fmt.an(Fmt.polyName(n)))} has \\(n = ${n}\\) sides.`);
         }
       })();
 
@@ -998,15 +999,15 @@
         const n = rng.pick(hard ? [5, 6, 7] : [4, 5]);
         const total = 180 * (n - 2);
         // Whole-number angles, none too sharp or too flat to draw clearly.
-        let angles = null;
-        for (let t = 0; t < 400 && !angles; t++) {
-          const a = rng.partition(total - 50 * n, n, 0).map(v => v + 50);
-          if (a.every(v => v >= 50 && v <= 165)) angles = a;
-        }
-        if (!angles) angles = new Array(n).fill(total / n);
+        let angles;
+        do {
+          angles = rng.partition(total - 50 * n, n, 0).map(v => v + 50);
+        } while (!angles.every(v => v >= 50 && v <= 165) || angles.every(v => v === 90));
         const pts = Geo.polygonFromAngles(angles, rng);
         if (!pts) { i--; continue; }
-        const hide = rng.int(0, n - 1);
+        // The unknown is never a right angle: its corner mark would give it away.
+        let hide;
+        do { hide = rng.int(0, n - 1); } while (angles[hide] === 90);
         out.push({
           prompt: `Find the missing angle in this ${Fmt.polyName(n)}.`,
           diagram: { w: 250, h: 200 },
@@ -1016,12 +1017,12 @@
             // Labels are read back off the finished shape, never assumed.
             const measured = G.interiorAngles(p);
             measured.forEach((a, k) => {
-              if (k === hide) d.angleArc(p, k, { label: 'x', unknown: true, size: 12, gap: 11 });
+              if (k === hide) d.angleArc(p, k, { label: 'x', unknown: true, noRight: true, size: 12, gap: 11 });
               else d.angleArc(p, k, { label: deg(r0(a)), size: 11.5, gap: 11, colour: 'var(--dia-known)' });
             });
           },
           input: { kind: 'number', prefix: m('x') + ' =', suffix: '°', answer: angles[hide], width: 78 },
-          explain: `<span class="work">The angles total \\(180(${n} - 2) = ${total}\\). Subtract the ones shown: \\(${total} - ${angles.filter((_, k) => k !== hide).join(' - ')} = ${angles[hide]}\\).</span>`
+          explain: `<span class="work">The interior angles of an \\(n\\)-sided polygon add to \\(180(n - 2)\\). A ${Fmt.polyName(n)} has ${n} sides, so the angles total \\(180(${n} - 2) = ${total}\\). Subtract the ones shown: \\(${total} - ${angles.filter((_, k) => k !== hide).join(' - ')} = ${angles[hide]}\\).</span>`
         });
       }
 
@@ -1040,10 +1041,10 @@
           draw: (d, G) => {
             const p = G.fit(G.regularPolygon(n), 175, 155, 20);
             d.polygon(p);
-            d.angleArc(p, 0, { label: '?', unknown: true, r: 14, size: 11 });
+            d.angleArc(p, 0, { label: '?', unknown: true, noRight: true, r: 14, size: 11 });
           },
           input: { kind: 'number', suffix: '°', answer: each, tol: 0.01, decimal: !Number.isInteger(each), width: 84 },
-          explain: `<span class="work">\\(180(${n} - 2) = ${180 * (n - 2)}\\), then \\(${180 * (n - 2)} \\div ${n} = ${Fmt.dp(each, 2)}\\)</span>`
+          explain: `<span class="work">The interior angles add to \\(180(n - 2) = 180(${n} - 2) = ${180 * (n - 2)}°\\). A regular polygon's ${n} angles are all equal, so each is \\(${180 * (n - 2)} \\div ${n} = ${Fmt.dp(each, 2)}°\\).</span>`
         });
       })();
 
@@ -1054,7 +1055,7 @@
           prompt: `The interior angles of a polygon add to ${deg(180 * (n - 2))}. How many sides does it have?`,
           tip: 'Solve ' + m(`180(n - 2) = ${180 * (n - 2)}`) + ' for ' + m('n') + '.',
           input: { kind: 'number', prefix: m('n') + ' =', answer: n, width: 76 },
-          explain: `<span class="work">Divide both sides by 180: \\(n - 2 = ${n - 2}\\). Add 2 to both sides: \\(n = ${n}\\).</span>`
+          explain: `<span class="work">The interior angles of an \\(n\\)-sided polygon add to \\(180(n - 2)\\), so \\(180(n - 2) = ${180 * (n - 2)}\\). Divide both sides by 180: \\(n - 2 = ${n - 2}\\). Add 2 to both sides: \\(n = ${n}\\).</span>`
         });
       })();
 
@@ -1074,26 +1075,51 @@
             const a1 = G.dirOf(G.sub(far, p[0]));
             const a2 = G.dirOf(G.sub(p[1], p[0]));
             let span = ((a2 - a1) % 360 + 360) % 360; if (span > 180) span -= 360;
-            d.markAngle(p[0], a1, span, { r: 15, label: '?', unknown: true, size: 12 });
+            d.markAngle(p[0], a1, span, { r: 15, label: '?', unknown: true, noRight: true, size: 12 });
           },
           input: { kind: 'number', suffix: '°', answer: 360 / n, tol: 0.01, decimal: !Number.isInteger(360 / n), width: 84 },
-          explain: `<span class="work">\\(360 \\div ${n} = ${Fmt.dp(360 / n, 2)}\\)</span>`
+          explain: `<span class="work">The exterior angles of any polygon add to 360°. A regular polygon's ${n} exterior angles are all equal, so each is \\(360 \\div ${n} = ${Fmt.dp(360 / n, 2)}°\\).</span>`
         });
       })();
 
-      // Q8: spot the mistake — 180n instead of 180(n-2).
+      // Q8: spot the mistake in finding each angle of a regular polygon. The
+      // first wrong line moves around: miscounted sides, a dropped "- 2", the
+      // brackets ignored, or dividing by the triangles instead of the angles.
       (() => {
         const n = rng.pick([5, 6, 7, 8, 9, 10, 12]);
-        const lines = [
-          `The shape has ${n} sides.`,
-          m(`\\text{Sum} = 180 \\times ${n}`),
-          m(`\\text{Sum} = ${180 * n}°`),
-          `Each angle of the regular ${Fmt.polyName(n)} is ${m(`${180 * n} \\div ${n} = 180`)}°.`
-        ];
+        const name = Fmt.polyName(n);
+        const S = 180 * (n - 2), each = Fmt.dp(S / n, 2);
+        const sumLine = k => m(`\\text{Sum} = 180(${k} - 2)`);
+        const eachLine = (tot, by, val) => `Each angle is ${m(`${tot} \\div ${by} = ${val}`)}°.`;
+        const right = `and each of the ${n} equal angles is \\(${S} \\div ${n} = ${each}°\\)`;
+        let lines, wrong, explain;
+        switch (rng.int(0, 3)) {
+          case 0: {
+            const k = n - 1, Sk = 180 * (k - 2);
+            lines = [`A regular ${name} has ${k} sides.`, sumLine(k), m(`\\text{Sum} = ${Sk}°`), eachLine(Sk, k, Fmt.dp(Sk / k, 2))];
+            wrong = 0;
+            explain = `Line 1 is wrong: a ${name} has ${n} sides, not ${k}. The angle sum is \\(180(n - 2) = 180(${n} - 2) = ${S}°\\), ${right}.`;
+            break;
+          }
+          case 1:
+            lines = [`A regular ${name} has ${n} sides.`, m(`\\text{Sum} = 180 \\times ${n}`), m(`\\text{Sum} = ${180 * n}°`), eachLine(180 * n, n, 180)];
+            wrong = 1;
+            explain = `Line 2 forgot the \\(-2\\). The polygon splits into \\(n - 2\\) triangles, so the angle sum is \\(180(${n} - 2) = ${S}°\\), ${right}.`;
+            break;
+          case 2:
+            lines = [`A regular ${name} has ${n} sides.`, sumLine(n), m(`\\text{Sum} = 180 \\times ${n} - 2 = ${180 * n - 2}°`), eachLine(180 * n - 2, n, Fmt.dp((180 * n - 2) / n, 2))];
+            wrong = 2;
+            explain = `Line 3 ignored the brackets. \\(180(${n} - 2)\\) means \\(180 \\times ${n - 2} = ${S}°\\), one 180° for each of the \\(n - 2\\) triangles, ${right}.`;
+            break;
+          default:
+            lines = [`A regular ${name} has ${n} sides.`, sumLine(n), m(`\\text{Sum} = ${S}°`), eachLine(S, n - 2, 180)];
+            wrong = 3;
+            explain = `Line 4 divided by the number of triangles, ${n - 2}. The ${S}° is shared between the ${n} equal angles, not the ${n - 2} triangles, so each angle is \\(${S} \\div ${n} = ${each}°\\). (An angle of 180° would be a straight line, not a corner.)`;
+        }
         out.push({
-          prompt: `Somebody found the angle sum of ${Fmt.an(Fmt.polyName(n))} like this.`,
-          input: { kind: 'spot', lines, wrong: 1 },
-          explain: `<span class="work">Line 2 forgot the \\(-2\\). It should be \\(180(${n} - 2) = ${180 * (n - 2)}°\\), making each angle \\(${Fmt.dp(180 * (n - 2) / n, 2)}°\\).</span>`
+          prompt: `Somebody worked out each interior angle of a regular ${name} like this.`,
+          input: { kind: 'spot', lines, wrong },
+          explain: `<span class="work">${explain}</span>`
         });
       })();
 
@@ -1106,7 +1132,7 @@
           tag: 'Challenge',
           tip: 'Try the exterior angle: it is ' + m(`180 - ${each}`) + ', and they add to 360°.',
           input: { kind: 'number', prefix: m('n') + ' =', answer: n, width: 76 },
-          explain: `<span class="work">Exterior angle \\(= 180 - ${each} = ${180 - each}\\). Then \\(360 \\div ${180 - each} = ${n}\\).</span>`
+          explain: `<span class="work">An interior and exterior angle make a straight line, so each exterior angle is \\(180 - ${each} = ${180 - each}°\\). The exterior angles add to 360°, so there are \\(360 \\div ${180 - each} = ${n}\\) of them: \\(n = ${n}\\).</span>`
         });
       })();
 
@@ -1124,7 +1150,7 @@
             tags: ['A', 'B', 'C', 'D'],
             answer: [0, 1, 2, 3].map(i => order.indexOf(i))
           },
-          explain: '<span class="work">Each one is \\(180(n - 2)\\).</span>'
+          explain: `<span class="work">The interior angles of an \\(n\\)-sided polygon add to \\(180(n - 2)\\). ${ns.map(n => `${cap(Fmt.polyName(n))}: \\(180(${n} - 2) = ${180 * (n - 2)}°\\).`).join(' ')}</span>`
         });
       })();
 
@@ -1133,6 +1159,37 @@
   };
 
   // ═══ 3.5 Parts of a circle ════════════════════════════════════════════════
+  // Sectors and segments are drawn here as solid shaded regions with the whole
+  // edge outlined on top of the circle, so they read as areas rather than as
+  // a chord or a pair of radii. 'chords' is a circle with two ordinary chords,
+  // used when the diagram must not give away the diameter. Every other part
+  // comes from Dia.circlePart.
+  function circleDiagram(d, part) {
+    if (part !== 'sector' && part !== 'segment' && part !== 'chords') return Dia.circlePart(d, part);
+    const INK = 'var(--dia-ink)', HL = 'var(--dia-accent)';
+    const c = [d.w / 2, d.h / 2];
+    const R = Math.min(d.w, d.h) * 0.36;
+    const at = a => Geo.add(c, Geo.fromDir(a, R)).map(v => +v.toFixed(2));
+    d.circle(c, R, { stroke: INK, width: 2 });
+    const region = path => d.add('path', {
+      d: path, fill: HL, 'fill-opacity': 0.32, stroke: HL, 'stroke-width': 2.6, 'stroke-linejoin': 'round'
+    });
+    if (part === 'sector') {
+      const A = at(-65), B = at(35);
+      region(`M ${c[0]} ${c[1]} L ${A[0]} ${A[1]} A ${R} ${R} 0 0 1 ${B[0]} ${B[1]} Z`);
+    }
+    if (part === 'segment') {
+      const A = at(-155), B = at(-25);
+      region(`M ${A[0]} ${A[1]} A ${R} ${R} 0 0 1 ${B[0]} ${B[1]} Z`);
+    }
+    if (part === 'chords') {
+      d.line(at(-150), at(-60), { stroke: HL, width: 3 });
+      d.line(at(110), at(10), { stroke: HL, width: 3 });
+    }
+    d.dot(c, { r: 3, fill: INK });
+    return d;
+  }
+
   Topics.u3e5 = {
     id: 'u3e5', unit: 3,
     title: 'Parts of a Circle',
@@ -1153,7 +1210,7 @@
       {
         title: 'Example 2: sector and segment',
         diagram: { w: 190, h: 165, caption: 'A sector is bounded by two radii and an arc' },
-        draw(d) { Dia.circlePart(d, 'sector'); },
+        draw(d) { circleDiagram(d, 'sector'); },
         steps: [
           'A <strong>sector</strong> is cut by two radii, like a slice of pizza.',
           'A <strong>segment</strong> is cut off by a single straight chord.',
@@ -1175,18 +1232,20 @@
         sector: 'a region between two radii and an arc',
         segment: 'a region cut off by a chord'
       };
+      const art = w => (w === 'circumference' ? 'The' : /^[aeiou]/.test(w) ? 'An' : 'A');
 
       // Q1–5: name the highlighted part.
       const chosen = rng.sample(NAMES, 5);
       chosen.forEach(part => {
-        const distractors = rng.sample(NAMES.filter(n => n !== part), 3);
+        // A diameter is also a chord, so 'chord' would be a second right answer.
+        const distractors = rng.sample(NAMES.filter(n => n !== part && !(part === 'diameter' && n === 'chord')), 3);
         const opts = rng.shuffle([part, ...distractors]);
         out.push({
           prompt: 'What is the highlighted part called?',
           diagram: { w: 165, h: 150 },
-          draw: d => Dia.circlePart(d, part),
+          draw: d => circleDiagram(d, part),
           input: { kind: 'choice', options: opts, correct: opts.indexOf(part) },
-          explain: `<span class="work">A <strong>${part}</strong> is ${DEFS[part]}.</span>`
+          explain: `<span class="work">${art(part)} <strong>${part}</strong> is ${DEFS[part]}.</span>`
         });
       });
 
@@ -1203,7 +1262,9 @@
             tags: ['A', 'B', 'C', 'D'],
             answer: [0, 1, 2, 3].map(i => order.indexOf(i))
           },
-          explain: ''
+          explain: '<span class="work">' + picks.map(p => `${art(p)} <strong>${p}</strong> is ${DEFS[p]}.`).join(' ') +
+            (picks.includes('diameter') && picks.includes('chord')
+              ? ' A diameter is a special chord: the one that passes through the centre.' : '') + '</span>'
         });
       })();
 
@@ -1221,8 +1282,8 @@
           input: { kind: 'number', suffix: unit, answer: fromRadius ? 2 * r : r, tol: 0.01,
                    decimal: !Number.isInteger(fromRadius ? 2 * r : r), width: 80 },
           explain: fromRadius
-            ? `<span class="work">\\(2 \\times ${R} = ${D}\\)</span>`
-            : `<span class="work">\\(${D} \\div 2 = ${R}\\)</span>`
+            ? `<span class="work">The diameter is twice the radius: \\(2 \\times ${R} = ${D}\\) ${unit}.</span>`
+            : `<span class="work">The radius is half the diameter: \\(${D} \\div 2 = ${R}\\) ${unit}.</span>`
         });
       }
 
@@ -1260,7 +1321,7 @@
           { prompt: 'The edge of a <strong>segment</strong> is made up of what?', part: 'segment',
             right: 'a chord and an arc', wrong: ['two radii and an arc', 'two chords', 'a radius and a tangent'],
             why: 'A straight chord cuts it off, and the arc is its curved edge.' },
-          { prompt: 'What is the longest chord a circle can have?', part: 'diameter',
+          { prompt: 'What is the longest chord a circle can have?', part: 'chords',
             right: 'a diameter', wrong: ['a radius', 'a tangent', 'an arc'],
             why: 'A diameter is a chord through the centre, and no chord is longer.' },
           { prompt: 'How many radii laid end to end make one diameter?', part: 'diameter',
@@ -1272,7 +1333,7 @@
           prompt: ask.prompt,
           tag: 'Challenge',
           diagram: { w: 150, h: 135 },
-          draw: d => Dia.circlePart(d, ask.part),
+          draw: d => circleDiagram(d, ask.part),
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right), wide: true },
           explain: `<span class="work">${ask.why}</span>`
         });
@@ -1296,6 +1357,15 @@
   // The cube is drawn from one of several different nets.
   const CUBE_NETS = ['cube', 'cube2', 'cube3', 'cube4', 'cube5', 'cube6', 'cube7'];
   const netFor = (rng, k) => (k === 'cube' ? rng.pick(CUBE_NETS) : k);
+  // What each net is made of, and how it folds up.
+  const NET_FOLD = {
+    cube:            'six identical squares, one for each face, fold up into a cube',
+    cuboid:          'six rectangles, in three matching pairs, fold up into a cuboid: opposite faces match',
+    squarePyramid:   'one square and four triangles fold into a square-based pyramid: the square is the base and the triangles fold up to meet at a point',
+    triangularPrism: 'two triangles and three rectangles (squares here) fold into a triangular prism: the rectangles wrap round to make the sides and the triangles close the two ends',
+    openBox:         'five squares fold into an open box: one is the base and four fold up as the sides, and there is no sixth square for a lid',
+    tetrahedron:     'four equal triangles fold into a triangular-based pyramid: one is the base and the other three fold up to meet at a point'
+  };
 
   Topics.u3e6 = {
     id: 'u3e6', unit: 3,
@@ -1331,7 +1401,8 @@
 
       // Q1–3: which solid does this net fold into?
       rng.sample(withNets, 3).forEach(k => {
-        const wrong = rng.sample(withNets.filter(x => x !== k), 3).map(x => SOLIDS[x].name);
+        // A cube is also a cuboid, so 'cuboid' would be a second right answer.
+        const wrong = rng.sample(withNets.filter(x => x !== k && !(k === 'cube' && x === 'cuboid')), 3).map(x => SOLIDS[x].name);
         const opts = rng.shuffle([SOLIDS[k].name, ...wrong]);
         const drawn = netFor(rng, k);
         out.push({
@@ -1339,7 +1410,7 @@
           diagram: { w: 180, h: 160 },
           draw: d => Dia.net(d, drawn),
           input: { kind: 'choice', options: opts, correct: opts.indexOf(SOLIDS[k].name), wide: true },
-          explain: `<span class="work">It has ${SOLIDS[k].faces} faces${k === 'cuboid' ? ', in rectangles of different sizes,' : k === 'cube' ? ', all identical squares,' : ''} which makes ${Fmt.an(SOLIDS[k].name)}.</span>`
+          explain: `<span class="work">${cap(NET_FOLD[k])}.</span>`
         });
       });
 
@@ -1360,7 +1431,11 @@
               { text: 'Vertices' }, { input: { answer: s.vertices, width: 58 } }
             ]
           },
-          explain: `<span class="work">${s.faces} faces, ${s.edges} edges, ${s.vertices} vertices. (Check: \\(F + V - E = ${s.faces} + ${s.vertices} - ${s.edges} = 2\\).)</span>`
+          explain: `<span class="work">${cap(Fmt.an(s.name))} has ${s.faces} faces, ${s.edges} edges and ${s.vertices} vertices. ` +
+            (s.faces + s.vertices - s.edges === 2
+              ? `Check with Euler's rule for solids, \\(F + V - E = 2\\): \\(${s.faces} + ${s.vertices} - ${s.edges} = 2\\). ✓`
+              : `Euler's rule \\(F + V - E = 2\\) is for closed solids. Here \\(${s.faces} + ${s.vertices} - ${s.edges} = ${s.faces + s.vertices - s.edges}\\), one less, because the missing lid is a missing face: put it back and \\(${s.faces + 1} + ${s.vertices} - ${s.edges} = ${s.faces + 1 + s.vertices - s.edges}\\).`) +
+            '</span>'
         });
       })();
 
@@ -1374,8 +1449,8 @@
             : `A shape is enlarged by a scale factor of ${k}. A side of ${L} cm becomes how long?`,
           input: { kind: 'number', suffix: 'cm', answer: reverse ? L : L * k, width: 76 },
           explain: reverse
-            ? `<span class="work">\\(${L * k} \\div ${k} = ${L}\\)</span>`
-            : `<span class="work">\\(${L} \\times ${k} = ${L * k}\\)</span>`
+            ? `<span class="work">An enlargement multiplies every length by the scale factor, so to go back, divide by it: \\(${L * k} \\div ${k} = ${L}\\) cm.</span>`
+            : `<span class="work">An enlargement multiplies every length by the scale factor: \\(${L} \\times ${k} = ${L * k}\\) cm.</span>`
         });
       }
 
@@ -1386,23 +1461,50 @@
           prompt: `A shape of area ${A} cm² is enlarged by a scale factor of ${k}. What is the new area?`,
           tip: 'Area scales by the square of the scale factor.',
           input: { kind: 'number', suffix: 'cm²', answer: A * k * k, width: 84 },
-          explain: `<span class="work">\\(${A} \\times ${k}^2 = ${A} \\times ${k * k} = ${A * k * k}\\)</span>`
+          explain: `<span class="work">Length and width are both multiplied by ${k}, so area is multiplied by the scale factor squared: \\(${A} \\times ${k}^2 = ${A} \\times ${k * k} = ${A * k * k}\\) cm².</span>`
         });
       })();
 
-      // Q8: spot the mistake — scaled area by k instead of k².
+      // Q8: spot the mistake in enlarging an area. The first wrong line moves
+      // around: the wrong rule stated, k used instead of k², k² worked out as
+      // 2k, or k² added instead of multiplied.
       (() => {
-        const k = rng.int(2, 5), A = rng.int(3, 20);
-        const lines = [
-          `The scale factor is ${k}.`,
-          m(`\\text{New area} = ${A} \\times ${k}`),
-          m(`\\text{New area} = ${A * k}\\text{ cm}^2`),
-          `So the enlarged shape has area ${A * k} cm².`
-        ];
+        const variant = rng.int(0, 3);
+        // k = 2 would make 2k the same as k², hiding the variant-2 mistake.
+        const k = variant === 2 ? rng.int(3, 5) : rng.int(2, 5), A = rng.int(3, 20);
+        const calc = `\\(${A} \\times ${k}^2 = ${A} \\times ${k * k} = ${A * k * k}\\) cm²`;
+        const right = `Area is multiplied by the scale factor squared: ${calc}.`;
+        let lines, wrong, explain;
+        switch (variant) {
+          case 0:
+            lines = [`Lengths are multiplied by ${k}, so the area is multiplied by ${k} too.`,
+                     m(`\\text{New area} = ${A} \\times ${k}`), m(`\\text{New area} = ${A * k}\\text{ cm}^2`),
+                     `So the enlarged shape has area ${A * k} cm².`];
+            wrong = 0;
+            explain = `Line 1 is wrong: length and width are both multiplied by ${k}, so area is multiplied by \\(${k}^2\\), not ${k}: ${calc}.`;
+            break;
+          case 1:
+            lines = [`The scale factor is ${k}.`, m(`\\text{New area} = ${A} \\times ${k}`),
+                     m(`\\text{New area} = ${A * k}\\text{ cm}^2`), `So the enlarged shape has area ${A * k} cm².`];
+            wrong = 1;
+            explain = `Line 2 used the scale factor once. ${right}`;
+            break;
+          case 2:
+            lines = [`The scale factor is ${k}.`, `Area is multiplied by the scale factor squared.`, m(`${k}^2 = ${2 * k}`),
+                     m(`\\text{New area} = ${A} \\times ${2 * k} = ${A * 2 * k}\\text{ cm}^2`)];
+            wrong = 2;
+            explain = `Line 3 worked out \\(${k}^2\\) as \\(2 \\times ${k}\\). Squaring means multiplying by itself: \\(${k}^2 = ${k} \\times ${k} = ${k * k}\\). ${right}`;
+            break;
+          default:
+            lines = [`The scale factor is ${k}.`, `Area is multiplied by the scale factor squared.`, m(`${k}^2 = ${k * k}`),
+                     m(`\\text{New area} = ${A} + ${k * k} = ${A + k * k}\\text{ cm}^2`)];
+            wrong = 3;
+            explain = `Line 4 added \\(${k * k}\\) instead of multiplying by it. ${right}`;
+        }
         out.push({
           prompt: `Somebody enlarged a shape of area ${A} cm² by a scale factor of ${k} like this.`,
-          input: { kind: 'spot', lines, wrong: 1 },
-          explain: `<span class="work">Line 2 used the scale factor once. Area needs \\(${k}^2 = ${k * k}\\), giving \\(${A} \\times ${k * k} = ${A * k * k}\\) cm².</span>`
+          input: { kind: 'spot', lines, wrong },
+          explain: `<span class="work">${explain}</span>`
         });
       })();
 
@@ -1410,10 +1512,10 @@
       (() => {
         const k = rng.int(2, 6), L = rng.int(2, 9);
         out.push({
-          prompt: `A ${L} cm side is enlarged to ${L * k} cm. What is the scale factor?`,
+          prompt: `${L === 8 ? 'An' : 'A'} ${L} cm side is enlarged to ${L * k} cm. What is the scale factor?`,
           tag: 'Challenge',
           input: { kind: 'number', answer: k, width: 76 },
-          explain: `<span class="work">\\(${L * k} \\div ${L} = ${k}\\)</span>`
+          explain: `<span class="work">The scale factor is new length ÷ original length: \\(${L * k} \\div ${L} = ${k}\\).</span>`
         });
       })();
 
