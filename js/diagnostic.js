@@ -84,7 +84,17 @@ const Diagnostic = (() => {
       const tagged = usable.filter(isTagged);
       pool = tagged.length ? tagged : usable.slice(Math.floor(usable.length * 0.6));
     }
-    return rng.pick(pool.length ? pool : usable);
+    // One question decides a topic, so a lucky guess counts for a lot.
+    // Within the chosen part of the set, prefer an answer the student has to
+    // produce (a typed number or fill-in, not just a term to recall: a
+    // diagnostic should test the idea, not only its name). Failing that,
+    // avoid the easiest formats to guess: fewer than four options to choose
+    // from, or fewer than four lines to pick from.
+    const recallOnly = q => q.input.kind === 'word' && q.input.forgive;
+    const produced = pool.filter(q => ['number', 'fill', 'word'].includes(q.input.kind) && !recallOnly(q));
+    const fair = pool.filter(q => !(q.input.kind === 'choice' && q.input.options.length < 4) && !(q.input.kind === 'spot' && q.input.lines.length < 4));
+    const best = produced.length ? produced : fair.length ? fair : pool;
+    return rng.pick(best.length ? best : usable);
   }
 
   /**
