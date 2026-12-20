@@ -43,6 +43,9 @@
       // Some questions need a non-zero constant, or the collected equation
       // reads the same before and after the constants are dealt with.
       if (opt.nonZeroConst && parts.reduce((s, p) => s + p.b, 0) === 0) continue;
+      // Questions with "□x + □ = □" boxes need the collected number to be
+      // positive, or the fixed "+" would read "+ −60" or "+ 0".
+      if (opt.minConstSum && parts.reduce((s, p) => s + p.b, 0) < opt.minConstSum) continue;
 
       parts.forEach(p => { p.tex = S([[p.a, 'x'], [p.b, '']]); });
       // Two identical labels make the diagram ambiguous.
@@ -72,8 +75,10 @@
       const e = angleExprs(rng, total, n, o);
       if (e) return e;
     }
-    // Hand-built fallback: near-equal angles, every coefficient 1.
-    const x = Math.max(5, Math.round(total / n));
+    // Hand-built fallback: near-equal angles, every coefficient 1. When a
+    // positive collected number is needed, x sits below the mean angle so
+    // the numbers add to more than zero.
+    const x = Math.max(5, Math.round(total / n) - (opt.minConstSum ? Math.max(10, opt.minConstSum) : 0));
     const spread = Math.min(12, Math.floor(total / (n * 4)));
     const angles = [];
     let used = 0;
@@ -101,6 +106,18 @@
   });
 
   const equationTex = e => m(`${S([[e.coefSum, 'x'], [e.constSum, '']])} = ${e.total}`);
+
+  /**
+   * Solving ax + b = cx + d: take the SMALLER x term from both sides, so the
+   * x term left over is positive and we never divide by a negative.
+   */
+  const bothSidesX = (a, b, c, d) => {
+    if (a > c) {
+      return `Take ${m(T(c, 'x'))} from both sides: ${m(`${S([[a - c, 'x'], [b, '']])} = ${d}`)}. ${Fmt.solveSteps(a - c, b, d)}`;
+    }
+    return `Take ${m(T(a, 'x'))} from both sides: ${m(`${b} = ${S([[c - a, 'x'], [d, '']])}`)}, ` +
+           `which is ${m(`${S([[c - a, 'x'], [d, '']])} = ${b}`)}. ${Fmt.solveSteps(c - a, d, b)}`;
+  };
 
   // ═══ 4.1 Build the angle equation ═════════════════════════════════════════
   Topics.u4e1 = {
@@ -150,26 +167,36 @@
       const out = [];
       const hard = diff !== 'core';
 
-      // Q1–2: what do the angles add to?
+      // Q1–2: what do the angles add to? Two different settings.
+      const settings = rng.sample([
+        { text: 'the three angles of a triangle',            total: 180,
+          why: 'The angles in any triangle add to 180°.' },
+        { text: 'the angles on a straight line',             total: 180,
+          why: 'A straight line is half a turn, so the angles on it add to 180°.' },
+        { text: 'the angles meeting at a point',             total: 360,
+          why: 'Angles at a point go all the way round, which is a full turn of 360°.' },
+        { text: 'the four angles of a quadrilateral',        total: 360,
+          why: 'A diagonal splits a quadrilateral into two triangles, so its angles add to \\(2 \\times 180 = 360\\)°.' },
+        { text: 'the five angles of a pentagon',             total: 540,
+          why: 'From one corner a pentagon splits into three triangles: \\(180(n - 2) = 180 \\times 3 = 540\\)°.' },
+        { text: 'the six angles of a hexagon',               total: 720,
+          why: 'From one corner a hexagon splits into four triangles: \\(180(n - 2) = 180 \\times 4 = 720\\)°.' },
+        { text: 'the exterior angles of any polygon',        total: 360,
+          why: 'Walking once round any polygon you turn through one full turn, so the exterior angles add to 360°.' },
+        { text: 'the two angles that make up a right angle', total: 90,
+          why: 'Together the two angles fill a right angle, which is 90°.' },
+        { text: 'the angles in a full turn',                 total: 360,
+          why: 'A full turn is 360°.' }
+      ], 2);
       for (let i = 0; i < 2; i++) {
-        const setting = rng.pick([
-          { text: 'the three angles of a triangle',            total: 180 },
-          { text: 'the angles on a straight line',             total: 180 },
-          { text: 'the angles meeting at a point',             total: 360 },
-          { text: 'the four angles of a quadrilateral',        total: 360 },
-          { text: 'the five angles of a pentagon',             total: 540 },
-          { text: 'the six angles of a hexagon',               total: 720 },
-          { text: 'the exterior angles of any polygon',        total: 360 },
-          { text: 'the two angles that make up a right angle', total: 90 },
-          { text: 'the angles in a full turn',                 total: 360 }
-        ]);
+        const setting = settings[i];
         // The right total and three others from the usual totals.
         const values = [setting.total, ...rng.sample([90, 180, 360, 540, 720].filter(v => v !== setting.total), 3)];
         const opts = rng.shuffle(values.map(v => ({ html: deg(v), right: v === setting.total })));
         out.push({
           prompt: `What do ${setting.text} add up to?`,
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right) },
-          explain: `<span class="work">${setting.total === 90 ? 'A right angle is 90°.' : setting.total === 180 ? 'Half a turn.' : setting.total === 360 ? 'A full turn.' : `\\(180(n - 2)\\) with \\(n = ${setting.total / 180 + 2}\\).`}</span>`
+          explain: `<span class="work">${setting.why}</span>`
         });
       }
 
@@ -178,7 +205,7 @@
         const onLine = i === 0;
         const total = onLine ? 180 : 360;
         const n = onLine ? 2 : 3;
-        const e = needExprs(rng, total, n, { minAngle: 45, maxCoef: hard ? 4 : 3 });
+        const e = needExprs(rng, total, n, { minAngle: 45, maxCoef: hard ? 4 : 3, minConstSum: 1 });
         // Rays at the running totals of the real angles. On a straight line we
         // need the closing ray at 180°; round a point the last angle closes
         // back onto the first ray, so the marks wrap instead.
@@ -196,13 +223,13 @@
           diagram: { w: 255, h: onLine ? 150 : 185 },
           draw: d => Dia.angleFan(d, { lowCentre: onLine, baseline: onLine, rays, marks }),
           input: equationBoxes(e),
-          explain: `<span class="work">${e.parts.map(p => `(${p.tex})`).join(' + ')} = ${e.total}, which collects to ${equationTex(e)}.</span>`
+          explain: `<span class="work">${onLine ? 'Angles on a straight line add to 180°' : 'Angles at a point add to 360°'}, so \\(${e.parts.map(p => `(${p.tex})`).join(' + ')} = ${e.total}\\). Collect the \\(x\\) terms and the numbers: ${equationTex(e)}.</span>`
         });
       }
 
       // Q5–6: triangle, build the equation.
       for (let i = 0; i < 2; i++) {
-        const e = needExprs(rng, 180, 3, { minAngle: 35, maxAngle: 110, maxCoef: hard ? 4 : 3 });
+        const e = needExprs(rng, 180, 3, { minAngle: 35, maxAngle: 110, maxCoef: hard ? 4 : 3, minConstSum: 1 });
         const A = e.parts.map(p => p.angle);
         out.push({
           prompt: 'Write the equation for the angles of this triangle.',
@@ -216,14 +243,20 @@
             }));
           },
           input: equationBoxes(e),
-          explain: `<span class="work">The angles total 180°: ${e.parts.map(p => `(${p.tex})`).join(' + ')} = 180, so ${equationTex(e)}.</span>`
+          explain: `<span class="work">The angles in a triangle add to 180°, so \\(${e.parts.map(p => `(${p.tex})`).join(' + ')} = 180\\). Collect the \\(x\\) terms and the numbers: ${equationTex(e)}.</span>`
         });
       }
 
       // Q7: spot the mistake — collected the numbers into the x term.
       (() => {
-        const e = needExprs(rng, 180, 3, { minAngle: 35, maxAngle: 110, maxCoef: 3, nonZeroConst: true });
-        const bogus = e.coefSum + e.constSum;
+        // The numbers must add to something positive (at least 2), so the
+        // wrong line is a believable slip with a positive x. A whole-number
+        // wrong answer is preferred when one turns up.
+        let e, bogus, t = 0;
+        do {
+          e = needExprs(rng, 180, 3, { minAngle: 35, maxAngle: 110, maxCoef: 3, minConstSum: 2 });
+          bogus = e.coefSum + e.constSum;
+        } while (180 % bogus !== 0 && ++t < 40);
         const lines = [
           'The angles of a triangle add to 180°.',
           m(`${e.parts.map(p => `(${p.tex})`).join(' + ')} = 180`),
@@ -250,7 +283,7 @@
         out.push({
           prompt: 'Put these steps into the order you would work through them.',
           input: { kind: 'order', items: order.map(i => items[i]), answer: [0, 1, 2, 3].map(i => order.indexOf(i)) },
-          explain: '<span class="work">Total first, then the sum, then collect, then solve.</span>'
+          explain: '<span class="work">You need the total before you can write the equation, so that comes first. Then write the angles as a sum, collect like terms, and finally solve by doing the same to both sides.</span>'
         });
       })();
 
@@ -258,11 +291,11 @@
       (() => {
         let e = null, pts = null;
         for (let t = 0; t < 120 && !pts; t++) {
-          e = angleExprs(rng, 360, 4, { minAngle: 55, maxAngle: 150, maxCoef: 3 });
+          e = angleExprs(rng, 360, 4, { minAngle: 55, maxAngle: 150, maxCoef: 3, minConstSum: 1 });
           if (!e) continue;
           pts = Geo.polygonFromAngles(e.parts.map(p => p.angle), rng);
         }
-        if (!e) e = needExprs(rng, 360, 4, { minAngle: 55, maxAngle: 150, maxCoef: 3 });
+        if (!e) e = needExprs(rng, 360, 4, { minAngle: 55, maxAngle: 150, maxCoef: 3, minConstSum: 1 });
         out.push({
           prompt: 'Write the equation for the angles of this quadrilateral.',
           tag: 'Challenge',
@@ -273,7 +306,7 @@
             e.parts.forEach((part, k) => d.angleArc(p, k, { label: part.tex, r: 16, size: 11 }));
           }) : undefined,
           input: equationBoxes(e),
-          explain: `<span class="work">A quadrilateral totals \\(180(4 - 2) = 360°\\), so ${equationTex(e)}.</span>`
+          explain: `<span class="work">The angles in a quadrilateral add to \\(180(4 - 2) = 360\\)°. Add the four expressions and collect like terms: ${equationTex(e)}.</span>`
         });
       })();
 
@@ -281,11 +314,11 @@
       (() => {
         let e = null, pts = null;
         for (let t = 0; t < 120 && !pts; t++) {
-          e = angleExprs(rng, 540, 5, { minAngle: 75, maxAngle: 150, maxCoef: 3, maxConst: 55 });
+          e = angleExprs(rng, 540, 5, { minAngle: 75, maxAngle: 150, maxCoef: 3, maxConst: 55, minConstSum: 1 });
           if (!e) continue;
           pts = Geo.polygonFromAngles(e.parts.map(p => p.angle), rng);
         }
-        if (!e) e = needExprs(rng, 540, 5, { minAngle: 75, maxAngle: 150, maxCoef: 3, maxConst: 55 });
+        if (!e) e = needExprs(rng, 540, 5, { minAngle: 75, maxAngle: 150, maxCoef: 3, maxConst: 55, minConstSum: 1 });
         out.push({
           prompt: 'Write the equation for the angles of this pentagon.',
           tag: 'Challenge',
@@ -297,7 +330,7 @@
             e.parts.forEach((part, k) => d.angleArc(p, k, { label: part.tex, r: 15, size: 10.5 }));
           }) : undefined,
           input: equationBoxes(e),
-          explain: `<span class="work">\\(180(5 - 2) = 540°\\), so ${equationTex(e)}.</span>`
+          explain: `<span class="work">The angles in a pentagon add to \\(180(5 - 2) = 540\\)°. Add the five expressions and collect like terms: ${equationTex(e)}.</span>`
         });
       })();
 
@@ -354,7 +387,7 @@
             ]
           }),
           input: { kind: 'number', prefix: m('x') + ' =', answer: e.x, width: 76 },
-          explain: `<span class="work">${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} The angles are ${e.parts.map(p => deg(p.angle)).join(' and ')}.</span>`
+          explain: `<span class="work">Angles on a straight line add to 180°, so \\(${e.parts.map(p => `(${p.tex})`).join(' + ')} = ${e.total}\\). Collect like terms: ${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} The angles are ${e.parts.map(p => deg(p.angle)).join(' and ')}.</span>`
         });
       }
 
@@ -371,7 +404,7 @@
             e.parts.forEach((part, k) => d.angleArc(p, k, { label: part.tex, size: 11, gap: 16 }));
           },
           input: { kind: 'number', prefix: m('x') + ' =', answer: e.x, width: 76 },
-          explain: `<span class="work">${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} Checking: ${A.map(deg).join(' + ')} = 180°. ✓</span>`
+          explain: `<span class="work">The angles in a triangle add to 180°, so \\(${e.parts.map(p => `(${p.tex})`).join(' + ')} = ${e.total}\\). Collect like terms: ${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} Checking: ${A.map(deg).join(' + ')} = 180°. ✓</span>`
         });
       }
 
@@ -400,7 +433,7 @@
               { text: '&nbsp;&nbsp;angle =' }, { input: { answer: A[which], width: 62 } }, { text: '°' }
             ]
           },
-          explain: `<span class="work">${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} Then \\(${e.parts[which].tex} = ${A[which]}\\)°.</span>`
+          explain: `<span class="work">The angles in a triangle add to 180°. Collect like terms: ${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} Substitute back: \\(${e.parts[which].tex.replace(/(\d*)x/, (_, c) => c ? `${c}(${e.x})` : `${e.x}`)} = ${A[which]}\\)°.</span>`
         });
       }
 
@@ -470,7 +503,7 @@
             ]
           }),
           input: { kind: 'number', prefix: m('x') + ' =', answer: x, width: 76 },
-          explain: `<span class="work">\\(${S([[a, 'x'], [b, '']])} = ${S([[c, 'x'], [dd, '']])}\\). Take ${m(T(c, 'x'))} from both sides: ${m(`${S([[a - c, 'x'], [b, '']])} = ${dd}`)}. ${Fmt.solveSteps(a - c, b, dd)} Both angles are ${deg(ang)}.</span>`
+          explain: `<span class="work">Vertically opposite angles are equal, so \\(${S([[a, 'x'], [b, '']])} = ${S([[c, 'x'], [dd, '']])}\\). ${bothSidesX(a, b, c, dd)} Both angles are ${deg(ang)}.</span>`
         });
       })();
 
@@ -501,7 +534,7 @@
               { text: '&nbsp;&nbsp;largest =' }, { input: { answer: biggest, width: 62 } }, { text: '°' }
             ]
           },
-          explain: `<span class="work">${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} The angles come to ${A.map(deg).join(', ')}, so the largest is ${deg(biggest)}.</span>`
+          explain: `<span class="work">The angles in a quadrilateral add to 360°. Collect like terms: ${equationTex(e)}. ${Fmt.solveSteps(e.coefSum, e.constSum, e.total)} Substitute back: the angles are ${A.map(deg).join(', ')}, so the largest is ${deg(biggest)}.</span>`
         });
       })();
 
@@ -545,38 +578,62 @@
         d.sideLabel(p, 1, labW, { gap: 15 });
       };
 
+      /**
+       * A rectangle with width ax + b and length cx + d, from a few shapes so
+       * it is not always x by x + k. The real sides keep a sensible aspect
+       * ratio, so the drawing stays true to the labels.
+       */
+      const rectShape = xHi => {
+        let r;
+        do {
+          const x = rng.int(3, xHi);
+          r = rng.pick([
+            { a: 1, b: 0, c: 1, d: rng.int(1, 8) },               // x by x + k
+            { a: 2, b: 0, c: 1, d: rng.int(1, 8) },               // 2x by x + k
+            { a: 1, b: rng.int(1, 6), c: 1, d: rng.int(1, 8) }    // x + p by x + q
+          ]);
+          r.x = x;
+          r.w = r.a * x + r.b; r.l = r.c * x + r.d;
+        } while (r.w === r.l || r.l / r.w < 0.55 || r.l / r.w > 1.9);
+        // Call the longer side the length.
+        if (r.w > r.l) [r.a, r.b, r.c, r.d, r.w, r.l] = [r.c, r.d, r.a, r.b, r.l, r.w];
+        r.texW = S([[r.a, 'x'], [r.b, '']]);
+        r.texL = S([[r.c, 'x'], [r.d, '']]);
+        r.coef = 2 * (r.a + r.c); r.cons = 2 * (r.b + r.d);
+        const br = t => /[+-]/.test(t) ? `(${t})` : t;
+        r.sumTex = `${br(r.texW)} + ${br(r.texL)} + ${br(r.texW)} + ${br(r.texL)}`;
+        r.collected = S([[r.coef, 'x'], [r.cons, '']]);
+        return r;
+      };
+
       // Q1–2: write the perimeter expression.
       for (let i = 0; i < 2; i++) {
-        const k = rng.int(1, 6);
-        const wCoef = 1, lCoef = 1;
-        const x = rng.int(3, 14);
-        const w = x, l = x + k;
+        const r = rectShape(14);
         out.push({
-          prompt: `A rectangle is ${m('x')} cm wide and ${m(`x + ${k}`)} cm long. Write its perimeter in collected form.`,
+          prompt: `A rectangle is ${m(r.texW)} cm wide and ${m(r.texL)} cm long. Write its perimeter in collected form.`,
           diagram: { w: 230, h: 150 },
-          draw: rectDraw(w, l, m('x'), m(`x + ${k}`)),
+          draw: rectDraw(r.w, r.l, m(r.texW), m(r.texL)),
           input: {
             kind: 'fill',
             parts: [
-              { text: 'Perimeter =' }, { input: { answer: 4, width: 54 } }, { text: m('x') },
-              { text: '+' }, { input: { answer: 2 * k, width: 54 } }, { text: 'cm' }
+              { text: 'Perimeter =' }, { input: { answer: r.coef, width: 54 } }, { text: m('x') },
+              { text: '+' }, { input: { answer: r.cons, width: 54 } }, { text: 'cm' }
             ]
           },
-          explain: `<span class="work">\\(x + (x+${k}) + x + (x+${k}) = 4x + ${2 * k}\\)</span>`
+          explain: `<span class="work">The perimeter is the sum of all four sides, two of each: \\(${r.sumTex}\\). Collect the \\(x\\) terms and the numbers: \\(${r.collected}\\).</span>`
         });
       }
 
       // Q3–4: find x from the perimeter.
       for (let i = 0; i < 2; i++) {
-        const k = rng.int(1, 8);
-        const x = rng.int(3, 16);
-        const P = 4 * x + 2 * k;
+        const r = rectShape(16);
+        const P = r.coef * r.x + r.cons;
         out.push({
-          prompt: `A rectangle is ${m('x')} cm wide and ${m(`x + ${k}`)} cm long. Its perimeter is ${P} cm. Find ${m('x')}.`,
+          prompt: `A rectangle is ${m(r.texW)} cm wide and ${m(r.texL)} cm long. Its perimeter is ${P} cm. Find ${m('x')}.`,
           diagram: { w: 230, h: 150 },
-          draw: rectDraw(x, x + k, m('x'), m(`x + ${k}`)),
-          input: { kind: 'number', prefix: m('x') + ' =', answer: x, width: 76 },
-          explain: `<span class="work">\\(4x + ${2 * k} = ${P}\\). ${Fmt.solveSteps(4, 2 * k, P)} The rectangle is ${x} cm by ${x + k} cm.</span>`
+          draw: rectDraw(r.w, r.l, m(r.texW), m(r.texL)),
+          input: { kind: 'number', prefix: m('x') + ' =', answer: r.x, width: 76 },
+          explain: `<span class="work">The perimeter is the sum of all four sides: \\(${r.sumTex} = ${r.collected}\\). So \\(${r.collected} = ${P}\\). ${Fmt.solveSteps(r.coef, r.cons, P)} The rectangle is ${r.w} cm by ${r.l} cm.</span>`
         });
       }
 
@@ -604,10 +661,12 @@
             const B = Math.acos((s0 * s0 + s2 * s2 - s1 * s1) / (2 * s0 * s2)) * G.DEG;
             const p = G.fit(G.triangleFromAngles(A, B, 180 - A - B), 235, 165, 36);
             d.polygon(p);
-            a.forEach((c, i) => d.sideLabel(p, i, m(S([[c, 'x'], [b[i], '']])), { gap: 15, size: 11.5 }));
+            // Angle k sits opposite side k, so side k runs from vertex k + 1
+            // to vertex k + 2: that is sideLabel index (k + 1) % 3.
+            a.forEach((c, i) => d.sideLabel(p, (i + 1) % 3, m(S([[c, 'x'], [b[i], '']])), { gap: 15, size: 11.5 }));
           },
           input: { kind: 'number', prefix: m('x') + ' =', answer: x, width: 76 },
-          explain: `<span class="work">\\(${S([[coefSum, 'x'], [constSum, '']])} = ${P}\\). ${Fmt.solveSteps(coefSum, constSum, P)} The sides are ${sides.join(', ')} cm.</span>`
+          explain: `<span class="work">The perimeter is the sum of the three sides. Collect like terms: \\(${S([[coefSum, 'x'], [constSum, '']])} = ${P}\\). ${Fmt.solveSteps(coefSum, constSum, P)} The sides are ${sides.join(', ')} cm.</span>`
         });
       })();
 
@@ -634,7 +693,7 @@
               { text: '&nbsp;&nbsp;side =' }, { input: { answer: side, width: 58 } }, { text: 'cm' }
             ]
           },
-          explain: `<span class="work">\\(${P} \\div ${n} = ${side}\\) per side, so \\(${S([[a, 'x'], [b, '']])} = ${side}\\). ${Fmt.solveSteps(a, b, side)}</span>`
+          explain: `<span class="work">A regular ${Fmt.polyName(n)} has ${n} equal sides, so each is \\(${P} \\div ${n} = ${side}\\) cm, so \\(${S([[a, 'x'], [b, '']])} = ${side}\\). ${Fmt.solveSteps(a, b, side)}</span>`
         });
       })();
 
@@ -649,9 +708,9 @@
           m(`${S([[2, 'x'], [k, '']])} = ${P}`)
         ];
         out.push({
-          prompt: 'Somebody found the perimeter of a rectangle like this.',
+          prompt: `A rectangle has a perimeter of ${P} cm. Somebody started finding ${m('x')} like this.`,
           input: { kind: 'spot', lines, wrong: 1 },
-          explain: `<span class="work">Line 2 used only two sides. A rectangle has four: \\(2x + 2(x + ${k}) = 4x + ${2 * k}\\).</span>`
+          explain: `<span class="work">Line 2 used only two sides. The perimeter is all four sides: \\(2x + 2(x + ${k}) = 4x + ${2 * k}\\). So \\(4x + ${2 * k} = ${P}\\). ${Fmt.solveSteps(4, 2 * k, P)}</span>`
         });
       })();
 
@@ -666,7 +725,7 @@
           diagram: { w: 225, h: 148 },
           draw: rectDraw(x, x + k, m('x'), m(`x + ${k}`)),
           input: { kind: 'number', suffix: 'cm²', answer: x * (x + k), width: 84 },
-          explain: `<span class="work">\\(${x} \\times ${x + k} = ${x * (x + k)}\\)</span>`
+          explain: `<span class="work">Area is width × length. With \\(x = ${x}\\) the sides are ${x} cm and ${x + k} cm, so the area is \\(${x} \\times ${x + k} = ${x * (x + k)}\\) cm².</span>`
         });
       })();
 
@@ -689,7 +748,7 @@
               { text: '&nbsp;&nbsp;length =' }, { input: { answer: a * x + b, width: 62 } }, { text: 'cm' }
             ]
           },
-          explain: `<span class="work">\\(${S([[a, 'x'], [b, '']])} = ${S([[c, 'x'], [dd, '']])}\\). Take ${m(T(c, 'x'))} from both sides: ${m(`${S([[a - c, 'x'], [b, '']])} = ${dd}`)}. ${Fmt.solveSteps(a - c, b, dd)} So each side is ${a * x + b} cm.</span>`
+          explain: `<span class="work">The two sides are equal, so \\(${S([[a, 'x'], [b, '']])} = ${S([[c, 'x'], [dd, '']])}\\). ${bothSidesX(a, b, c, dd)} So each side is ${a * x + b} cm.</span>`
         });
       })();
 
@@ -710,15 +769,17 @@
         const P = lin(2 * (a + c), 2 * (b + d));
         const half = lin(a + c, b + d);
         const area = `${a * c === 1 ? '' : a * c}x^2` + (a * d + b * c ? ` + ${a * d + b * c === 1 ? '' : a * d + b * c}x` : '') + (b * d ? ` + ${b * d}` : '');
-        const xOnly = lin(2 * (a + c), b + d);
-        const cands = [P, half, area, xOnly].filter((v, i, all) => all.indexOf(v) === i);
+        // Doubling the numbers twice gives a bigger constant than the right
+        // answer, so "pick the biggest numbers" is not a shortcut.
+        const doubled = lin(2 * (a + c), 4 * (b + d));
+        const cands = [P, half, area, doubled].filter((v, i, all) => all.indexOf(v) === i);
         while (cands.length < 4) cands.push(lin(a + c + cands.length, 2 * (b + d)));
         const opts = rng.shuffle(cands.map((v, i) => ({ html: m(v), right: i === 0 })));
         out.push({
           prompt: `Which expression is the perimeter of a rectangle ${m(side(a, b))} cm by ${m(side(c, d))} cm?`,
           tag: 'Challenge',
           input: { kind: 'choice', options: opts, correct: opts.findIndex(o => o.right) },
-          explain: `<span class="work">Four sides, two of each: \\(2(${side(a, b)}) + 2(${side(c, d)}) = ${P}\\). The \\(x^2\\) option is the area.</span>`
+          explain: `<span class="work">Four sides, two of each: \\(2(${side(a, b)}) + 2(${side(c, d)}) = ${P}\\). Two pairs of sides means the numbers are doubled once: ${2 * (b + d)}, not ${4 * (b + d)}. ${m(half)} counts just two sides, and the \\(x^2\\) option is the area.</span>`
         });
       })();
 
