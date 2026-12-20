@@ -27,7 +27,7 @@
     return {
       prompt: (o && o.prompt) || 'What happens when this program runs?' + P(code),
       tag: o && o.tag, hints: o && o.hints,
-      input: { kind: 'choice', options: opts.map(x => ({ html: x === 'No error' ? 'It runs without an error' : x, right: x === ans })), correct: opts.indexOf(ans), wide: false },
+      input: { kind: 'choice', options: opts.map(x => ({ html: x, right: x === ans })), correct: opts.indexOf(ans), wide: false },
       explain: why
     };
   }
@@ -106,12 +106,16 @@
 
       { name: 'Counting down', learn: 'counter',
         items: [Sci.gen(rng => {
-          const k = rng.int(3, 6), step = rng.pick([1, 2]);
-          const code = `n = ${k * step}\nwhile n > 0:\n    print(n)\n    n = n - ${step}\nprint("Lift off!")`;
-          const seq = Array.from({ length: k }, (_, i) => k * step - i * step);
-          return py(out(rng, { prompt: 'Run it. What number is printed just before <code>Lift off!</code>?' + Py.tryIt(code), answer: String(step), width: 100,
+          // The start is not always a multiple of the step, so the last
+          // number printed is not always the step itself.
+          const step = rng.pick([2, 3]), start = rng.int(7, 14);
+          const code = `n = ${start}\nwhile n > 0:\n    print(n)\n    n = n - ${step}\nprint("Lift off!")`;
+          const seq = [];
+          for (let n = start; n > 0; n -= step) seq.push(n);
+          const last = seq[seq.length - 1], after = last - step;
+          return py(out(rng, { prompt: 'Run it. What number is printed just before <code>Lift off!</code>?' + Py.tryIt(code), answer: String(last), width: 100,
             hints: ['Run it and look just above Lift off!.', `n goes down by ${step} each time, and the loop stops once n > 0 is False.`],
-            explain: `The numbers are ${seq.join(', ')}. Then n is 0, 0 > 0 is False, and the loop stops.` }),
+            explain: `The numbers are ${seq.join(', ')}. Then n is ${after}, ${after} > 0 is False, and the loop stops.` }),
             { code, output: lines([...seq, 'Lift off!']) });
         })] },
 
@@ -129,7 +133,7 @@
         items: [rng => {
           const code = 'n = 0\nwhile n < 5:\n    m = n * 2\nprint("Done")';
           return py(C(rng, { prompt: 'Run this program. It never prints Done, and the page has to stop it. Why?' + Py.tryIt(code),
-            right: 'n never changes, so n < 5 is always True', wrong: ['m is never printed', '5 is too big a number for a loop', 'print("Done") is not indented'],
+            right: 'n never changes, so the test stays True', wrong: ['m is worked out but never printed', '5 is too big a number for a loop', 'print("Done") is not indented under while'],
             hints: ['Press ▶ Run and wait a few seconds.', 'What would have to happen for n < 5 to become False?'],
             explain: 'Nothing inside the loop changes n, so the test is True for ever. Adding n = n + 1 inside the loop fixes it.' }),
             { code, error: 'Stopped' });
@@ -200,7 +204,7 @@
           const right = `n = 1\nwhile n <= ${k}:\n    print(n)\n    n = n + 1`;
           const wrong = [`n = 1\nwhile n < ${k}:\n    print(n)\n    n = n + 1`, `n = 0\nwhile n <= ${k}:\n    print(n)\n    n = n + 1`, `n = 1\nwhile n <= ${k}:\n    n = n + 1\n    print(n)`];
           return py(C(rng, { prompt: `Which program prints exactly 1 to ${k}?`, right: P(right), wrong: wrong.map(P),
-            explain: `< ${k} stops at ${k - 1}; starting at 0 prints 0 too; adding before printing skips 1 and prints ${k + 1}. Only the first is right.` }),
+            explain: `< ${k} stops at ${k - 1}; starting at 0 prints 0 too; adding before printing skips 1 and prints ${k + 1}. Only the one that starts at 1, tests <= ${k}, and prints before adding is right.` }),
             { code: right, output: lines(Array.from({ length: k }, (_, i) => i + 1)) });
         })] },
 
@@ -546,7 +550,7 @@
           const ans = items[i < 0 ? items.length + i : i];
           return py(out(rng, { prompt: 'What does this print?' + P(code), answer: ans, width: 120,
             hints: ['Count the positions from 0.', '[-1] means the last item.'],
-            explain: `birds[${i}] is ${ans}.` }), { code, output: ans });
+            explain: i < 0 ? `[-1] counts from the end, so it is the last item: ${ans}.` : `Counting from 0: ${items.map((b, j) => `[${j}] is ${b}`).join(', ')}. So birds[${i}] is ${ans}.` }), { code, output: ans });
         })] },
 
       { name: 'Adding to a list', learn: 'change',
@@ -586,7 +590,7 @@
           const code = `marks = [${v.join(', ')}]\nprint(${fn}(marks))`;
           return py(out(rng, { prompt: 'Run it. What does it print?' + Py.tryIt(code), answer: String(val), width: 100,
             hints: ['Run it first.', `${fn} works on the whole list at once.`],
-            explain: `${fn}(marks) is ${val}.` }), { code, output: String(val) });
+            explain: fn === 'sum' ? `sum adds up the whole list: ${v.join(' + ')} = ${val}.` : `${fn} gives the ${fn === 'max' ? 'biggest' : 'smallest'} value in the list: ${val}.` }), { code, output: String(val) });
         })] },
 
       { name: 'Is it in the list?', learn: 'whole',
@@ -653,7 +657,12 @@
 
       { challenge: 'only', name: 'Count the matches', learn: 'loop',
         items: [Sci.gen(rng => {
-          const v = Array.from({ length: 6 }, () => rng.int(5, 30)), k = rng.int(12, 22);
+          // The cut-off always splits the list, so the answer is never all or none.
+          let v, k, c;
+          do {
+            v = Array.from({ length: 6 }, () => rng.int(5, 30)); k = rng.int(12, 22);
+            c = v.filter(t => t > k).length;
+          } while (c < 1 || c > 5);
           const code = `temps = [${v.join(', ')}]\ncount = 0\nfor t in temps:\n    if t > ${k}:\n        count = count + 1\nprint(count)`;
           const ans = String(v.filter(t => t > k).length);
           return py(out(rng, { prompt: 'What does this print?' + P(code), answer: ans, width: 100,
@@ -876,7 +885,7 @@
           const code = `def sign(n):\n    if n > 0:\n        return "positive"\n    if n < 0:\n        return "negative"\n    return "zero"\n\nprint(sign(${k}))`;
           const ans = k > 0 ? 'positive' : k < 0 ? 'negative' : 'zero';
           return py(out(rng, { prompt: 'What does this print?' + P(code), answer: ans, width: 140,
-            explain: 'return ends the function straight away, so only one of the three can happen.' }), { code, output: ans });
+            explain: (k > 0 ? `${k} > 0 is True, so the first return runs` : k < 0 ? `${k} > 0 is False, then ${k} < 0 is True, so the second return runs` : `0 > 0 and 0 < 0 are both False, so the function reaches the last line`) + `: ${ans}. return ends the function straight away, so only one of the three can happen.` }), { code, output: ans });
         })] },
 
       { challenge: 'only', name: 'Make it: is_even', learn: 'return',

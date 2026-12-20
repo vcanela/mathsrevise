@@ -36,7 +36,7 @@
     return {
       prompt: (o && o.prompt) || 'What happens when this program runs?' + P(code),
       tag: o && o.tag, hints: o && o.hints,
-      input: { kind: 'choice', options: opts.map(x => ({ html: x === 'No error' ? 'It runs without an error' : x, right: x === ans })), correct: opts.indexOf(ans), wide: false },
+      input: { kind: 'choice', options: opts.map(x => ({ html: x, right: x === ans })), correct: opts.indexOf(ans), wide: false },
       explain: why
     };
   }
@@ -612,9 +612,9 @@
           // Skulpt and real Python print others differently (41 / 5).
           const b = rng.pick([2, 4, 8]), a = rng.int(b + 1, 9 * b);
           const forms = [
-            [`print(${a} / ${b})`, pf(a / b), '/ always gives a float, even when it divides exactly.'],
-            [`print(${a} // ${b})`, String(Math.floor(a / b)), '// keeps only the whole-number part.'],
-            [`print(${a} % ${b})`, String(a % b), '% gives the remainder after dividing.']
+            [`print(${a} / ${b})`, pf(a / b), `${a} ÷ ${b} = ${a / b}, and / always gives a float, even when it divides exactly.`],
+            [`print(${a} // ${b})`, String(Math.floor(a / b)), `${a} ÷ ${b} is ${Math.floor(a / b)} remainder ${a % b}. // keeps only the whole-number part, ${Math.floor(a / b)}.`],
+            [`print(${a} % ${b})`, String(a % b), `${a} ÷ ${b} is ${Math.floor(a / b)} remainder ${a % b}. % keeps only the remainder, ${a % b}.`]
           ];
           const [code, ans, why] = rng.pick(forms);
           return py(out(rng, { prompt: 'What does this print? Type it exactly.' + P(code), answer: ans, explain: why, width: 160 }), { code, output: ans });
@@ -926,9 +926,9 @@
         items: [Sci.gen(rng => {
           const a = rng.int(10, 40), b = rng.int(2, 5), c = rng.int(2, 3), d = rng.int(3, 7);
           const forms = [
-            [`print(${a} - ${b} * ${c} ** 2)`, a - b * c ** 2, `** first: ${c} ** 2 = ${c ** 2}; then × ${b} = ${b * c ** 2}; then ${a} − ${b * c ** 2}.`],
-            [`print((${a} - ${b}) * ${c})`, (a - b) * c, `Brackets first: ${a} − ${b} = ${a - b}; then × ${c}.`],
-            [`print(${a} * ${b} % ${d})`, (a * b) % d, `* and % have the same priority, so left to right: ${a} × ${b} = ${a * b}, then the remainder after dividing by ${d}.`]
+            [`print(${a} - ${b} * ${c} ** 2)`, a - b * c ** 2, `** first: ${c} ** 2 = ${c ** 2}; then × ${b} = ${b * c ** 2}; then ${a} − ${b * c ** 2} = ${a - b * c ** 2}.`],
+            [`print((${a} - ${b}) * ${c})`, (a - b) * c, `Brackets first: ${a} − ${b} = ${a - b}; then × ${c} = ${(a - b) * c}.`],
+            [`print(${a} * ${b} % ${d})`, (a * b) % d, `* and % have the same priority, so left to right: ${a} × ${b} = ${a * b}, then the remainder after dividing by ${d}: ${(a * b) % d}.`]
           ];
           const [code, v, why] = rng.pick(forms);
           return py(out(rng, { prompt: 'What does this print?' + P(code), answer: String(v), width: 100, explain: why }), { code, output: String(v) });
@@ -1126,7 +1126,7 @@
         items: [
           ['age = 15\nif age > 12\n    print("Teenager")', 'The if line is missing its colon at the end.'],
           ['age = 15\nif age > 12:\nprint("Teenager")', 'The line after the if is not indented, so Python cannot tell it belongs to the if.']
-        ].map(([code, why]) => rng => py(whichError(code, 'SyntaxError', why + ' Real Python may call a missing indent an IndentationError.', {
+        ].map(([code, why]) => rng => py(whichError(code, 'SyntaxError', why + (code.includes(':\nprint') ? ' Real Python calls this an IndentationError, which is a kind of SyntaxError.' : ''), {
           options: ['SyntaxError', 'NameError', 'TypeError'],
           prompt: 'This program has a mistake. Run it. What is the error called?' + Py.tryIt(code),
           hints: ['Press ▶ Run and read the first word of the error.', 'Look at the end of the if line, and at the start of the line after it.'] }),
@@ -1170,12 +1170,17 @@
       { challenge: 'only', name: 'and, or, not', learn: 'logic',
         items: [Sci.gen(rng => {
           const x = rng.int(1, 15);
-          const [expr, v] = rng.pick([[`x > 3 and x < 10`, x > 3 && x < 10], [`x < 5 or x > 12`, x < 5 || x > 12], [`not x == ${x}`, false],
-                                      [`x % 2 == 0 and x > 6`, x % 2 === 0 && x > 6], [`x != 7 or x == 7`, true]]);
+          const T = b => (b ? 'True' : 'False');
+          const [expr, v, why] = rng.pick([
+            [`x > 3 and x < 10`, x > 3 && x < 10, `x is ${x}: x > 3 is ${T(x > 3)} and x < 10 is ${T(x < 10)}. and needs both to be True.`],
+            [`x < 5 or x > 12`, x < 5 || x > 12, `x is ${x}: x < 5 is ${T(x < 5)} and x > 12 is ${T(x > 12)}. or needs at least one to be True.`],
+            [`not x == ${x}`, false, `x == ${x} is True, and not turns it into False.`],
+            [`x % 2 == 0 and x > 6`, x % 2 === 0 && x > 6, `x is ${x}: x % 2 == 0 (even) is ${T(x % 2 === 0)} and x > 6 is ${T(x > 6)}. and needs both to be True.`],
+            [`x != 7 or x == 7`, true, `Whatever x is, one of x != 7 and x == 7 is True, so or gives True.`]]);
           const code = `x = ${x}\nprint(${expr})`;
           const ans = v ? 'True' : 'False';
           return py(out(rng, { prompt: 'What does this print?' + P(code), answer: ans, width: 100,
-            explain: 'and needs both sides True; or needs at least one; not turns True into False and back.' }), { code, output: ans });
+            explain: why }), { code, output: ans });
         })] },
 
       { challenge: 'only', name: 'Order matters', learn: 'elif',
