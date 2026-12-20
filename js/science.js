@@ -120,7 +120,11 @@ const Sci = (() => {
         if (!q.tag && slot.challenge === 'only') q.tag = (typeof Manifest !== 'undefined' && Manifest.challenge(Manifest.unit(def.unit)).tag) || 'Year 9';
         out.push(q);
       });
-      return out;
+      // Typed recall goes first: once a set has shown the word in another
+      // question ("Convection can happen in a solid"), asking for it is no
+      // longer recall. Retrieving before seeing anything is a good warm-up too.
+      const first = q => q.input && q.input.kind === 'word' && q.input.forgive ? 0 : 1;
+      return out.map((q, i) => [q, i]).sort((a, b) => first(a[0]) - first(b[0]) || a[1] - b[1]).map(x => x[0]);
     };
     const Topics = window.Topics || (window.Topics = {});
     Topics[def.id] = t;
