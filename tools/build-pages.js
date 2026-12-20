@@ -48,7 +48,7 @@ const ALL_TOPICS = [...new Set(Manifest.UNITS.filter(u => u.exercises.some(e => 
 const VERSION = (() => {
   const crypto = require('crypto');
   const hash = crypto.createHash('sha1');
-  const files = [path.join(ROOT, 'css/style.css')];
+  const files = [path.join(ROOT, 'css/style.css'), path.join(ROOT, 'css/writing-file.css')];
   const walk = dir => {
     for (const f of fs.readdirSync(dir).sort()) {
       const full = path.join(dir, f);
@@ -143,6 +143,17 @@ write('diagnostic.html', shell({
   up: '',
   scripts: [...CORE, ...SCIENCE, 'python', ...ALL_TOPICS, 'diagnostic'],
   boot: 'Diagnostic.start();'
+}));
+
+// ── Writing for feedback ─────────────────────────────────────────────────────
+// Where a piece of writing starts: pick an English "Write it" task, write, and
+// download draft 1 as a self-contained file to email to the teacher. Sent by
+// the teacher (optionally ?task=<key>), not linked from home.
+write('writing.html', shell({
+  title: 'Writing for feedback · Revision',
+  up: '',
+  scripts: [...CORE, ...SCIENCE, ...Manifest.units('english').flatMap(u => u.topicFiles.map(f => 'topics/' + f)), 'writing-file', 'writing'],
+  boot: 'Writing.start();'
 }));
 
 // ── Timed paper ──────────────────────────────────────────────────────────────

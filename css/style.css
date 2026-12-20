@@ -1726,3 +1726,20 @@ code.out { font-family: var(--font-mono); background: var(--code-bg); padding: 0
 /* No marking is shown: the inputs' own check buttons and any colouring are hidden. */
 .diag-card .qsubmit, .diag-card .sort-check, .diag-card .write-review, .diag-card .write-copy { display: none !important; }
 
+
+/* ── Writing for feedback (writing.html) ───────────────────────────────────── */
+.wf-tasks { display: grid; gap: 0.5rem; }
+.wf-task-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
+  padding: 0.7rem 0.9rem; border: 1px solid var(--rule); border-radius: var(--radius-s);
+  background: var(--surface-2); color: var(--ink); cursor: pointer; font: inherit;
+}
+.wf-task-btn:hover { border-color: var(--brand); }
+.wf-task-title { font-weight: 600; }
+.wf-task-meta { font-family: var(--font-sans); font-size: 0.82rem; color: var(--ink-soft); }
+.wf-site-prompt { margin-top: 0.4rem; }
+.wf-site-hints { margin-top: 0.8rem; font-size: 0.95rem; }
+.wf-site-hints summary { cursor: pointer; font-family: var(--font-sans); font-size: 0.9rem; }
+.wf-site .write-box { width: 100%; margin-top: 0.3rem; }
+.wf-site-msg { flex: 1 1 14rem; margin: 0; font-family: var(--font-sans); font-size: 0.88rem; color: var(--bad); }
+.wf-site code { font-size: 0.85em; word-break: break-all; }

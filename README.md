@@ -298,6 +298,34 @@ touched. Progress saves to `localStorage` (`mrg_diag_<subject>`), so a reload ca
 question, their answer, the correct answer, the worked solution, the time taken, and their
 practice history from the site.
 
+## Writing for feedback
+
+A loop for improving one piece of writing: the student writes, the teacher gives a few clear
+points, the student acts on every point and sends the next draft, and round it goes. The aim is
+feedback that gets used, not a perfect piece.
+
+There is no server. The writing travels by email as **one self-contained `.html` file** that
+opens with a double-click, offline, with no account:
+
+1. `writing.html` (sent by the teacher, not linked from home; `?task=<key>` opens one task) lists
+   the English "Write it" tasks. The student writes and presses Send, which downloads
+   `writing-<name>-<task>-draft1.html` to email to the teacher.
+2. The teacher reads it (`node tools/feedback.js read <file>`), agrees two or three points, and
+   writes them to a small JSON file. `node tools/feedback.js give <file> <points.json>` writes
+   `feedback-<name>-<task>-round1.html` next to it, to email back. Each point quotes exact words
+   from the draft (checked), says what was noticed, and gives a next step.
+3. The student opens the feedback file. Their draft shows with the quoted words highlighted and
+   numbered; their text is already in an editing box. Each point needs a tick, or a reply if they
+   disagree, before Send works; a point ticked as done whose words are still there unchanged
+   gets a gentle second look. Send downloads `writing-<name>-<task>-draft2.html`.
+4. From draft 2 on, the file opens with how each point was answered, whether the quoted words
+   changed, and a word-by-word comparison of the drafts. `read` prints the same.
+
+`js/writing-file.js` defines the file format and both views; `css/writing-file.css` is its
+stylesheet. Each file carries both inside it, with the writing as JSON in
+`<script id="wf-data">`, and the feedback tool builds every new file from the current versions,
+so fixes reach the next file sent. Student files are private: keep them in `reference/`.
+
 ## Getting unstuck
 
 Every question has a quiet **Stuck?** button that opens help in two steps: first the rule with

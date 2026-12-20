@@ -1,0 +1,58 @@
+/* Maths Revise · Writing for feedback: the stylesheet carried inside each file.
+   Kept separate from style.css because every downloaded file embeds it whole. */
+:root {
+  --paper: #f7f3ea; --card: #fffdf8; --ink: #1f1d1a; --soft: #5d574d; --rule: #ddd4c2;
+  --brand: #1f5f5b; --mark: #ffe58a; --good: #2f7a3d; --good-bg: #e6f2e4; --bad: #a33a2a; --bad-bg: #f8e3df;
+  --serif: 'IBM Plex Serif', Georgia, serif; --sans: 'IBM Plex Sans', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1b1a17; --card: #24221e; --ink: #ece6d9; --soft: #b0a897; --rule: #3c382f;
+          --brand: #7cc4bc; --mark: #6b5a17; --good: #8fd19a; --good-bg: #22351f; --bad: #f09a8a; --bad-bg: #3d221c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--serif); }
+.wf { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.wf h1 { font-size: 1.6rem; line-height: 1.25; margin: 0.2rem 0; }
+.wf h2 { font: 600 1.05rem var(--sans); margin: 2rem 0 0.6rem; }
+.wf h3 { font: 600 0.95rem var(--sans); margin: 1.2rem 0 0.4rem; }
+.wf-kicker, .wf-meta, .wf-label, .wf-count, .wf-status, .wf-hint, .wf-legend { font-family: var(--sans); font-size: 0.85rem; color: var(--soft); }
+.wf-kicker { text-transform: uppercase; letter-spacing: 0.05em; margin: 0; }
+.wf-meta { margin: 0; }
+.wf-note { margin: 1.2rem 0; padding: 0.8rem 1rem; border-left: 4px solid var(--brand); background: var(--card); font-family: var(--sans); font-size: 0.95rem; }
+.wf-note p { margin: 0.4rem 0 0; }
+.wf-go { border-left-color: var(--good); background: var(--good-bg); }
+.wf-summary { font-size: 1.05rem; padding: 0.8rem 1rem; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; }
+.wf-text { white-space: pre-wrap; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.1rem; }
+.wf-mark { background: var(--mark); color: inherit; padding: 0 0.1em; border-radius: 3px; }
+.wf-mark sup { font: 600 0.7rem var(--sans); color: var(--brand); margin-right: 0.15em; }
+.wf-points, .wf-check { list-style: none; padding: 0; margin: 0; }
+.wf-point { display: flex; gap: 0.8rem; background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; }
+.wf-point > div { flex: 1; min-width: 0; }
+.wf-num { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--brand); color: var(--card); font: 600 0.85rem/1.7rem var(--sans); text-align: center; }
+.wf q { display: block; font-style: italic; color: var(--soft); margin-bottom: 0.3rem; }
+.wf-point p, .wf-check p { margin: 0.25rem 0; }
+.wf-action { font-family: var(--sans); font-size: 0.95rem; }
+.wf-tick { display: flex; align-items: center; gap: 0.45rem; margin: 0.6rem 0 0.4rem; font: 600 0.92rem var(--sans); cursor: pointer; }
+.wf-tick input { width: 1.1rem; height: 1.1rem; }
+.wf textarea { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 0.5rem 0.7rem; }
+.wf-point textarea { font-family: var(--sans); font-size: 0.9rem; }
+.wf-box { background: var(--card) !important; line-height: 1.6; }
+.wf-count { display: block; margin-top: 0.3rem; }
+.wf-btn { font: 600 0.95rem var(--sans); padding: 0.6rem 1.1rem; border-radius: 6px; border: 1px solid var(--brand); background: var(--card); color: var(--brand); cursor: pointer; }
+.wf-primary { background: var(--brand); color: var(--card); margin-top: 0.4rem; }
+.wf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.wf-warn { margin: 0.8rem 0; padding: 0.7rem 1rem; background: var(--bad-bg); border-left: 4px solid var(--bad); font-family: var(--sans); font-size: 0.92rem; }
+.wf-warn p { margin: 0; }
+.wf-check li { background: var(--card); border: 1px solid var(--rule); border-radius: 6px; padding: 0.8rem 1rem; margin-bottom: 0.6rem; }
+.wf-reply { font-family: var(--sans); font-size: 0.9rem; }
+.wf-ok { font: 600 0.85rem var(--sans); color: var(--good); }
+.wf-flag { font: 600 0.85rem var(--sans); color: var(--bad); }
+.wf-diff del { background: var(--bad-bg); color: var(--bad); }
+.wf-diff ins, .wf-legend ins { background: var(--good-bg); color: var(--good); text-decoration: none; }
+.wf-legend del { background: var(--bad-bg); color: var(--bad); }
+.wf details { margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: 0.8rem; }
+.wf summary { font: 600 0.95rem var(--sans); cursor: pointer; }
+.wf-prompt { margin-top: 0.6rem; }
+.wf-oldpoints { font-family: var(--sans); font-size: 0.9rem; }
+.wf code { font-size: 0.85em; word-break: break-all; }
+@media print { .wf-btn, .wf-note, textarea { display: none; } body { background: #fff; } }
